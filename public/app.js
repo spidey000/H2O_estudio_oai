@@ -1,0 +1,850 @@
+import { TABLES, SUBJECTS, EXERCISES, exerciseKey, createRound, summarize, dateKey, streak, validAttempt } from './model.js';
+
+const icons = {
+  bolt: '<path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/>',
+  home: '<path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/>',
+  calculator: '<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8.5 7h7M8.5 11h.01m3.49 0h.01m3.49 0h.01m-7.01 4h.01m3.49 0h.01m3.49 0v3m-7 0h.01m3.49 0h.01"/>',
+  chart: '<path d="M3 3v18h18M8 16v-4m5 4V8m5 8V4"/>',
+  chevron: '<path d="m9 18 6-6-6-6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  flame: '<path d="M12 22c4 0 7-3 7-7 0-3-1.6-5.3-3-7-.1 2-1 3-2 3 0-4-2-6.5-4-9 .25 4-1.5 6-3 8s-2 3.5-2 5c0 4 3 7 7 7Z"/><path d="M9 19c0-1.8 1.4-3 3-4.5 1.6 1.5 3 2.7 3 4.5a3 3 0 0 1-6 0Z"/>',
+  sliders: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/>',
+  play: '<path d="m8 5 12 7-12 7Z" fill="currentColor"/>',
+  check: '<path d="m5 12 4 4L19 6"/>',
+  cross: '<path d="m6 6 12 12M18 6 6 18"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  cloud: '<path d="M7.5 18H17a4 4 0 0 0 0-8h-.5a6 6 0 0 0-11.6 1.8A3.5 3.5 0 0 0 7.5 18Z"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8 2 2-2 2 1 1-2 2-1-1-4 4"/>',
+  trophy: '<path d="M8 21h8m-4-4v4M7 4h10v7a5 5 0 0 1-10 0V4ZM7 6H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4"/>',
+  book: '<path d="M12 7c-3-2.5-6-3-10-2v14c4-1 7-.5 10 2 3-2.5 6-3 10-2V5c-4-1-7-.5-10 2Zm0 0v14"/>',
+  refresh: '<path d="M20 6v5h-5m5 0a8 8 0 1 0-1 7"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  keyboard: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M6 9h.01m4 0h.01m4 0h.01m4 0h.01M6 13h.01m4 0h.01m4 0h.01m4 0h.01M8 16h8"/>'
+};
+const icon = (name, size = 20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] ?? ''}</svg>`;
+
+const selectors = {
+  sidebar: document.querySelector('#sidebar'), topbar: document.querySelector('#topbar'),
+  view: document.querySelector('#view'), dialog: document.querySelector('#dialog'),
+  overlay: document.querySelector('#overlay'), toast: document.querySelector('#toast')
+};
+const prefix = 'h2o:v1:';
+const tokenPattern = /^[a-f0-9]{64}$/;
+let storageReady = true;
+
+function read(key, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem(prefix + key)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+function write(key, value) {
+  try {
+    localStorage.setItem(prefix + key, JSON.stringify(value));
+  } catch {
+    storageReady = false;
+  }
+}
+function makeToken() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+let token = read('token', '');
+if (!tokenPattern.test(token)) {
+  token = makeToken();
+  write('token', token);
+}
+let settings = read('settings', {});
+let rounds = read('rounds', {});
+let attempts = read(`history:${token}`, []);
+let outbox = read(`outbox:${token}`, {});
+let cursor = read(`cursor:${token}`, null);
+let route = { page: 'home', table: 1, mode: 'practice' };
+let filters = { period: 'day', table: 'all', mode: 'all', metric: 'results', historyPage: 0 };
+let syncState = 'loading';
+let syncTimer;
+let syncing = false;
+let syncAgain = false;
+let lastPull = 0;
+let pauseSince = null;
+let advanceTimer;
+let toastTimer;
+let menuOpen = false;
+let expanded = true;
+const seconds = ms => ms === null ? '—' : `${(ms / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 })} s`;
+const duration = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+const labels = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' });
+const shortMonths = new Intl.DateTimeFormat('es-ES', { month: 'short', year: '2-digit' });
+const fullDate = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
+const lessonPath = table => `#/matematicas/tabla-${table}`;
+const exercisePath = (table, mode) => `${lessonPath(table)}/${mode}`;
+const currentRound = () => route.page === 'exercise' ? rounds[exerciseKey(route.table, route.mode)] : null;
+const configFor = (table, mode) => settings[exerciseKey(table, mode)] ?? EXERCISES[mode].defaults;
+const recent = () => [...attempts].sort((a, b) => b.at - a.at);
+const lessonLink = (table, content, className = '') => `<a class="${className}" href="${lessonPath(table)}">${content}</a>`;
+const statusText = () => ({
+  loading: 'Conectando', synced: 'En la nube', local: 'Solo en este dispositivo',
+  pending: 'Pendiente de sincronizar'
+})[syncState];
+
+function mergeAttempts(...lists) {
+  return [...new Map(lists.flat().map(attempt => [attempt.id, attempt])).values()];
+}
+
+function updateSync(status) {
+  syncState = status;
+  for (const badge of document.querySelectorAll('[data-sync-label]')) {
+    badge.textContent = statusText();
+    badge.parentElement.dataset.sync = status;
+  }
+}
+
+function scheduleSync(delay = 3500) {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => syncHistory(), delay);
+}
+
+async function requestHistory(profile, options = {}) {
+  const { after, entries, keepalive } = options;
+  return fetch(`/api/progress${after ? `?after=${encodeURIComponent(after)}` : ''}`, {
+    method: entries ? 'POST' : 'GET',
+    headers: {
+      Authorization: `Bearer ${profile}`,
+      ...(entries ? { 'Content-Type': 'application/json' } : {})
+    },
+    ...(entries ? { body: JSON.stringify({ entries }), keepalive } : {}),
+    signal: AbortSignal.timeout(15000)
+  });
+}
+
+async function syncHistory({ pull = false, closing = false } = {}) {
+  if (syncing) {
+    syncAgain = syncAgain || pull;
+    return;
+  }
+  if (!navigator.onLine) {
+    updateSync(Object.keys(outbox).length ? 'pending' : 'local');
+    return;
+  }
+  const profile = token;
+  const previousTotal = attempts.length;
+  syncing = true;
+  try {
+    outbox = { ...outbox, ...read(`outbox:${profile}`, {}) };
+    let entries = Object.values(outbox).slice(0, 100);
+    while (entries.length) {
+      const result = await requestHistory(profile, { entries, keepalive: closing });
+      if (!result.ok) throw new Error('upload');
+      if (profile !== token) return;
+      const saved = read(`outbox:${profile}`, {});
+      for (const entry of entries) {
+        delete outbox[entry.id];
+        delete saved[entry.id];
+      }
+      outbox = { ...saved, ...outbox };
+      write(`outbox:${profile}`, outbox);
+      if (closing) break;
+      entries = Object.values(outbox).slice(0, 100);
+    }
+    if (pull && !closing) {
+      let after = cursor;
+      do {
+        const response = await requestHistory(profile, { after });
+        if (!response.ok) throw new Error('download');
+        const result = await response.json();
+        if (profile !== token) return;
+        attempts = mergeAttempts(read(`history:${profile}`, []), attempts, result.entries.filter(validAttempt));
+        write(`history:${profile}`, attempts);
+        cursor = result.entries.at(-1)?.id ?? cursor;
+        write(`cursor:${profile}`, cursor);
+        after = result.next;
+      } while (after);
+      lastPull = Date.now();
+    }
+    updateSync(Object.keys(outbox).length ? 'pending' : 'synced');
+    if (previousTotal !== attempts.length && route.page !== 'exercise') renderView();
+  } catch {
+    if (profile === token) {
+      updateSync(Object.keys(outbox).length ? 'pending' : 'local');
+      if (!closing) scheduleSync(30000);
+    }
+  } finally {
+    syncing = false;
+    if (syncAgain || profile !== token) {
+      syncAgain = false;
+      syncHistory({ pull: true });
+    }
+  }
+}
+
+function record(attempt) {
+  attempts = mergeAttempts(read(`history:${token}`, []), attempts, [attempt]);
+  outbox = { ...read(`outbox:${token}`, {}), ...outbox, [attempt.id]: attempt };
+  write(`history:${token}`, attempts);
+  write(`outbox:${token}`, outbox);
+  updateSync('pending');
+  scheduleSync();
+}
+
+function showToast(message) {
+  clearTimeout(toastTimer);
+  selectors.toast.textContent = message;
+  selectors.toast.hidden = false;
+  toastTimer = setTimeout(() => { selectors.toast.hidden = true; }, 2800);
+}
+
+function setMenu(open) {
+  menuOpen = open;
+  selectors.sidebar.classList.toggle('open', open);
+  selectors.overlay.hidden = !open;
+  document.body.classList.toggle('menu-open', open);
+  document.querySelector('#open-menu')?.setAttribute('aria-expanded', String(open));
+  if (open) document.querySelector('#close-menu')?.focus();
+}
+
+function renderSidebar() {
+  const active = name => route.page === name ? ' active' : '';
+  const current = name => route.page === name ? ' aria-current="page"' : '';
+  const nearLesson = ['lesson', 'exercise'].includes(route.page);
+  selectors.sidebar.innerHTML = `
+    <div class="brand-row">
+      <a class="brand" href="#/" aria-label="H2O Estudio, inicio"><img src="/mark.svg" alt="" width="42" height="42"><span><strong>H2O<span class="gold">.</span> ESTUDIO</strong><small>ACADEMIA DE HUGO</small></span></a>
+      <button class="icon-btn mobile-only" id="close-menu" type="button" aria-label="Cerrar menú">${icon('cross')}</button>
+    </div>
+    <nav class="navigation">
+      <p class="nav-label">ESPACIO DE ESTUDIO</p>
+      <a class="nav-item${active('home')}" href="#/"${current('home')}>${icon('home', 19)}<span>Inicio</span></a>
+      ${SUBJECTS.map(subject => `
+        <button class="nav-item subject${nearLesson ? ' subject-active' : ''}" type="button" data-action="toggle-subject" aria-expanded="${expanded}" aria-controls="subject-lessons">${icon(subject.icon, 19)}<span>${subject.label}</span>${icon(expanded ? 'down' : 'chevron', 15)}</button>
+        <div class="nav-lessons" id="subject-lessons" ${expanded ? '' : 'hidden'}>
+          <a class="nav-lesson section-link${active('math')}" href="#/matematicas"${current('math')}>Tablas de multiplicar</a>
+          ${subject.lessons.map(table => `<a class="nav-lesson${nearLesson && route.table === table ? ' active' : ''}" href="${lessonPath(table)}"${nearLesson && route.table === table ? ' aria-current="page"' : ''}><span class="nav-times">×</span> Tabla del ${table}</a>`).join('')}
+        </div>`).join('')}
+      <p class="nav-label nav-label-spaced">SEGUIMIENTO</p>
+      <a class="nav-item${active('stats')}" href="#/progreso"${current('stats')}>${icon('chart', 19)}<span>Mi progreso</span></a>
+    </nav>
+    <div class="sidebar-bottom">
+      <button class="profile-button" data-action="profile" type="button">
+        <span class="avatar">H</span><span class="profile-details"><strong>Hugo</strong><small>Perfil de estudio</small></span>${icon('sliders', 16)}
+      </button>
+    </div>`;
+}
+
+function renderTopbar() {
+  const segments = {
+    home: ['Panel de control'],
+    math: ['Matemáticas'],
+    lesson: ['Matemáticas', `Tabla del ${route.table}`],
+    exercise: ['Matemáticas', `Tabla del ${route.table}`, EXERCISES[route.mode].label],
+    stats: ['Mi progreso']
+  }[route.page];
+  selectors.topbar.innerHTML = `
+    <div class="breadcrumbs">
+      <button class="icon-btn mobile-only" type="button" id="open-menu" aria-label="Abrir menú" aria-expanded="${menuOpen}" aria-controls="sidebar">${icon('menu')}</button>
+      ${segments.map((label, index) => {
+        if (index === segments.length - 1) return `<span class="crumb-current">${label}</span>`;
+        return `<a class="crumb-parent" href="${index === 0 ? '#/matematicas' : lessonPath(route.table)}">${label}</a><span class="crumb-chevron">${icon('chevron', 13)}</span>`;
+      }).join('')}
+    </div>
+    <button class="sync-pill" type="button" data-action="profile" data-sync="${syncState}" title="${storageReady ? 'Estado del guardado' : 'El navegador ha bloqueado el guardado local'}">${icon('cloud', 16)} <span data-sync-label>${statusText()}</span></button>`;
+}
+
+function statCard(symbol, label, value, style = '') {
+  return `<div class="stat-card ${style}"><span class="stat-icon">${icon(symbol, 20)}</span><div><span class="stat-label">${label}</span><strong>${value}</strong></div></div>`;
+}
+
+function tableGrid() {
+  const countByTable = new Map(TABLES.map(table => [table, summarize(attempts.filter(attempt => attempt.table === table))]));
+  return `<div class="table-grid">${TABLES.map(table => {
+    const { total, accuracy } = countByTable.get(table);
+    return lessonLink(table, `<span class="table-number"><small>×</small>${table}</span><span class="table-label">Tabla del ${table}</span><span class="table-line"><span style="width:${accuracy ?? 0}%"></span></span>`, `table-tile${total ? ' attempted' : ''}`);
+  }).join('')}</div>`;
+}
+
+function renderHome() {
+  const totals = summarize(attempts);
+  const resumed = Object.values(rounds).filter(round => round.status !== 'complete').sort((a, b) => (b.updated ?? 0) - (a.updated ?? 0))[0];
+  const visited = new Set(attempts.map(entry => entry.table)).size;
+  return `
+    <section class="hero">
+      <div class="hero-art" aria-hidden="true"></div>
+      <div class="hero-content">
+        <p class="eyebrow"><span class="signal-line"></span> CENTRO DE ENTRENAMIENTO</p>
+        <h1>¡HOLA, <span>HUGO!</span></h1>
+        <p>Entrena tus tablas de multiplicar y supera tu propio récord.</p>
+        <a class="button primary" href="${resumed ? exercisePath(resumed.table, resumed.mode) : '#/matematicas'}">${icon(resumed ? 'play' : 'bolt', 19)} ${resumed ? 'Continuar entrenamiento' : 'Empezar entrenamiento'}</a>
+      </div>
+      <div class="hero-corners" aria-hidden="true"></div>
+    </section>
+    <section class="stat-grid" aria-label="Resumen de progreso">
+      ${statCard('target', 'Precisión', totals.accuracy === null ? '—' : `${totals.accuracy}%`)}
+      ${statCard('check', 'Aciertos', totals.correct, 'accent-green')}
+      ${statCard('clock', 'Tiempo medio', seconds(totals.average))}
+      ${statCard('flame', 'Racha de estudio', `${streak(attempts)} d`, 'accent-red')}
+    </section>
+    <section class="section-block" aria-labelledby="tables-title">
+      <div class="section-heading">
+        <div class="section-title"><span class="section-icon">${icon('grid', 19)}</span><div><p class="eyebrow">MATEMÁTICAS</p><h2 id="tables-title">TABLAS DE MULTIPLICAR</h2></div></div>
+        <span class="sub-label">${visited} de 10 practicadas</span>
+      </div>
+      ${tableGrid()}
+    </section>
+    <section class="section-block home-history">
+      <div class="section-heading"><div class="section-title"><span class="section-icon">${icon('chart', 20)}</span><h2>ACTIVIDAD RECIENTE</h2></div><a class="text-link" href="#/progreso">Ver mi progreso</a></div>
+      ${attempts.length ? renderHistory(recent().slice(0, 4)) : emptyState('clock', 'Todavía no hay actividad', 'Tu primera ronda aparecerá aquí.')}
+    </section>`;
+}
+
+function renderMath() {
+  return `<section class="page-intro"><p class="eyebrow">ASIGNATURA · MATEMÁTICAS</p><h1>TABLAS DE <span>MULTIPLICAR</span></h1><p>Elige una tabla del 1 al 10 para abrir sus ejercicios.</p></section>
+  <section class="section-block" aria-label="Lecciones">${tableGrid()}</section>`;
+}
+
+function renderLesson() {
+  const { table } = route;
+  const totals = summarize(attempts.filter(attempt => attempt.table === table));
+  return `
+    <section class="page-intro lesson-intro">
+      <div><p class="eyebrow">LECCIÓN · MATEMÁTICAS</p><h1>TABLA DEL <span>${table}</span></h1><p>Elige un ejercicio para practicar la tabla del ${table}.</p></div>
+      <div class="lesson-watermark" aria-hidden="true">×${table}</div>
+    </section>
+    <section class="section-block">
+      <div class="section-heading"><div class="section-title"><span class="section-icon">${icon('target')}</span><h2>EJERCICIOS</h2></div></div>
+      <div class="exercise-grid">${Object.entries(EXERCISES).map(([mode, info]) => {
+        const config = configFor(table, mode);
+        const round = rounds[exerciseKey(table, mode)];
+        const inProgress = round && round.status !== 'complete';
+        return `<article class="exercise-card">
+          <div class="exercise-card-top"><span class="section-icon">${icon(info.icon, 24)}</span><button class="icon-btn" type="button" data-action="settings" data-mode="${mode}" aria-label="Ajustes de ${info.label}" title="Ajustes">${icon('sliders', 19)}</button></div>
+          <h3>${info.label}</h3><p>${info.description}</p>
+          <div class="exercise-card-bottom"><span class="sub-label">${inProgress ? `${round.attempts.length}/${round.questions.length} respondidas` : `${config.count} preguntas`}</span><a class="button primary compact" href="${exercisePath(table, mode)}">${icon('play', 16)} ${inProgress ? 'Continuar' : 'Practicar'}</a></div>
+        </article>`;
+      }).join('')}</div>
+    </section>
+    <section class="section-block"><div class="section-heading"><div class="section-title"><span class="section-icon">${icon('book')}</span><h2>TABLA DE REFERENCIA</h2></div></div>
+      <div class="reference-grid">${TABLES.map(factor => `<div><span>${table} × ${factor}</span><strong>${table * factor}</strong></div>`).join('')}</div>
+    </section>
+    <section class="section-block"><div class="section-heading"><div class="section-title"><span class="section-icon">${icon('chart')}</span><h2>PROGRESO DE ESTA TABLA</h2></div><a class="text-link" href="#/progreso?tabla=${table}">Ver historial</a></div>
+      <div class="stat-grid mini">${statCard('check', 'Aciertos', totals.correct, 'accent-green')}${statCard('cross', 'Errores', totals.wrong, 'accent-red')}${statCard('target', 'Precisión', totals.accuracy === null ? '—' : `${totals.accuracy}%`)}${statCard('clock', 'Tiempo medio', seconds(totals.average))}</div>
+    </section>`;
+}
+
+function emptyState(symbol, title, description) {
+  return `<div class="empty-state"><span class="section-icon">${icon(symbol, 22)}</span><div><strong>${title}</strong><p>${description}</p></div></div>`;
+}
+
+function renderHistory(entries) {
+  return `<div class="history-list">${entries.map(entry => {
+    const [left, right] = entry.flipped ? [entry.factor, entry.table] : [entry.table, entry.factor];
+    return `<article class="history-row">
+      <span class="result-icon ${entry.correct ? 'correct' : 'wrong'}" aria-label="${entry.correct ? 'Acierto' : 'Error'}">${icon(entry.correct ? 'check' : 'cross', 17)}</span>
+      <div class="history-equation"><strong>${left} × ${right} = ${entry.table * entry.factor}</strong><small>Tabla del ${entry.table} · ${EXERCISES[entry.mode].label}</small></div>
+      <span class="history-answer ${entry.correct ? 'correct' : 'wrong'}">${entry.correct ? 'Acierto' : `Respuesta: ${entry.answer}`}</span>
+      <span class="history-time">${icon('clock', 15)} ${seconds(entry.ms)}</span>
+      <time datetime="${new Date(entry.at).toISOString()}">${fullDate.format(entry.at)}</time>
+    </article>`;
+  }).join('')}</div>`;
+}
+
+let chartOffset = 0;
+const tableOptions = selected => TABLES.map(table => `<option value="${table}" ${String(table) === selected ? 'selected' : ''}>Tabla del ${table}</option>`).join('');
+
+function chartWindow(entries) {
+  const monthly = filters.period === 'month';
+  const size = monthly ? 6 : 7;
+  const now = new Date();
+  const buckets = new Map();
+  entries.forEach(entry => {
+    const key = dateKey(new Date(entry.at), filters.period);
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(entry);
+  });
+  const series = Array.from({ length: size }, (_, index) => {
+    const distance = chartOffset * size + size - 1 - index;
+    const date = monthly ? new Date(now.getFullYear(), now.getMonth() - distance, 1) : new Date(now.getFullYear(), now.getMonth(), now.getDate() - distance);
+    return { date, ...summarize(buckets.get(dateKey(date, filters.period)) ?? []) };
+  });
+  const scale = filters.metric === 'accuracy' ? 100 : Math.max(1, ...series.map(point => filters.metric === 'time' ? point.average ?? 0 : point.total));
+  const formatter = monthly ? shortMonths : labels;
+  const earliest = [...buckets.keys()].sort()[0];
+  const older = earliest && earliest < dateKey(series[0].date, filters.period);
+  return `<div class="chart-toolbar">
+      <div class="segments" aria-label="Agrupación">${[['day','Días'], ['month','Meses']].map(([value,label]) => `<button type="button" class="${filters.period === value ? 'chosen' : ''}" aria-pressed="${filters.period === value}" data-action="period" data-value="${value}">${label}</button>`).join('')}</div>
+      <label class="sr-only" for="metric">Métrica</label><select id="metric" data-filter="metric">
+        ${[['results','Aciertos y errores'], ['accuracy','Precisión'], ['time','Tiempo medio']].map(([value,label]) => `<option value="${value}" ${filters.metric === value ? 'selected' : ''}>${label}</option>`).join('')}
+      </select>
+    </div>
+    <div class="chart" role="list" aria-label="Gráfica de ${monthly ? 'meses' : 'días'}">${series.map(point => {
+      const label = formatter.format(point.date);
+      const note = point.total ? `${point.correct} aciertos, ${point.wrong} errores, ${point.accuracy}% de precisión, ${seconds(point.average)} de media` : 'Sin respuestas';
+      const bars = filters.metric === 'results'
+        ? `<span class="bar good" style="--height:${point.correct * 100 / scale}%"></span><span class="bar bad" style="--height:${point.wrong * 100 / scale}%"></span>`
+        : `<span class="bar gold-bar" style="--height:${(filters.metric === 'accuracy' ? point.accuracy ?? 0 : point.average ?? 0) * 100 / scale}%"></span>`;
+      return `<div class="chart-column" role="listitem" tabindex="0" aria-label="${label}, ${note}" title="${label} · ${note}"><div class="bar-space">${bars}</div><span class="chart-day">${label}</span></div>`;
+    }).join('')}</div>
+    <div class="chart-footer"><div class="legend">${filters.metric === 'results' ? '<span class="legend-good">Aciertos</span><span class="legend-bad">Errores</span>' : `<span class="legend-gold">${filters.metric === 'accuracy' ? 'Porcentaje de aciertos' : 'Tiempo medio por respuesta'}</span>`}</div>
+    <div class="chart-nav"><button class="icon-btn previous-icon" type="button" data-action="chart-older" aria-label="Período anterior" ${older ? '' : 'disabled'}>${icon('chevron', 17)}</button><button class="icon-btn" type="button" data-action="chart-newer" aria-label="Período siguiente" ${chartOffset ? '' : 'disabled'}>${icon('chevron', 17)}</button></div></div>`;
+}
+
+function renderStats() {
+  const entries = recent().filter(entry =>
+    (filters.table === 'all' || entry.table === Number(filters.table)) &&
+    (filters.mode === 'all' || entry.mode === filters.mode));
+  const totals = summarize(entries);
+  const perPage = 12;
+  const lastPage = Math.max(0, Math.ceil(entries.length / perPage) - 1);
+  filters.historyPage = Math.min(filters.historyPage, lastPage);
+  const errors = new Map();
+  for (const entry of entries.filter(entry => !entry.correct)) {
+    const key = `${entry.table} × ${entry.factor}`;
+    errors.set(key, (errors.get(key) ?? 0) + 1);
+  }
+  const drills = [...errors].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  return `<section class="page-intro"><p class="eyebrow">REGISTRO DE ENTRENAMIENTO</p><h1>MI <span>PROGRESO</span></h1><p>Consulta tus resultados y descubre qué multiplicaciones conviene repasar.</p></section>
+  <div class="filters"><label>Lección<select data-filter="table"><option value="all">Todas las tablas</option>${tableOptions(filters.table)}</select></label>
+  <label>Ejercicio<select data-filter="mode"><option value="all">Todos los ejercicios</option>${Object.entries(EXERCISES).map(([value, info]) => `<option value="${value}" ${filters.mode === value ? 'selected' : ''}>${info.label}</option>`).join('')}</select></label></div>
+  <section class="stat-grid" aria-label="Resumen del historial">
+    ${statCard('target', 'Precisión', totals.accuracy === null ? '—' : `${totals.accuracy}%`)}
+    ${statCard('check', 'Aciertos', totals.correct, 'accent-green')}
+    ${statCard('cross', 'Errores', totals.wrong, 'accent-red')}
+    ${statCard('clock', 'Tiempo medio', seconds(totals.average))}
+  </section>
+  <section class="section-block"><div class="section-heading"><div class="section-title"><span class="section-icon">${icon('chart')}</span><h2>EVOLUCIÓN</h2></div><span class="sub-label">${totals.rounds} ${totals.rounds === 1 ? 'ronda' : 'rondas'}</span></div><div class="chart-card">${chartWindow(entries)}</div></section>
+  ${drills.length ? `<section class="section-block"><div class="section-heading"><div class="section-title"><span class="section-icon">${icon('target')}</span><h2>PARA REPASAR</h2></div></div><div class="drill-grid">${drills.map(([formula, misses]) => lessonLink(Number(formula.split(' ')[0]), `<strong>${formula}</strong><span>${misses} ${misses === 1 ? 'error' : 'errores'}</span>`, 'drill-tile')).join('')}</div></section>` : ''}
+  <section class="section-block"><div class="section-heading"><div class="section-title"><span class="section-icon">${icon('clock')}</span><h2>HISTORIAL</h2></div><span class="sub-label">${totals.total} ${totals.total === 1 ? 'respuesta' : 'respuestas'}</span></div>
+  ${entries.length ? renderHistory(entries.slice(filters.historyPage * perPage, (filters.historyPage + 1) * perPage)) : emptyState('book', 'Sin resultados', 'Cuando respondas una multiplicación, aparecerá aquí.')}
+  ${lastPage ? `<div class="pagination"><button class="button secondary compact" data-action="history-back" type="button" ${filters.historyPage === 0 ? 'disabled' : ''}>Anteriores</button><span>${filters.historyPage + 1} de ${lastPage + 1}</span><button class="button secondary compact" data-action="history-next" type="button" ${filters.historyPage === lastPage ? 'disabled' : ''}>Siguientes</button></div>` : ''}</section>`;
+}
+
+function saveRound(round) {
+  const key = exerciseKey(round.table, round.mode);
+  round.updated = Date.now();
+  rounds = { ...read('rounds', {}), [key]: round };
+  write('rounds', rounds);
+}
+
+function activeTime(round) {
+  return Math.min(3600000, round.elapsed + (pauseSince === null ? 0 : Math.max(0, performance.now() - pauseSince)));
+}
+
+function pauseRound() {
+  const round = currentRound();
+  if (round?.status === 'question' && pauseSince !== null) {
+    round.elapsed = activeTime(round);
+    saveRound(round);
+  }
+  pauseSince = null;
+}
+
+function resumeRound() {
+  if (currentRound()?.status === 'question' && !document.hidden && !selectors.dialog.open && !menuOpen && pauseSince === null) {
+    pauseSince = performance.now();
+  }
+}
+
+function ensureRound() {
+  const key = exerciseKey(route.table, route.mode);
+  if (!rounds[key]) saveRound(createRound(route.table, route.mode, configFor(route.table, route.mode)));
+  const round = rounds[key];
+  if (round.status === 'correct' && Date.now() >= round.advanceAt) nextQuestion(false);
+  return currentRound();
+}
+
+function renderExercise() {
+  const round = currentRound();
+  const mode = EXERCISES[route.mode];
+  const totals = summarize(round.attempts);
+  const header = `<div class="game-heading"><div><p class="eyebrow">TABLA DEL ${route.table}</p><h1>${mode.label}</h1></div><button class="icon-btn" data-action="settings" data-mode="${route.mode}" type="button" aria-label="Ajustes de ${mode.label}">${icon('sliders')}</button></div>`;
+  if (round.status === 'complete') {
+    return `<section class="game-layout">${header}<div class="round-complete"><span class="medal">${icon('trophy', 39)}</span><p class="eyebrow">TABLA DEL ${round.table}</p><h2>¡RONDA COMPLETADA!</h2><p>${totals.correct === totals.total ? '¡Pleno de aciertos, Hugo!' : '¡Bien entrenado, Hugo! Sigue practicando a tu ritmo.'}</p>
+      <div class="round-summary">${statCard('check','Aciertos',totals.correct,'accent-green')}${statCard('cross','Errores',totals.wrong,'accent-red')}${statCard('clock','Tiempo medio',seconds(totals.average))}</div>
+      <div class="complete-actions"><button class="button primary" type="button" data-action="restart">${icon('refresh', 18)} Nueva ronda</button><a class="button secondary" href="${lessonPath(round.table)}">Volver a la lección</a></div>
+      <a class="text-link" href="#/progreso?tabla=${round.table}&ejercicio=${route.mode}">Ver historial del ejercicio</a>
+    </div></section>`;
+  }
+  return `<section class="game-layout">${header}
+    <div id="game-progress" class="game-progress"></div>
+    <div id="game-panel" class="game-panel">
+      <div class="game-deco" aria-hidden="true"></div>
+      <p class="eyebrow game-eyebrow">RESUELVE LA MULTIPLICACIÓN</p>
+      <div class="equation" id="equation"></div>
+      <form class="answer-form" id="answer-form" autocomplete="off">
+        <label class="sr-only" for="answer">Tu respuesta</label>
+        <input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done" maxlength="3" id="answer" name="answer" placeholder="?" aria-describedby="answer-help" spellcheck="false">
+        <div class="game-action" id="game-action"><button type="submit" class="button primary">${icon('check', 19)} Comprobar</button></div>
+        <p id="answer-help" class="answer-help">${icon('keyboard', 16)} Usa el teclado numérico o pulsa Intro</p>
+      </form>
+      <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+      <button class="button primary next-button" type="button" data-action="next" hidden>Siguiente</button>
+    </div>
+    <a class="text-link return-link" href="${lessonPath(round.table)}">Volver a la lección</a>
+  </section>`;
+}
+
+function drawQuestion({ focus = false } = {}) {
+  const round = currentRound();
+  const panel = document.querySelector('#game-panel');
+  if (!panel || !round || round.status === 'complete') return;
+  const { factor, flipped } = round.questions[round.index];
+  const [left, right] = flipped ? [factor, round.table] : [round.table, factor];
+  const isQuestion = round.status === 'question';
+  panel.dataset.feedback = isQuestion ? '' : round.status;
+  document.querySelector('#equation').innerHTML = `${left} <span>×</span> ${right}`;
+  document.querySelector('#game-progress').innerHTML = `<div><span>Pregunta <strong>${round.index + 1} de ${round.questions.length}</strong></span>${round.settings.timer ? `<span class="game-timer">${icon('clock', 17)} <strong id="elapsed">${duration(activeTime(round))}</strong></span>` : ''}</div><div class="progress-track"><span style="width:${round.attempts.length * 100 / round.questions.length}%"></span></div>`;
+  const input = document.querySelector('#answer');
+  input.value = round.draft;
+  input.setAttribute('aria-disabled', String(!isQuestion));
+  const action = document.querySelector('#game-action');
+  action.hidden = !isQuestion;
+  action.querySelector('button').disabled = !isQuestion;
+  document.querySelector('#answer-help').hidden = !isQuestion;
+  const feedback = document.querySelector('#feedback');
+  feedback.innerHTML = isQuestion ? '' : round.status === 'correct'
+    ? `${icon('check', 24)} <span>¡Correcto, Hugo!</span>`
+    : `${icon('cross', 24)} <span>El resultado correcto es <strong>${round.table * factor}</strong></span>`;
+  const next = panel.querySelector('[data-action="next"]');
+  next.hidden = round.status !== 'wrong';
+  if (round.status === 'wrong' && focus) next.focus({ preventScroll: true });
+  else if (isQuestion && focus) input.focus({ preventScroll: true });
+  clearTimeout(advanceTimer);
+  if (round.status === 'correct') {
+    advanceTimer = setTimeout(() => nextQuestion(document.activeElement === input), Math.max(0, round.advanceAt - Date.now()));
+  }
+}
+
+function nextQuestion(focus = true) {
+  const round = currentRound();
+  if (!round || !['correct', 'wrong'].includes(round.status)) return;
+  clearTimeout(advanceTimer);
+  round.index++;
+  round.draft = '';
+  round.elapsed = 0;
+  delete round.advanceAt;
+  round.status = round.index === round.questions.length ? 'complete' : 'question';
+  saveRound(round);
+  if (round.status === 'complete') {
+    renderView();
+    if (focus) document.querySelector('[data-action="restart"]')?.focus({ preventScroll: true });
+  } else {
+    resumeRound();
+    drawQuestion({ focus });
+  }
+}
+
+function submitAnswer(input) {
+  const round = currentRound();
+  if (round?.status !== 'question') return;
+  const value = input.value.replace(/\D/g, '').slice(0, 3);
+  if (!value) {
+    input.focus({ preventScroll: true });
+    return;
+  }
+  const { factor, flipped } = round.questions[round.index];
+  const answer = Number(value);
+  const attempt = {
+    id: `${round.id}:${round.index}`, round: round.id, table: route.table, mode: route.mode, factor, flipped,
+    answer, correct: answer === route.table * factor, ms: Math.round(activeTime(round)), at: Date.now()
+  };
+  pauseSince = null;
+  round.elapsed = attempt.ms;
+  round.draft = value;
+  round.attempts.push(attempt);
+  round.status = attempt.correct ? 'correct' : 'wrong';
+  if (attempt.correct) round.advanceAt = Date.now() + 1000;
+  saveRound(round);
+  record(attempt);
+  if (attempt.correct && document.activeElement !== input && matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
+  drawQuestion({ focus: !attempt.correct });
+}
+
+function renderView() {
+  const renderer = { home: renderHome, math: renderMath, lesson: renderLesson, exercise: renderExercise, stats: renderStats }[route.page];
+  selectors.view.innerHTML = renderer();
+  if (route.page === 'exercise') {
+    resumeRound();
+    drawQuestion();
+  }
+}
+
+function navigate() {
+  pauseRound();
+  clearTimeout(advanceTimer);
+  const [pathname, query] = (location.hash.slice(1) || '/').split('?');
+  const match = /^\/matematicas\/tabla-(10|[1-9])(?:\/(practice|rapid))?$/.exec(pathname);
+  if (match) {
+    route = { page: match[2] ? 'exercise' : 'lesson', table: Number(match[1]), mode: match[2] ?? 'practice' };
+    expanded = true;
+  } else if (pathname === '/progreso') {
+    route = { page: 'stats' };
+    const params = new URLSearchParams(query);
+    filters.table = TABLES.includes(Number(params.get('tabla'))) ? params.get('tabla') : 'all';
+    filters.mode = Object.hasOwn(EXERCISES, params.get('ejercicio')) ? params.get('ejercicio') : 'all';
+    filters.historyPage = 0;
+    chartOffset = 0;
+  } else {
+    route = { page: pathname === '/matematicas' ? 'math' : 'home' };
+  }
+  if (route.page === 'exercise') ensureRound();
+  if (selectors.dialog.open) selectors.dialog.close();
+  setMenu(false);
+  renderSidebar();
+  renderTopbar();
+  renderView();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  if (route.page === 'exercise' && matchMedia('(pointer: fine)').matches) {
+    document.querySelector('#answer')?.focus({ preventScroll: true });
+  }
+}
+
+function openDialog(title, body) {
+  pauseRound();
+  const dialog = selectors.dialog;
+  dialog.setAttribute('aria-labelledby', 'dialog-title');
+  dialog.innerHTML = `<div class="dialog-inner"><div class="dialog-heading"><h2 id="dialog-title">${title}</h2><button class="icon-btn" data-action="close-dialog" type="button" aria-label="Cerrar">${icon('cross')}</button></div>${body}</div>`;
+  dialog.showModal();
+}
+
+function showSettings(mode) {
+  const { table } = route;
+  const config = configFor(table, mode);
+  const active = rounds[exerciseKey(table, mode)];
+  const opts = (list, current) => list.map(number => `<option value="${number}" ${current === number ? 'selected' : ''}>${number}</option>`).join('');
+  openDialog('Ajustes del ejercicio', `<p class="dialog-caption">Tabla del ${table} · ${EXERCISES[mode].label}</p>
+    <form id="settings-form" data-mode="${mode}">
+      <div class="form-grid">
+        <label>Número de preguntas<select name="count">${opts([5, 10, 15, 20, 25, 30], config.count)}</select></label>
+        <label>Orden de preguntas<select name="order"><option value="random" ${config.order === 'random' ? 'selected' : ''}>Al azar</option><option value="ordered" ${config.order === 'ordered' ? 'selected' : ''}>En orden</option></select></label>
+        <label>Desde el factor<select name="min">${opts(TABLES, config.min)}</select></label>
+        <label>Hasta el factor<select name="max">${opts(TABLES, config.max)}</select></label>
+      </div>
+      <label class="switch-label"><span>Alternar el orden de los factores</span><input type="checkbox" name="swap" ${config.swap ? 'checked' : ''}></label>
+      <label class="switch-label"><span>Mostrar el cronómetro</span><input type="checkbox" name="timer" ${config.timer ? 'checked' : ''}></label>
+      ${active && active.status !== 'complete' ? '<p class="form-note">Estos ajustes se aplicarán al comenzar una ronda nueva.</p>' : ''}
+      <p class="form-error" id="settings-error" role="alert"></p>
+      <div class="dialog-actions"><button class="button primary" type="submit">Guardar ajustes</button>${active && active.status !== 'complete' ? '<button class="button secondary" type="submit" name="restart" value="true">Guardar y empezar otra ronda</button>' : ''}</div>
+    </form>`);
+}
+
+function showProfile() {
+  openDialog('Perfil de Hugo', `
+    <div class="profile-status"><span class="section-icon">${icon('cloud')}</span><div><strong>Guardado del progreso</strong><p data-sync-label>${statusText()}</p></div></div>
+    <p class="dialog-caption">Tus resultados se guardan en este dispositivo y se sincronizan con la nube cuando hay conexión. La pregunta en curso y los ajustes se guardan en este navegador.</p>
+    <div class="recovery-box"><span class="section-icon">${icon('key')}</span><div><strong>Código de recuperación</strong><p>Cópialo y guárdalo en privado. Sirve para abrir tu historial en otro dispositivo.</p></div></div>
+    <button class="button secondary compact" data-action="copy" type="button">${icon('copy', 17)} Copiar mi código</button>
+    <form id="recovery-form" class="recovery-form">
+      <label>Usar un código de recuperación<input type="text" name="token" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega tu código de 64 caracteres" maxlength="66" required></label>
+      <p class="form-error" id="recovery-error" role="alert"></p>
+      <button class="button primary compact" type="submit">Abrir historial</button>
+    </form>`);
+}
+
+async function restoreProfile(form) {
+  const next = String(new FormData(form).get('token')).trim().toLowerCase();
+  const error = document.querySelector('#recovery-error');
+  if (!tokenPattern.test(next)) {
+    error.textContent = 'El código debe tener 64 caracteres hexadecimales.';
+    return;
+  }
+  const submit = form.querySelector('button');
+  submit.disabled = true;
+  try {
+    const response = await requestHistory(next);
+    if (!response.ok) throw new Error('restore');
+    const page = await response.json();
+    if (!page.entries.length && next !== token && !read(`history:${next}`, []).length) {
+      error.textContent = 'Este código todavía no tiene resultados guardados en la nube.';
+      return;
+    }
+    token = next;
+    write('token', token);
+    attempts = mergeAttempts(read(`history:${token}`, []), page.entries.filter(validAttempt));
+    outbox = read(`outbox:${token}`, {});
+    cursor = page.entries.at(-1)?.id ?? null;
+    write(`history:${token}`, attempts);
+    write(`cursor:${token}`, cursor);
+    selectors.dialog.close();
+    showToast('Historial recuperado');
+    location.hash = '#/progreso';
+    if (route.page === 'stats') renderView();
+    syncHistory({ pull: true });
+  } catch {
+    error.textContent = 'La nube no está disponible ahora. Inténtalo más tarde.';
+  } finally {
+    submit.disabled = false;
+  }
+}
+
+function newRound(mode = route.mode) {
+  pauseRound();
+  const { table } = route;
+  saveRound(createRound(table, mode, configFor(table, mode)));
+  if (route.page !== 'exercise' || mode !== route.mode) {
+    location.hash = exercisePath(table, mode);
+  } else {
+    renderView();
+    document.querySelector('#answer')?.focus({ preventScroll: true });
+  }
+}
+
+document.addEventListener('click', async event => {
+  const control = event.target.closest('button');
+  if (!control) {
+    if (menuOpen && event.target.closest('a')) {
+      setMenu(false);
+      resumeRound();
+    }
+    return;
+  }
+  const { action, mode, value } = control.dataset;
+  if (control.id === 'open-menu') {
+    pauseRound();
+    setMenu(true);
+  }
+  if (control.id === 'close-menu') {
+    setMenu(false);
+    resumeRound();
+    document.querySelector('#open-menu')?.focus();
+  }
+  if (action === 'toggle-subject') {
+    expanded = !expanded;
+    renderSidebar();
+    document.querySelector('[data-action="toggle-subject"]')?.focus({ preventScroll: true });
+  }
+  if (action === 'profile') showProfile();
+  if (action === 'settings') showSettings(mode);
+  if (action === 'close-dialog') selectors.dialog.close();
+  if (action === 'restart') newRound();
+  if (action === 'next') nextQuestion();
+  if (action === 'copy') {
+    try {
+      await navigator.clipboard.writeText(token);
+      showToast('Código copiado');
+    } catch {
+      const input = selectors.dialog.querySelector('input[name="token"]');
+      input.value = token;
+      input.select();
+    }
+  }
+  if (action === 'period') {
+    filters.period = value;
+    chartOffset = 0;
+    renderView();
+    document.querySelector(`[data-action="period"][data-value="${value}"]`)?.focus({ preventScroll: true });
+  }
+  if (action === 'chart-older' || action === 'chart-newer') {
+    chartOffset = Math.max(0, chartOffset + (action === 'chart-older' ? 1 : -1));
+    renderView();
+    document.querySelector(`[data-action="${action}"]:not(:disabled)`)?.focus({ preventScroll: true });
+  }
+  if (action === 'history-back' || action === 'history-next') {
+    filters.historyPage = Math.max(0, filters.historyPage + (action === 'history-next' ? 1 : -1));
+    renderView();
+    document.querySelector(`[data-action="${action}"]:not(:disabled)`)?.focus({ preventScroll: true });
+  }
+});
+
+document.addEventListener('submit', event => {
+  event.preventDefault();
+  const form = event.target;
+  if (form.id === 'answer-form') submitAnswer(form.elements.answer);
+  if (form.id === 'recovery-form') restoreProfile(form);
+  if (form.id !== 'settings-form') return;
+  const values = new FormData(form);
+  const config = {
+    count: Number(values.get('count')), order: values.get('order'), min: Number(values.get('min')),
+    max: Number(values.get('max')), swap: values.has('swap'), timer: values.has('timer')
+  };
+  if (config.min > config.max) {
+    document.querySelector('#settings-error').textContent = 'El primer factor debe ser menor o igual que el último.';
+    return;
+  }
+  const { mode } = form.dataset;
+  settings = { ...read('settings', {}), [exerciseKey(route.table, mode)]: config };
+  write('settings', settings);
+  selectors.dialog.close();
+  if (event.submitter?.name === 'restart') newRound(mode);
+  else if (route.page === 'lesson') renderView();
+  showToast('Ajustes guardados');
+});
+
+document.addEventListener('beforeinput', event => {
+  if (event.target.id !== 'answer') return;
+  if (currentRound()?.status !== 'question' || (event.data && /[^0-9]/.test(event.data) && event.inputType === 'insertText')) event.preventDefault();
+});
+document.addEventListener('input', event => {
+  if (event.target.id !== 'answer') return;
+  const round = currentRound();
+  if (round?.status !== 'question') return;
+  event.target.value = event.target.value.replace(/\D/g, '').slice(0, 3);
+  round.draft = event.target.value;
+  saveRound(round);
+});
+document.addEventListener('change', event => {
+  const { filter } = event.target.dataset;
+  if (!filter) return;
+  filters[filter] = event.target.value;
+  if (filter !== 'metric') {
+    filters.historyPage = 0;
+    chartOffset = 0;
+  }
+  renderView();
+  document.querySelector(`[data-filter="${filter}"]`)?.focus({ preventScroll: true });
+});
+
+selectors.overlay.addEventListener('click', () => {
+  setMenu(false);
+  resumeRound();
+  document.querySelector('#open-menu')?.focus();
+});
+selectors.dialog.addEventListener('close', resumeRound);
+selectors.dialog.addEventListener('click', event => {
+  if (event.target === selectors.dialog) selectors.dialog.close();
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && menuOpen && !selectors.dialog.open) {
+    setMenu(false);
+    resumeRound();
+    document.querySelector('#open-menu')?.focus();
+  }
+});
+window.addEventListener('hashchange', navigate);
+window.addEventListener('online', () => syncHistory({ pull: true }));
+window.addEventListener('offline', () => updateSync(Object.keys(outbox).length ? 'pending' : 'local'));
+window.addEventListener('storage', event => {
+  if (event.key === prefix + `history:${token}`) {
+    attempts = mergeAttempts(attempts, read(`history:${token}`, []));
+    if (route.page !== 'exercise') renderView();
+  }
+});
+window.addEventListener('pagehide', () => {
+  pauseRound();
+  if (Object.keys(outbox).length) syncHistory({ closing: true });
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    pauseRound();
+    if (Object.keys(outbox).length) syncHistory({ closing: true });
+  } else {
+    resumeRound();
+    if (Date.now() - lastPull > 45000 || Object.keys(outbox).length) syncHistory({ pull: true });
+  }
+});
+setInterval(() => {
+  const round = currentRound();
+  const elapsed = document.querySelector('#elapsed');
+  if (elapsed && round?.status === 'question') elapsed.textContent = duration(activeTime(round));
+}, 250);
+setInterval(() => {
+  const round = currentRound();
+  if (round?.status === 'question' && pauseSince !== null) {
+    round.elapsed = activeTime(round);
+    pauseSince = performance.now();
+    saveRound(round);
+  }
+}, 5000);
+
+navigate();
+syncHistory({ pull: true });
