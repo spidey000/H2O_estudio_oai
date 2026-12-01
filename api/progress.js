@@ -5,9 +5,14 @@ import { cleanAttempt, validAttempt } from '../public/model.js';
 const pageSize = 1000;
 
 async function readHistory(pathname) {
-  const result = await get(pathname, { access: 'private', useCache: false });
+  const result = await get(pathname, {
+    access: 'private',
+    useCache: false,
+    headers: { 'accept-encoding': 'identity' }
+  });
   if (!result) return { entries: [], etag: null };
-  return { entries: await new Response(result.stream).json(), etag: result.blob.etag };
+  // Conditional writes use the storage ETag, even if HTTP marks it as weak.
+  return { entries: await new Response(result.stream).json(), etag: result.blob.etag.replace(/^W\//, '') };
 }
 
 function reply(res, status, value) {

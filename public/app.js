@@ -142,7 +142,7 @@ async function requestHistory(profile, options = {}) {
 
 async function syncHistory({ pull = false, closing = false } = {}) {
   if (syncing) {
-    syncAgain = syncAgain || pull;
+    syncAgain = syncAgain || pull || !closing;
     return;
   }
   if (!navigator.onLine) {
