@@ -280,7 +280,7 @@ function renderHome() {
         <p class="eyebrow"><span class="signal-line"></span> CENTRO DE ENTRENAMIENTO</p>
         <h1>¡HOLA, <span>HUGO!</span></h1>
         <p>Entrena tus tablas de multiplicar y supera tu propio récord.</p>
-        <a class="button primary" href="${resumed ? exercisePath(resumed.table, resumed.mode) : '#/matematicas'}">${icon(resumed ? 'play' : 'bolt', 19)} ${resumed ? 'Continuar entrenamiento' : 'Empezar entrenamiento'}</a>
+        <a class="button primary" href="${resumed ? exercisePath(resumed.table, resumed.mode) : '#/matematicas'}"${resumed ? ' data-exercise-link' : ''}>${icon(resumed ? 'play' : 'bolt', 19)} ${resumed ? 'Continuar entrenamiento' : 'Empezar entrenamiento'}</a>
       </div>
       <div class="hero-corners" aria-hidden="true"></div>
     </section>
@@ -329,7 +329,7 @@ function renderMath() {
       </div>
       <div class="mixed-actions">
         <button class="button primary" type="submit" ${config.tables.length ? '' : 'disabled'}>${icon('play', 16)} ${active ? 'Empezar ronda nueva' : 'Empezar ronda'}</button>
-        ${active ? `<a class="button secondary" href="${mixedPath}">Continuar ronda</a>` : ''}
+        ${active ? `<a class="button secondary" href="${mixedPath}" data-exercise-link>Continuar ronda</a>` : ''}
       </div>
     </form>
   </section>
@@ -353,7 +353,7 @@ function renderLesson() {
         return `<article class="exercise-card">
           <div class="exercise-card-top"><span class="section-icon">${icon(info.icon, 24)}</span><button class="icon-btn" type="button" data-action="settings" data-mode="${mode}" aria-label="Ajustes de ${info.label}" title="Ajustes">${icon('sliders', 19)}</button></div>
           <h3>${info.label}</h3><p>${info.description}</p>
-          <div class="exercise-card-bottom"><span class="sub-label">${inProgress ? `${round.attempts.length}/${round.questions.length} respondidas` : `${config.count} preguntas`}</span><a class="button primary compact" href="${exercisePath(table, mode)}">${icon('play', 16)} ${inProgress ? 'Continuar' : 'Practicar'}</a></div>
+          <div class="exercise-card-bottom"><span class="sub-label">${inProgress ? `${round.attempts.length}/${round.questions.length} respondidas` : `${config.count} preguntas`}</span><a class="button primary compact" href="${exercisePath(table, mode)}" data-exercise-link>${icon('play', 16)} ${inProgress ? 'Continuar' : 'Practicar'}</a></div>
         </article>`;
       }).join('')}</div>
     </section>
@@ -645,9 +645,13 @@ function navigate() {
   renderTopbar();
   renderView();
   window.scrollTo({ top: 0, behavior: 'instant' });
-  if (route.page === 'exercise' && matchMedia('(pointer: fine)').matches) {
-    document.querySelector('#answer')?.focus({ preventScroll: true });
-  }
+  document.querySelector('#answer[aria-disabled="false"]')?.focus();
+}
+
+function enterExercise(hash) {
+  // Mobile browsers need focus during the tap or keypress that opens the exercise.
+  history.pushState(null, '', hash);
+  navigate();
 }
 
 function openDialog(title, body) {
@@ -741,7 +745,7 @@ function newRound(mode = route.mode) {
   }
   saveRound(createRound(table, mode, config));
   if (route.page !== 'exercise' || mode !== route.mode) {
-    location.hash = exercisePath(table, mode);
+    enterExercise(exercisePath(table, mode));
   } else {
     renderView();
     document.querySelector('#answer')?.focus({ preventScroll: true });
@@ -764,7 +768,12 @@ function updateMixedSelection(form) {
 document.addEventListener('click', async event => {
   const control = event.target.closest('button');
   if (!control) {
-    if (menuOpen && event.target.closest('a')) {
+    const link = event.target.closest('a');
+    if (link?.hasAttribute('data-exercise-link') && !event.defaultPrevented &&
+        event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      event.preventDefault();
+      enterExercise(link.hash);
+    } else if (menuOpen && link) {
       setMenu(false);
       resumeRound();
     }
