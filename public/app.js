@@ -238,9 +238,10 @@ function renderTopbar() {
     home: ['Panel de control'],
     math: ['Matemáticas'],
     lesson: ['Matemáticas', `Tabla del ${route.table}`],
-    exercise: ['Matemáticas', `Tabla del ${route.table}`, EXERCISES[route.mode].label],
+    exercise: ['Matemáticas', `Tabla del ${route.table}`],
     stats: ['Mi progreso']
   }[route.page];
+  if (route.page === 'exercise') segments.push(EXERCISES[route.mode].label);
   selectors.topbar.innerHTML = `
     <div class="breadcrumbs">
       <button class="icon-btn mobile-only" type="button" id="open-menu" aria-label="Abrir menú" aria-expanded="${menuOpen}" aria-controls="sidebar">${icon('menu')}</button>
