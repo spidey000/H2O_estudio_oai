@@ -372,20 +372,26 @@ function chartWindow(entries) {
   const formatter = monthly ? shortMonths : labels;
   const earliest = [...buckets.keys()].sort()[0];
   const older = earliest && earliest < dateKey(series[0].date, filters.period);
+  const lastActive = series.findLastIndex(point => point.total);
+  const active = lastActive === -1 ? series.length - 1 : lastActive;
+  const describe = point => point.total
+    ? `${point.correct} aciertos · ${point.wrong} errores · ${point.accuracy}% · ${seconds(point.average)} de media`
+    : 'Sin respuestas';
   return `<div class="chart-toolbar">
       <div class="segments" aria-label="Agrupación">${[['day','Días'], ['month','Meses']].map(([value,label]) => `<button type="button" class="${filters.period === value ? 'chosen' : ''}" aria-pressed="${filters.period === value}" data-action="period" data-value="${value}">${label}</button>`).join('')}</div>
       <label class="sr-only" for="metric">Métrica</label><select id="metric" data-filter="metric">
         ${[['results','Aciertos y errores'], ['accuracy','Precisión'], ['time','Tiempo medio']].map(([value,label]) => `<option value="${value}" ${filters.metric === value ? 'selected' : ''}>${label}</option>`).join('')}
       </select>
     </div>
-    <div class="chart" role="list" aria-label="Gráfica de ${monthly ? 'meses' : 'días'}">${series.map(point => {
+    <div class="chart" role="group" aria-label="Gráfica de ${monthly ? 'meses' : 'días'}">${series.map((point, index) => {
       const label = formatter.format(point.date);
-      const note = point.total ? `${point.correct} aciertos, ${point.wrong} errores, ${point.accuracy}% de precisión, ${seconds(point.average)} de media` : 'Sin respuestas';
+      const note = describe(point);
       const bars = filters.metric === 'results'
         ? `<span class="bar good" style="--height:${point.correct * 100 / scale}%"></span><span class="bar bad" style="--height:${point.wrong * 100 / scale}%"></span>`
         : `<span class="bar gold-bar" style="--height:${(filters.metric === 'accuracy' ? point.accuracy ?? 0 : point.average ?? 0) * 100 / scale}%"></span>`;
-      return `<div class="chart-column" role="listitem" tabindex="0" aria-label="${label}, ${note}" title="${label} · ${note}"><div class="bar-space">${bars}</div><span class="chart-day">${label}</span></div>`;
+      return `<button class="chart-column" type="button" aria-pressed="${index === active}" aria-label="${label}, ${note}" data-action="chart-point" data-label="${label}" data-note="${note}"><span class="bar-space">${bars}</span><span class="chart-day">${label}</span></button>`;
     }).join('')}</div>
+    <p class="chart-detail" id="chart-detail" aria-live="polite"><strong>${formatter.format(series[active].date)}</strong><span>${describe(series[active])}</span></p>
     <div class="chart-footer"><div class="legend">${filters.metric === 'results' ? '<span class="legend-good">Aciertos</span><span class="legend-bad">Errores</span>' : `<span class="legend-gold">${filters.metric === 'accuracy' ? 'Porcentaje de aciertos' : 'Tiempo medio por respuesta'}</span>`}</div>
     <div class="chart-nav"><button class="icon-btn previous-icon" type="button" data-action="chart-older" aria-label="Período anterior" ${older ? '' : 'disabled'}>${icon('chevron', 17)}</button><button class="icon-btn" type="button" data-action="chart-newer" aria-label="Período siguiente" ${chartOffset ? '' : 'disabled'}>${icon('chevron', 17)}</button></div></div>`;
 }
@@ -739,6 +745,13 @@ document.addEventListener('click', async event => {
     chartOffset = Math.max(0, chartOffset + (action === 'chart-older' ? 1 : -1));
     renderView();
     document.querySelector(`[data-action="${action}"]:not(:disabled)`)?.focus({ preventScroll: true });
+  }
+  if (action === 'chart-point') {
+    document.querySelector('.chart-column[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+    control.setAttribute('aria-pressed', 'true');
+    const detail = document.querySelector('#chart-detail');
+    detail.querySelector('strong').textContent = control.dataset.label;
+    detail.querySelector('span').textContent = control.dataset.note;
   }
   if (action === 'history-back' || action === 'history-next') {
     filters.historyPage = Math.max(0, filters.historyPage + (action === 'history-next' ? 1 : -1));
