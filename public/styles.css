@@ -546,3 +546,106 @@ select {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .001ms !important; scroll-behavior: auto !important; }
 }
+
+.english-banner {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem;
+  padding: .8rem; border: 1px solid #633946; border-radius: var(--radius);
+  background: linear-gradient(120deg, #34202a, #1d151a);
+}
+.english-banner h2 { font: 800 1.65rem/.97 var(--heading); }
+.english-banner h2 span { color: var(--gold); }
+.english-hero { min-height: 15.75rem; }
+.english-hero .hero-art { background-image: url('/assets/ingles.webp'); background-position: 70% 43%; }
+.english-hero h1 { font-size: clamp(2.8rem, 11vw, 5.85rem); }
+.english-hero .hero-content > p:not(.eyebrow) { margin-bottom: 0; max-width: 22rem; }
+.english-guide {
+  margin-top: .85rem; border: 1px solid #5a3743; border-radius: .6rem;
+  background: #21171e;
+}
+.english-guide summary {
+  padding: .7rem .8rem; border-radius: .6rem; color: var(--gold);
+  font-weight: 700; font-size: .9rem; cursor: pointer;
+}
+.english-guide summary, .english-transcript summary { -webkit-tap-highlight-color: transparent; }
+.english-guide-body { padding: 0 .75rem .65rem; }
+.english-forms { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .35rem; }
+.english-forms p {
+  display: grid; text-align: center; align-items: center; gap: .13rem;
+  padding: .4rem .25rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--surface);
+  color: var(--muted); font-size: .78rem;
+}
+.english-forms strong { font-size: 1.14rem; color: var(--gold); }
+.english-examples { margin: .55rem 0 0; padding-left: 1.08rem; color: var(--muted); font-size: .85rem; }
+.english-examples li { margin-bottom: .3rem; }
+.english-examples b { color: var(--text); }
+.exercise-card .exercise-skill {
+  margin: .65rem 0 0; color: var(--gold); font-size: .72rem;
+  letter-spacing: .06em; text-transform: uppercase; font-weight: 700;
+}
+.exercise-skill + h3 { margin-top: .12rem; }
+.filters label, .filters label select { min-width: 0; }
+.filters label:last-child { grid-column: 1 / -1; }
+.language-history .history-answer { max-width: 7rem; text-align: right; overflow-wrap: anywhere; }
+.english-panel {
+  min-height: 0; padding: 1rem .75rem 1.1rem;
+  background: radial-gradient(ellipse at 50% 24%, #422133, #20161d 66%);
+}
+.english-prompt-title { margin: .15rem 0 .65rem; font: 800 clamp(1.7rem, 6.7vw, 2.5rem)/1.04 var(--heading); }
+.english-prompt-title:focus { outline: none; }
+.english-clue {
+  display: flex; align-items: center; justify-content: center; gap: .45rem;
+  width: fit-content; max-width: 100%; margin: 0 auto .55rem; padding: .42rem .65rem;
+  border: 1px solid #61434e; border-radius: .5rem; background: #251922;
+  font-size: .88rem; color: #e6d4da;
+}
+.english-clue span { font-size: 1.26rem; }
+.english-sentence {
+  margin: .15rem 0 .65rem; color: var(--text); font-weight: 700;
+  font-size: clamp(1.35rem, 5.7vw, 2.15rem); line-height: 1.25;
+}
+.english-blank { color: var(--gold); }
+.english-audio { margin: .1rem auto .3rem; }
+.english-audio svg, .english-feedback button svg { color: var(--gold); }
+.english-transcript { margin: .2rem auto .55rem; max-width: 18rem; color: var(--muted); }
+.english-transcript summary { min-height: 2rem; padding: .3rem; font-size: .8rem; cursor: pointer; }
+.english-transcript p { color: var(--text); font-size: 1rem; padding: .2rem; }
+.english-choices { display: grid; gap: .4rem; margin: .65rem auto .7rem; width: min(100%, 28rem); }
+.english-choices.picture-choices { grid-template-columns: repeat(3,minmax(0,1fr)); width: min(100%, 31rem); }
+.english-choice, .word-token {
+  border: 1px solid #71505d; border-radius: .52rem; background: #291d27; color: var(--text);
+  min-height: 2.8rem; padding: .45rem .48rem; font-size: .95rem; font-weight: 650;
+}
+.english-choice:hover:not(:disabled), .word-token:hover:not(:disabled) { border-color: var(--gold); }
+.english-choice[aria-pressed="true"], .word-token.placed { border-color: var(--gold); background: #593130; color: #ffe3b9; }
+.picture-choices .english-choice { font-size: .77rem; line-height: 1.18; padding-inline: .18rem; }
+.english-picture { display: block; font-size: 2rem; line-height: 1.2; margin-bottom: .18rem; }
+.english-choice.right-choice { border-color: #7ee4ae; background: #264634; color: #ddffec; opacity: 1; }
+.english-choice.wrong-choice { border-color: #ff939c; background: #542431; color: #ffe0e4; opacity: 1; }
+.word-answer, .word-bank { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .35rem; }
+.word-answer { min-height: 3.3rem; margin: .75rem auto .55rem; }
+.word-bank { margin-bottom: .7rem; }
+.word-slot { width: 3.1rem; height: 2.6rem; border: 1px dashed #9b7784; border-radius: .48rem; }
+.word-mark { color: var(--gold); font-size: 1.72rem; font-weight: 800; }
+.word-token:disabled.placed { opacity: .8; }
+.english-check { width: min(100%, 14rem); }
+.english-feedback {
+  max-width: 32rem; margin: .75rem auto; padding: .69rem;
+  border-radius: .55rem; border: 1px solid #ffffff2d; background: #10101555;
+}
+.english-feedback > strong { display: block; font-size: .98rem; }
+.english-feedback p:not(.english-solution) { color: #f0dfe5; font-size: .87rem; margin-top: .17rem; }
+.english-feedback .english-solution { font-size: 1.16rem; font-weight: 750; margin: .18rem 0; }
+.english-feedback .button { margin: .5rem 0 .25rem; }
+.english-feedback .english-say, .round-complete .english-wrap-up { color: #ffe0b0; }
+.round-complete .english-wrap-up { margin: .8rem auto 0; max-width: 28rem; }
+
+@media (min-width: 37rem) {
+  .english-banner { padding: 1rem; }
+  .english-hero { min-height: 16.75rem; }
+  .filters { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .filters label:last-child { grid-column: auto; }
+  .language-history .history-answer { max-width: 11rem; text-align: left; }
+  .english-panel { min-height: 18rem; padding: 1.25rem 1rem; }
+  .english-picture { font-size: 2.35rem; }
+  .picture-choices .english-choice { font-size: .87rem; }
+}

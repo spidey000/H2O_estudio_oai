@@ -1,6 +1,13 @@
+import { ENGLISH_ACTIVITIES, ENGLISH_BANK, ENGLISH_LESSON, englishItem, validEnglishAnswer, correctEnglishAnswer } from './english.js';
+
 export const TABLES = Array.from({ length: 10 }, (_, index) => index + 1);
 
 export const SUBJECTS = [{
+  id: 'ingles',
+  label: 'Inglés',
+  icon: 'language',
+  lessons: [ENGLISH_LESSON]
+}, {
   id: 'matematicas',
   label: 'Matemáticas',
   icon: 'calculator',
@@ -28,7 +35,8 @@ export const EXERCISES = {
 };
 
 export function exerciseKey(table, mode) {
-  return `${table ?? 'mixed'}:${mode}`;
+  const lesson = Object.hasOwn(ENGLISH_ACTIVITIES, mode) ? ENGLISH_LESSON.id : table ?? 'mixed';
+  return `${lesson}:${mode}`;
 }
 
 function questionGroup(values, random, previous) {
@@ -44,7 +52,16 @@ function questionGroup(values, random, previous) {
   return group;
 }
 
-export function createRound(table, mode, settings) {
+export function createRound(table, mode, settings, reviewItems) {
+  const round = {
+    id: crypto.randomUUID(), table, mode, settings: { ...settings },
+    index: 0, status: 'question', elapsed: 0, draft: '', attempts: []
+  };
+  if (Object.hasOwn(ENGLISH_ACTIVITIES, mode)) {
+    const items = ENGLISH_BANK[mode].map(item => item.id);
+    const questions = reviewItems ?? questionGroup(items, settings.order === 'random').slice(0, settings.count);
+    return { ...round, lesson: ENGLISH_LESSON.id, questions, draft: null };
+  }
   const mixed = mode === 'mixed';
   const tables = mixed ? TABLES.filter(value => settings.tables.includes(value)) : [table];
   if (!tables.length) throw new RangeError('Elige al menos una tabla.');
@@ -63,10 +80,7 @@ export function createRound(table, mode, settings) {
     deck.previous = factor;
     return { table: value, factor, flipped: settings.swap && Math.random() < 0.5 };
   });
-  return {
-    id: crypto.randomUUID(), table, mode, settings: { ...settings }, questions, ...(mixed ? { tables } : {}),
-    index: 0, status: 'question', elapsed: 0, draft: '', attempts: []
-  };
+  return { ...round, questions, ...(mixed ? { tables } : {}) };
 }
 
 export function summarize(attempts) {
@@ -100,19 +114,30 @@ export function streak(attempts, now = new Date()) {
 }
 
 export function validAttempt(attempt) {
-  return Boolean(attempt &&
+  const validCommon = attempt &&
     /^[a-f0-9-]{36}:\d{1,2}$/.test(attempt.id) &&
     /^[a-f0-9-]{36}$/.test(attempt.round) &&
     attempt.id.startsWith(`${attempt.round}:`) &&
     Number(attempt.id.split(':')[1]) < 30 &&
+    typeof attempt.mode === 'string' &&
+    Number.isInteger(attempt.ms) && attempt.ms >= 0 && attempt.ms <= 3600000 &&
+    Number.isSafeInteger(attempt.at) && attempt.at > 0 && attempt.at <= 8640000000000000;
+  if (!validCommon) return false;
+  if (attempt.subject === 'ingles') {
+    return attempt.lesson === ENGLISH_LESSON.id && Object.hasOwn(ENGLISH_ACTIVITIES, attempt.mode) &&
+      validEnglishAnswer(englishItem(attempt.mode, attempt.item), attempt.answer);
+  }
+  return attempt.subject === undefined &&
     TABLES.includes(attempt.table) && Object.hasOwn(EXERCISES, attempt.mode) &&
     TABLES.includes(attempt.factor) && typeof attempt.flipped === 'boolean' &&
-    Number.isInteger(attempt.answer) && attempt.answer >= 0 && attempt.answer <= 999 &&
-    Number.isInteger(attempt.ms) && attempt.ms >= 0 && attempt.ms <= 3600000 &&
-    Number.isSafeInteger(attempt.at) && attempt.at > 0 && attempt.at <= 8640000000000000);
+    Number.isInteger(attempt.answer) && attempt.answer >= 0 && attempt.answer <= 999;
 }
 
 export function cleanAttempt(attempt) {
+  if (attempt.subject === 'ingles') {
+    const { id, round, subject, lesson, mode, item, answer, ms, at } = attempt;
+    return { id, round, subject, lesson, mode, item, answer, ms, at, correct: correctEnglishAnswer(englishItem(mode, item), answer) };
+  }
   const { id, round, table, mode, factor, flipped, answer, ms, at } = attempt;
   return { id, round, table, mode, factor, flipped, answer, ms, at, correct: answer === table * factor };
 }

@@ -1,4 +1,6 @@
 import { TABLES, SUBJECTS, EXERCISES, exerciseKey, createRound, summarize, dateKey, streak, validAttempt } from './model.js';
+import { ENGLISH_ACTIVITIES, ENGLISH_DEFAULTS, ENGLISH_LESSON, englishItem, validEnglishAnswer, correctEnglishAnswer, describeEnglishAnswer } from './english.js';
+import { renderEnglishIntro, renderEnglishQuestion } from './english-view.js';
 
 const icons = {
   bolt: '<path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/>',
@@ -22,7 +24,13 @@ const icons = {
   book: '<path d="M12 7c-3-2.5-6-3-10-2v14c4-1 7-.5 10 2 3-2.5 6-3 10-2V5c-4-1-7-.5-10 2Zm0 0v14"/>',
   refresh: '<path d="M20 6v5h-5m5 0a8 8 0 1 0-1 7"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
-  keyboard: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M6 9h.01m4 0h.01m4 0h.01m4 0h.01M6 13h.01m4 0h.01m4 0h.01m4 0h.01M8 16h8"/>'
+  keyboard: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M6 9h.01m4 0h.01m4 0h.01m4 0h.01M6 13h.01m4 0h.01m4 0h.01m4 0h.01M8 16h8"/>',
+  language: '<path d="M3 5h12m-6-2v2m-4 3c1.7 3.6 4.1 6 8 8m.5-11C12 11 8 15 3 17m11 4 4-10 4 10m-7-3h6"/>',
+  headphones: '<path d="M3 13v-2a9 9 0 0 1 18 0v2m0 0h-3a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-5ZM3 13h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Z"/>',
+  edit: '<path d="m13.5 6.5 4 4M4 20l4.8-1 10.4-10.4a2.8 2.8 0 0 0-4-4L4.8 15 4 20Z"/>',
+  list: '<rect x="3" y="4" width="5" height="5" rx="1"/><rect x="3" y="14" width="5" height="5" rx="1"/><path d="M12 6.5h8M12 16.5h8"/>',
+  messages: '<path d="M4 5h12v8H9l-3 3v-3H4V5Zm14 4h3v8h-2v3l-3-3h-5v-2"/>',
+  volume: '<path d="M3 9h4l5-4v14l-5-4H3V9Zm13 0a4 4 0 0 1 0 6m2.5-8a7 7 0 0 1 0 10"/>'
 };
 const icon = (name, size = 20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] ?? ''}</svg>`;
 
@@ -61,9 +69,9 @@ let settings = read('settings', {});
 let rounds = read('rounds', {});
 let attempts = read(`history:${token}`, []);
 let outbox = read(`outbox:${token}`, {});
-let cursor = read(`cursor:v2:${token}`, null);
+let cursor = read(`cursor:v3:${token}`, null);
 let route = { page: 'home', table: 1, mode: 'practice' };
-let filters = { period: 'day', table: 'all', mode: 'all', metric: 'results', historyPage: 0 };
+let filters = { period: 'day', subject: 'all', table: 'all', mode: 'all', metric: 'results', historyPage: 0 };
 let syncState = 'loading';
 let syncTimer;
 let syncing = false;
@@ -73,7 +81,8 @@ let pauseSince = null;
 let advanceTimer;
 let toastTimer;
 let menuOpen = false;
-let expanded = true;
+const expanded = new Set(SUBJECTS.map(subject => subject.id));
+const englishAudio = new Audio();
 const seconds = ms => ms === null ? '—' : `${(ms / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 })} s`;
 const duration = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 const labels = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' });
@@ -82,10 +91,17 @@ const fullDate = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeSty
 const tableList = new Intl.ListFormat('es-ES');
 const mathPath = '#/matematicas';
 const mixedPath = `${mathPath}/combinadas`;
+const englishPath = `#/ingles/${ENGLISH_LESSON.id}`;
+const isEnglishMode = mode => Object.hasOwn(ENGLISH_ACTIVITIES, mode);
+const activityFor = mode => Object.hasOwn(EXERCISES, mode) ? EXERCISES[mode] : ENGLISH_ACTIVITIES[mode];
 const lessonPath = table => `#/matematicas/tabla-${table}`;
-const exercisePath = (table, mode) => mode === 'mixed' ? mixedPath : `${lessonPath(table)}/${mode}`;
+const exercisePath = (table, mode) => {
+  if (isEnglishMode(mode)) return `${englishPath}/${mode}`;
+  return mode === 'mixed' ? mixedPath : `${lessonPath(table)}/${mode}`;
+};
 const currentRound = () => route.page === 'exercise' ? rounds[exerciseKey(route.table, route.mode)] : null;
-const configFor = (table, mode) => settings[exerciseKey(table, mode)] ?? EXERCISES[mode].defaults;
+const configFor = (table, mode) => settings[exerciseKey(table, mode)] ?? (isEnglishMode(mode) ? ENGLISH_DEFAULTS : EXERCISES[mode].defaults);
+const englishHistory = '#/progreso?asignatura=ingles&leccion=to-be';
 const mixedCount = config => config.tables.length ? `${config.tables.length} ${config.tables.length === 1 ? 'tabla' : 'tablas'} · ${Math.max(config.count, config.tables.length)} preguntas` : 'Elige al menos una tabla';
 const recent = () => [...attempts].sort((a, b) => b.at - a.at);
 const lessonLink = (table, content, className = '') => `<a class="${className}" href="${lessonPath(table)}">${content}</a>`;
@@ -163,7 +179,7 @@ async function syncHistory({ pull = false, closing = false } = {}) {
         attempts = mergeAttempts(read(`history:${profile}`, []), attempts, result.entries.filter(validAttempt));
         write(`history:${profile}`, attempts);
         cursor = result.entries.at(-1)?.id ?? cursor;
-        write(`cursor:v2:${profile}`, cursor);
+        write(`cursor:v3:${profile}`, cursor);
         after = result.next;
       } while (after);
       lastPull = Date.now();
@@ -212,7 +228,7 @@ function setMenu(open) {
 function renderSidebar() {
   const active = name => route.page === name ? ' active' : '';
   const current = name => route.page === name ? ' aria-current="page"' : '';
-  const nearLesson = ['lesson', 'exercise'].includes(route.page);
+  const nearEnglish = route.subject === 'ingles';
   selectors.sidebar.innerHTML = `
     <div class="brand-row">
       <a class="brand" href="#/" aria-label="H2O Estudio, inicio"><img src="/mark.svg" alt="" width="42" height="42"><span><strong>H2O<span class="gold">.</span> ESTUDIO</strong><small>ACADEMIA DE HUGO</small></span></a>
@@ -222,10 +238,11 @@ function renderSidebar() {
       <p class="nav-label">ESPACIO DE ESTUDIO</p>
       <a class="nav-item${active('home')}" href="#/"${current('home')}>${icon('home', 19)}<span>Inicio</span></a>
       ${SUBJECTS.map(subject => `
-        <button class="nav-item subject${nearLesson ? ' subject-active' : ''}" type="button" data-action="toggle-subject" aria-expanded="${expanded}" aria-controls="subject-lessons">${icon(subject.icon, 19)}<span>${subject.label}</span>${icon(expanded ? 'down' : 'chevron', 15)}</button>
-        <div class="nav-lessons" id="subject-lessons" ${expanded ? '' : 'hidden'}>
-          <a class="nav-lesson section-link${route.mode === 'mixed' ? ' active' : active('math')}" href="${mathPath}"${current('math')}>Tablas de multiplicar</a>
-          ${subject.lessons.map(table => `<a class="nav-lesson${nearLesson && route.table === table ? ' active' : ''}" href="${lessonPath(table)}"${nearLesson && route.table === table ? ' aria-current="page"' : ''}><span class="nav-times">×</span> Tabla del ${table}</a>`).join('')}
+        <button class="nav-item subject${route.subject === subject.id ? ' subject-active' : ''}" type="button" data-action="toggle-subject" data-subject="${subject.id}" aria-expanded="${expanded.has(subject.id)}" aria-controls="subject-${subject.id}">${icon(subject.icon, 19)}<span>${subject.label}</span>${icon(expanded.has(subject.id) ? 'down' : 'chevron', 15)}</button>
+        <div class="nav-lessons" id="subject-${subject.id}" ${expanded.has(subject.id) ? '' : 'hidden'}>
+          ${subject.id === 'ingles' ? subject.lessons.map(lesson => `<a class="nav-lesson section-link${nearEnglish ? ' active' : ''}" href="#/ingles/${lesson.id}"${current('english')}>${lesson.label}</a>`).join('') : `
+            <a class="nav-lesson section-link${route.mode === 'mixed' ? ' active' : active('math')}" href="${mathPath}"${current('math')}>Tablas de multiplicar</a>
+            ${subject.lessons.map(table => `<a class="nav-lesson${route.table === table ? ' active' : ''}" href="${lessonPath(table)}"${route.table === table ? ' aria-current="page"' : ''}><span class="nav-times">×</span> Tabla del ${table}</a>`).join('')}`}
         </div>`).join('')}
       <p class="nav-label nav-label-spaced">SEGUIMIENTO</p>
       <a class="nav-item${active('stats')}" href="#/progreso"${current('stats')}>${icon('chart', 19)}<span>Mi progreso</span></a>
@@ -242,16 +259,18 @@ function renderTopbar() {
     home: ['Panel de control'],
     math: ['Matemáticas'],
     lesson: ['Matemáticas', `Tabla del ${route.table}`],
-    exercise: route.mode === 'mixed' ? ['Matemáticas'] : ['Matemáticas', `Tabla del ${route.table}`],
+    english: ['Inglés'],
+    exercise: route.subject === 'ingles' ? ['Inglés'] : route.mode === 'mixed' ? ['Matemáticas'] : ['Matemáticas', `Tabla del ${route.table}`],
     stats: ['Mi progreso']
   }[route.page];
-  if (route.page === 'exercise') segments.push(EXERCISES[route.mode].label);
+  if (route.page === 'exercise') segments.push(activityFor(route.mode).label);
   selectors.topbar.innerHTML = `
     <div class="breadcrumbs">
       <button class="icon-btn mobile-only" type="button" id="open-menu" aria-label="Abrir menú" aria-expanded="${menuOpen}" aria-controls="sidebar">${icon('menu')}</button>
       ${segments.map((label, index) => {
         if (index === segments.length - 1) return `<span class="crumb-current">${label}</span>`;
-        return `<a class="crumb-parent" href="${index === 0 ? '#/matematicas' : lessonPath(route.table)}">${label}</a><span class="crumb-chevron">${icon('chevron', 13)}</span>`;
+        const path = route.subject === 'ingles' ? englishPath : index === 0 ? mathPath : lessonPath(route.table);
+        return `<a class="crumb-parent" href="${path}">${label}</a><span class="crumb-chevron">${icon('chevron', 13)}</span>`;
       }).join('')}
     </div>
     <button class="sync-pill" type="button" data-action="profile" data-sync="${syncState}" title="${storageReady ? 'Estado del guardado' : 'El navegador ha bloqueado el guardado local'}">${icon('cloud', 16)} <span data-sync-label>${statusText()}</span></button>`;
@@ -272,7 +291,7 @@ function tableGrid() {
 function renderHome() {
   const totals = summarize(attempts);
   const resumed = Object.values(rounds).filter(round => round.status !== 'complete').sort((a, b) => (b.updated ?? 0) - (a.updated ?? 0))[0];
-  const visited = new Set(attempts.map(entry => entry.table)).size;
+  const visited = new Set(attempts.filter(entry => TABLES.includes(entry.table)).map(entry => entry.table)).size;
   return `
     <section class="hero">
       <div class="hero-art" aria-hidden="true"></div>
@@ -296,6 +315,10 @@ function renderHome() {
         <div class="section-meta"><a class="text-link" href="${mathPath}">Combinar tablas</a><span class="sub-label">${visited} de 10 practicadas</span></div>
       </div>
       ${tableGrid()}
+    </section>
+    <section class="section-block english-banner" aria-labelledby="home-english">
+      <div class="section-title"><span class="section-icon">${icon('language', 22)}</span><div><p class="eyebrow">INGLÉS</p><h2 id="home-english">VERBO <span lang="en">TO BE</span></h2></div></div>
+      <a class="button secondary compact" href="${englishPath}">Abrir lección</a>
     </section>
     <section class="section-block home-history">
       <div class="section-heading"><div class="section-title"><span class="section-icon">${icon('chart', 20)}</span><h2>ACTIVIDAD RECIENTE</h2></div><a class="text-link" href="#/progreso">Ver mi progreso</a></div>
@@ -336,6 +359,29 @@ function renderMath() {
   <section class="section-block" aria-labelledby="math-lessons"><div class="section-heading"><div class="section-title"><span class="section-icon">${icon('book')}</span><h2 id="math-lessons">PRACTICAR UNA TABLA</h2></div></div>${tableGrid()}</section>`;
 }
 
+function renderActivityCards(table, activities) {
+  return `<div class="exercise-grid">${activities.map(([mode, info]) => {
+    const config = configFor(table, mode);
+    const round = rounds[exerciseKey(table, mode)];
+    const inProgress = round && round.status !== 'complete';
+    const questions = inProgress ? `${round.attempts.length}/${round.questions.length} respondidas` : `${config.count} preguntas`;
+    return `<article class="exercise-card">
+      <div class="exercise-card-top"><span class="section-icon">${icon(info.icon, 24)}</span><button class="icon-btn" type="button" data-action="settings" data-mode="${mode}" aria-label="Ajustes de ${info.label}" title="Ajustes">${icon('sliders', 19)}</button></div>
+      ${info.skill ? `<p class="exercise-skill">${info.skill}</p>` : ''}
+      <h3>${info.label}</h3><p>${info.description}</p>
+      <div class="exercise-card-bottom"><span class="sub-label">${questions}</span><a class="button primary compact" href="${exercisePath(table, mode)}" data-exercise-link>${icon('play', 16)} ${inProgress ? 'Continuar' : 'Practicar'}</a></div>
+    </article>`;
+  }).join('')}</div>`;
+}
+
+function renderEnglishLesson() {
+  return `${renderEnglishIntro()}
+    <section class="section-block">
+      <div class="section-heading"><div class="section-title"><span class="section-icon">${icon('target')}</span><h2>ACTIVIDADES</h2></div><a class="text-link" href="${englishHistory}">Ver progreso</a></div>
+      ${renderActivityCards(null, Object.entries(ENGLISH_ACTIVITIES))}
+    </section>`;
+}
+
 function renderLesson() {
   const { table } = route;
   const totals = summarize(attempts.filter(attempt => attempt.table === table));
@@ -346,16 +392,7 @@ function renderLesson() {
     </section>
     <section class="section-block">
       <div class="section-heading"><div class="section-title"><span class="section-icon">${icon('target')}</span><h2>EJERCICIOS</h2></div></div>
-      <div class="exercise-grid">${Object.entries(EXERCISES).filter(([mode]) => mode !== 'mixed').map(([mode, info]) => {
-        const config = configFor(table, mode);
-        const round = rounds[exerciseKey(table, mode)];
-        const inProgress = round && round.status !== 'complete';
-        return `<article class="exercise-card">
-          <div class="exercise-card-top"><span class="section-icon">${icon(info.icon, 24)}</span><button class="icon-btn" type="button" data-action="settings" data-mode="${mode}" aria-label="Ajustes de ${info.label}" title="Ajustes">${icon('sliders', 19)}</button></div>
-          <h3>${info.label}</h3><p>${info.description}</p>
-          <div class="exercise-card-bottom"><span class="sub-label">${inProgress ? `${round.attempts.length}/${round.questions.length} respondidas` : `${config.count} preguntas`}</span><a class="button primary compact" href="${exercisePath(table, mode)}" data-exercise-link>${icon('play', 16)} ${inProgress ? 'Continuar' : 'Practicar'}</a></div>
-        </article>`;
-      }).join('')}</div>
+      ${renderActivityCards(table, Object.entries(EXERCISES).filter(([mode]) => mode !== 'mixed'))}
     </section>
     <section class="section-block"><div class="section-heading"><div class="section-title"><span class="section-icon">${icon('book')}</span><h2>TABLA DE REFERENCIA</h2></div></div>
       <div class="reference-grid">${TABLES.map(factor => `<div><span>${table} × ${factor}</span><strong>${table * factor}</strong></div>`).join('')}</div>
@@ -371,11 +408,16 @@ function emptyState(symbol, title, description) {
 
 function renderHistory(entries) {
   return `<div class="history-list">${entries.map(entry => {
+    const english = entry.subject === 'ingles';
+    const item = english ? englishItem(entry.mode, entry.item) : null;
     const [left, right] = entry.flipped ? [entry.factor, entry.table] : [entry.table, entry.factor];
-    return `<article class="history-row">
+    const solution = english ? item.solution : `${left} × ${right} = ${entry.table * entry.factor}`;
+    const lesson = english ? ENGLISH_LESSON.label : `Tabla del ${entry.table}`;
+    const answer = english ? describeEnglishAnswer(item, entry.answer) : entry.answer;
+    return `<article class="history-row${english ? ' language-history' : ''}">
       <span class="result-icon ${entry.correct ? 'correct' : 'wrong'}" aria-label="${entry.correct ? 'Acierto' : 'Error'}">${icon(entry.correct ? 'check' : 'cross', 17)}</span>
-      <div class="history-equation"><strong>${left} × ${right} = ${entry.table * entry.factor}</strong><small>Tabla del ${entry.table} · ${EXERCISES[entry.mode].label}</small></div>
-      <span class="history-answer ${entry.correct ? 'correct' : 'wrong'}">${entry.correct ? 'Acierto' : `Respuesta: ${entry.answer}`}</span>
+      <div class="history-equation"><strong${english ? ' lang="en"' : ''}>${solution}</strong><small>${lesson} · ${activityFor(entry.mode).label}</small></div>
+      <span class="history-answer ${entry.correct ? 'correct' : 'wrong'}">${entry.correct ? 'Acierto' : `Respuesta: ${answer}`}</span>
       <span class="history-time">${icon('clock', 15)} ${seconds(entry.ms)}</span>
       <time datetime="${new Date(entry.at).toISOString()}">${fullDate.format(entry.at)}</time>
     </article>`;
@@ -430,21 +472,27 @@ function chartWindow(entries) {
 
 function renderStats() {
   const entries = recent().filter(entry =>
-    (filters.table === 'all' || entry.table === Number(filters.table)) &&
+    (filters.subject === 'all' || (entry.subject ?? 'matematicas') === filters.subject) &&
+    (filters.table === 'all' || (entry.lesson ?? String(entry.table)) === filters.table) &&
     (filters.mode === 'all' || entry.mode === filters.mode));
   const totals = summarize(entries);
   const perPage = 12;
   const lastPage = Math.max(0, Math.ceil(entries.length / perPage) - 1);
   filters.historyPage = Math.min(filters.historyPage, lastPage);
   const errors = new Map();
-  for (const entry of entries.filter(entry => !entry.correct)) {
+  for (const entry of entries.filter(entry => !entry.correct && TABLES.includes(entry.table))) {
     const key = `${entry.table} × ${entry.factor}`;
     errors.set(key, (errors.get(key) ?? 0) + 1);
   }
   const drills = [...errors].sort((a, b) => b[1] - a[1]).slice(0, 5);
-  return `<section class="page-intro"><p class="eyebrow">REGISTRO DE ENTRENAMIENTO</p><h1>MI <span>PROGRESO</span></h1><p>Consulta tus resultados y descubre qué multiplicaciones conviene repasar.</p></section>
-  <div class="filters"><label>Lección<select data-filter="table"><option value="all">Todas las tablas</option>${tableOptions(filters.table)}</select></label>
-  <label>Ejercicio<select data-filter="mode"><option value="all">Todos los ejercicios</option>${Object.entries(EXERCISES).map(([value, info]) => `<option value="${value}" ${filters.mode === value ? 'selected' : ''}>${info.label}</option>`).join('')}</select></label></div>
+  const math = filters.subject !== 'ingles';
+  const english = filters.subject !== 'matematicas';
+  const activityOptions = [...(math ? Object.entries(EXERCISES) : []), ...(english ? Object.entries(ENGLISH_ACTIVITIES) : [])];
+  return `<section class="page-intro"><p class="eyebrow">REGISTRO DE ENTRENAMIENTO</p><h1>MI <span>PROGRESO</span></h1><p>Consulta tus resultados por asignatura, lección o ejercicio.</p></section>
+  <div class="filters">
+  <label>Asignatura<select data-filter="subject"><option value="all">Todas</option>${SUBJECTS.map(subject => `<option value="${subject.id}" ${filters.subject === subject.id ? 'selected' : ''}>${subject.label}</option>`).join('')}</select></label>
+  <label>Lección<select data-filter="table"><option value="all">Todas las lecciones</option>${math ? tableOptions(filters.table) : ''}${english ? `<option value="${ENGLISH_LESSON.id}" ${filters.table === ENGLISH_LESSON.id ? 'selected' : ''}>${ENGLISH_LESSON.label}</option>` : ''}</select></label>
+  <label>Ejercicio<select data-filter="mode"><option value="all">Todos los ejercicios</option>${activityOptions.map(([value, info]) => `<option value="${value}" ${filters.mode === value ? 'selected' : ''}>${info.label}</option>`).join('')}</select></label></div>
   <section class="stat-grid" aria-label="Resumen del historial">
     ${statCard('target', 'Precisión', totals.accuracy === null ? '—' : `${totals.accuracy}%`)}
     ${statCard('check', 'Aciertos', totals.correct, 'accent-green')}
@@ -454,7 +502,7 @@ function renderStats() {
   <section class="section-block"><div class="section-heading"><div class="section-title"><span class="section-icon">${icon('chart')}</span><h2>EVOLUCIÓN</h2></div><span class="sub-label">${totals.rounds} ${totals.rounds === 1 ? 'ronda' : 'rondas'}</span></div><div class="chart-card">${chartWindow(entries)}</div></section>
   ${drills.length ? `<section class="section-block"><div class="section-heading"><div class="section-title"><span class="section-icon">${icon('target')}</span><h2>PARA REPASAR</h2></div></div><div class="drill-grid">${drills.map(([formula, misses]) => lessonLink(Number(formula.split(' ')[0]), `<strong>${formula}</strong><span>${misses} ${misses === 1 ? 'error' : 'errores'}</span>`, 'drill-tile')).join('')}</div></section>` : ''}
   <section class="section-block"><div class="section-heading"><div class="section-title"><span class="section-icon">${icon('clock')}</span><h2>HISTORIAL</h2></div><span class="sub-label">${totals.total} ${totals.total === 1 ? 'respuesta' : 'respuestas'}</span></div>
-  ${entries.length ? renderHistory(entries.slice(filters.historyPage * perPage, (filters.historyPage + 1) * perPage)) : emptyState('book', 'Sin resultados', 'Cuando respondas una multiplicación, aparecerá aquí.')}
+  ${entries.length ? renderHistory(entries.slice(filters.historyPage * perPage, (filters.historyPage + 1) * perPage)) : emptyState('book', 'Sin resultados', 'Tus respuestas aparecerán aquí.')}
   ${lastPage ? `<div class="pagination"><button class="button secondary compact" data-action="history-back" type="button" ${filters.historyPage === 0 ? 'disabled' : ''}>Anteriores</button><span>${filters.historyPage + 1} de ${lastPage + 1}</span><button class="button secondary compact" data-action="history-next" type="button" ${filters.historyPage === lastPage ? 'disabled' : ''}>Siguientes</button></div>` : ''}</section>`;
 }
 
@@ -494,20 +542,32 @@ function ensureRound() {
 
 function renderExercise() {
   const round = currentRound();
-  const mode = EXERCISES[route.mode];
+  const mode = activityFor(round.mode);
   const totals = summarize(round.attempts);
+  const english = isEnglishMode(round.mode);
   const mixed = round.mode === 'mixed';
-  const roundLabel = mixed && round.tables.length > 1 ? `TABLAS ${tableList.format(round.tables.map(String)).toUpperCase()}` : `TABLA DEL ${mixed ? round.tables[0] : round.table}`;
-  const backPath = mixed ? mathPath : lessonPath(round.table);
+  const roundLabel = english ? 'INGLÉS · VERBO TO BE' : mixed && round.tables.length > 1 ? `TABLAS ${tableList.format(round.tables.map(String)).toUpperCase()}` : `TABLA DEL ${mixed ? round.tables[0] : round.table}`;
+  const backPath = english ? englishPath : mixed ? mathPath : lessonPath(round.table);
   const backLabel = mixed ? 'Elegir tablas' : 'Volver a la lección';
-  const historyPath = `#/progreso?ejercicio=${route.mode}${mixed ? '' : `&tabla=${round.table}`}`;
+  const historyPath = english ? `${englishHistory}&ejercicio=${round.mode}` : `#/progreso?ejercicio=${round.mode}${mixed ? '' : `&tabla=${round.table}`}`;
   const header = `<div class="game-heading"><div><p class="eyebrow">${roundLabel}</p><h1>${mode.label}</h1></div><button class="icon-btn" data-action="settings" data-mode="${route.mode}" type="button" aria-label="Ajustes de ${mode.label}">${icon('sliders')}</button></div>`;
   if (round.status === 'complete') {
     return `<section class="game-layout">${header}<div class="round-complete"><span class="medal">${icon('trophy', 39)}</span><h2>¡RONDA COMPLETADA!</h2><p>${totals.correct === totals.total ? '¡Pleno de aciertos, Hugo!' : '¡Bien entrenado, Hugo! Sigue practicando a tu ritmo.'}</p>
       <div class="round-summary">${statCard('check','Aciertos',totals.correct,'accent-green')}${statCard('cross','Errores',totals.wrong,'accent-red')}${statCard('clock','Tiempo medio',seconds(totals.average))}</div>
-      <div class="complete-actions"><button class="button primary" type="button" data-action="restart">${icon('refresh', 18)} Nueva ronda</button><a class="button secondary" href="${backPath}">${backLabel}</a></div>
+      ${round.mode === 'dialogue' ? '<p class="english-wrap-up">Preséntate en voz alta. Usa <b lang="en">Hi, I’m …</b> y <b lang="en">I am …</b> para decir tu nombre y cómo estás.</p>' : ''}
+      <div class="complete-actions">
+        ${english && totals.wrong ? `<button class="button primary" type="button" data-action="english-review">${icon('target', 18)} Repasar errores</button>` : ''}
+        <button class="button ${english && totals.wrong ? 'secondary' : 'primary'}" type="button" data-action="restart">${icon('refresh', 18)} Nueva ronda</button><a class="button secondary" href="${backPath}">${backLabel}</a>
+      </div>
       <a class="text-link" href="${historyPath}">Ver historial del ejercicio</a>
     </div></section>`;
+  }
+  if (english) {
+    return `<section class="game-layout">${header}
+      <div id="game-progress" class="game-progress"></div>
+      <div id="game-panel" class="game-panel english-panel"></div>
+      <a class="text-link return-link" href="${backPath}">${backLabel}</a>
+    </section>`;
   }
   return `<section class="game-layout">${header}
     <div id="game-progress" class="game-progress"></div>
@@ -532,12 +592,21 @@ function drawQuestion({ focus = false } = {}) {
   const round = currentRound();
   const panel = document.querySelector('#game-panel');
   if (!panel || !round || round.status === 'complete') return;
-  const { factor, flipped, table = round.table } = round.questions[round.index];
-  const [left, right] = flipped ? [factor, table] : [table, factor];
   const isQuestion = round.status === 'question';
   panel.dataset.feedback = isQuestion ? '' : round.status;
-  document.querySelector('#equation').innerHTML = `${left} <span>×</span> ${right}`;
   document.querySelector('#game-progress').innerHTML = `<div><span>Pregunta <strong>${round.index + 1} de ${round.questions.length}</strong></span>${round.settings.timer ? `<span class="game-timer">${icon('clock', 17)} <strong id="elapsed">${duration(activeTime(round))}</strong></span>` : ''}</div><div class="progress-track"><span style="width:${round.attempts.length * 100 / round.questions.length}%"></span></div>`;
+  if (isEnglishMode(round.mode)) {
+    const item = englishItem(round.mode, round.questions[round.index]);
+    const transcriptOpen = panel.dataset.item === item.id && panel.querySelector('.english-transcript')?.open;
+    panel.innerHTML = renderEnglishQuestion(item, round, icon);
+    panel.dataset.item = item.id;
+    if (transcriptOpen) panel.querySelector('.english-transcript').open = true;
+    if (focus) panel.querySelector(isQuestion ? '#english-prompt' : '[data-action="next"]')?.focus({ preventScroll: true });
+    return;
+  }
+  const { factor, flipped, table = round.table } = round.questions[round.index];
+  const [left, right] = flipped ? [factor, table] : [table, factor];
+  document.querySelector('#equation').innerHTML = `${left} <span>×</span> ${right}`;
   const input = document.querySelector('#answer');
   input.value = round.draft;
   input.setAttribute('aria-disabled', String(!isQuestion));
@@ -563,15 +632,16 @@ function nextQuestion(focus = true) {
   const round = currentRound();
   if (!round || !['correct', 'wrong'].includes(round.status)) return;
   clearTimeout(advanceTimer);
+  englishAudio.pause();
   round.index++;
-  round.draft = '';
+  round.draft = isEnglishMode(round.mode) ? null : '';
   round.elapsed = 0;
   delete round.advanceAt;
   round.status = round.index === round.questions.length ? 'complete' : 'question';
   saveRound(round);
   if (round.status === 'complete') {
     renderView();
-    if (focus) document.querySelector('[data-action="restart"]')?.focus({ preventScroll: true });
+    if (focus) document.querySelector('.complete-actions button')?.focus({ preventScroll: true });
   } else {
     resumeRound();
     drawQuestion({ focus });
@@ -588,24 +658,67 @@ function submitAnswer(input) {
   }
   const { factor, flipped, table = round.table } = round.questions[round.index];
   const answer = Number(value);
+  round.draft = value;
+  const correct = answer === table * factor;
+  saveAttempt(round, { table, factor, flipped, answer, correct });
+  if (correct && document.activeElement !== input && matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
+  drawQuestion({ focus: !correct });
+}
+
+function saveAttempt(round, result) {
   const attempt = {
-    id: `${round.id}:${round.index}`, round: round.id, table, mode: round.mode, factor, flipped,
-    answer, correct: answer === table * factor, ms: Math.round(activeTime(round)), at: Date.now()
+    id: `${round.id}:${round.index}`, round: round.id, mode: round.mode,
+    ms: Math.round(activeTime(round)), at: Date.now(), ...result
   };
   pauseSince = null;
   round.elapsed = attempt.ms;
-  round.draft = value;
   round.attempts.push(attempt);
   round.status = attempt.correct ? 'correct' : 'wrong';
-  if (attempt.correct) round.advanceAt = Date.now() + 1000;
+  if (attempt.correct && !isEnglishMode(round.mode)) round.advanceAt = Date.now() + 1000;
   saveRound(round);
   record(attempt);
-  if (attempt.correct && document.activeElement !== input && matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
-  drawQuestion({ focus: !attempt.correct });
+}
+
+function updateEnglishAnswer(action, value) {
+  const round = currentRound();
+  if (round?.status !== 'question') return;
+  const index = Number(value);
+  const picked = Array.isArray(round.draft) ? round.draft : [];
+  if (action === 'english-choice') round.draft = index;
+  if (action === 'english-word') round.draft = [...picked, index];
+  if (action === 'english-remove') round.draft = picked.filter(word => word !== index);
+  saveRound(round);
+  drawQuestion();
+  const focus = action === 'english-choice' ? `[data-action="english-choice"][data-value="${index}"]` :
+    '[data-action="english-word"]:enabled, [data-action="english-check"]:enabled';
+  document.querySelector(focus)?.focus({ preventScroll: true });
+}
+
+function submitEnglishAnswer() {
+  const round = currentRound();
+  if (round?.status !== 'question') return;
+  const id = round.questions[round.index];
+  const item = englishItem(round.mode, id);
+  if (!validEnglishAnswer(item, round.draft)) return;
+  saveAttempt(round, {
+    subject: 'ingles', lesson: ENGLISH_LESSON.id, item: id,
+    answer: round.draft, correct: correctEnglishAnswer(item, round.draft)
+  });
+  drawQuestion({ focus: true });
+}
+
+function playEnglishAudio(clip) {
+  englishAudio.src = `/assets/english/${clip}.mp3`;
+  englishAudio.play().catch(error => {
+    if (error.name === 'AbortError') return;
+    const transcript = document.querySelector('.english-transcript');
+    if (transcript) transcript.open = true;
+    showToast('No se pudo reproducir el audio');
+  });
 }
 
 function renderView() {
-  const renderer = { home: renderHome, math: renderMath, lesson: renderLesson, exercise: renderExercise, stats: renderStats }[route.page];
+  const renderer = { home: renderHome, math: renderMath, lesson: renderLesson, english: renderEnglishLesson, exercise: renderExercise, stats: renderStats }[route.page];
   selectors.view.innerHTML = renderer();
   if (route.page === 'exercise') {
     resumeRound();
@@ -615,29 +728,40 @@ function renderView() {
 
 function navigate() {
   pauseRound();
+  englishAudio.pause();
   clearTimeout(advanceTimer);
   const [pathname, query] = (location.hash.slice(1) || '/').split('?');
+  const hash = `#${pathname}`;
+  const englishMode = hash.startsWith(`${englishPath}/`) ? hash.slice(englishPath.length + 1) : '';
   const match = /^\/matematicas\/tabla-(10|[1-9])(?:\/(practice|rapid))?$/.exec(pathname);
-  if (`#${pathname}` === mixedPath) {
+  if (hash === englishPath || pathname === '/ingles') {
+    route = { page: 'english', subject: 'ingles' };
+  } else if (isEnglishMode(englishMode)) {
+    route = { page: 'exercise', subject: 'ingles', table: null, mode: englishMode };
+  } else if (hash === mixedPath) {
     if (!rounds[exerciseKey(null, 'mixed')] && !configFor(null, 'mixed').tables.length) {
       location.replace(mathPath);
       return;
     }
-    route = { page: 'exercise', table: null, mode: 'mixed' };
-    expanded = true;
+    route = { page: 'exercise', subject: 'matematicas', table: null, mode: 'mixed' };
   } else if (match) {
-    route = { page: match[2] ? 'exercise' : 'lesson', table: Number(match[1]), mode: match[2] ?? 'practice' };
-    expanded = true;
+    route = { page: match[2] ? 'exercise' : 'lesson', subject: 'matematicas', table: Number(match[1]), mode: match[2] ?? 'practice' };
   } else if (pathname === '/progreso') {
     route = { page: 'stats' };
     const params = new URLSearchParams(query);
-    filters.table = TABLES.includes(Number(params.get('tabla'))) ? params.get('tabla') : 'all';
-    filters.mode = Object.hasOwn(EXERCISES, params.get('ejercicio')) ? params.get('ejercicio') : 'all';
+    const mode = params.get('ejercicio');
+    const historyEnglish = params.get('asignatura') === 'ingles' || params.get('leccion') === ENGLISH_LESSON.id || isEnglishMode(mode);
+    filters.subject = historyEnglish ? 'ingles' : 'all';
+    filters.table = historyEnglish ? ENGLISH_LESSON.id : TABLES.includes(Number(params.get('tabla'))) ? params.get('tabla') : 'all';
+    filters.mode = isEnglishMode(mode) || Object.hasOwn(EXERCISES, mode) ? mode : 'all';
     filters.historyPage = 0;
     chartOffset = 0;
+  } else if (hash === mathPath) {
+    route = { page: 'math', subject: 'matematicas' };
   } else {
-    route = { page: pathname === '/matematicas' ? 'math' : 'home' };
+    route = { page: 'home' };
   }
+  if (route.subject) expanded.add(route.subject);
   if (route.page === 'exercise') ensureRound();
   if (selectors.dialog.open) selectors.dialog.close();
   setMenu(false);
@@ -664,20 +788,23 @@ function openDialog(title, body) {
 
 function showSettings(mode) {
   const mixed = mode === 'mixed';
-  const table = mixed ? null : route.table;
+  const english = isEnglishMode(mode);
+  const table = mixed || english ? null : route.table;
   const config = configFor(table, mode);
   const active = rounds[exerciseKey(table, mode)];
   const canRestart = active && active.status !== 'complete' && route.page !== 'math';
   const opts = (list, current) => list.map(number => `<option value="${number}" ${current === number ? 'selected' : ''}>${number}</option>`).join('');
-  openDialog('Ajustes del ejercicio', `<p class="dialog-caption">${mixed ? EXERCISES[mode].label : `Tabla del ${table} · ${EXERCISES[mode].label}`}</p>
+  const label = activityFor(mode).label;
+  const context = english ? `${ENGLISH_LESSON.label} · ${label}` : mixed ? label : `Tabla del ${table} · ${label}`;
+  openDialog('Ajustes del ejercicio', `<p class="dialog-caption">${context}</p>
     <form id="settings-form" data-mode="${mode}">
       <div class="form-grid">
-        <label>Número de preguntas<select name="count">${opts([5, 10, 15, 20, 25, 30], config.count)}</select></label>
+        <label>Número de preguntas<select name="count">${opts(english ? [4, 6, 8] : [5, 10, 15, 20, 25, 30], config.count)}</select></label>
         <label>Orden de preguntas<select name="order"><option value="random" ${config.order === 'random' ? 'selected' : ''}>Al azar</option><option value="ordered" ${config.order === 'ordered' ? 'selected' : ''}>En orden</option></select></label>
-        <label>Desde el factor<select name="min">${opts(TABLES, config.min)}</select></label>
-        <label>Hasta el factor<select name="max">${opts(TABLES, config.max)}</select></label>
+        ${english ? '' : `<label>Desde el factor<select name="min">${opts(TABLES, config.min)}</select></label>
+        <label>Hasta el factor<select name="max">${opts(TABLES, config.max)}</select></label>`}
       </div>
-      <label class="switch-label"><span>Alternar el orden de los factores</span><input type="checkbox" name="swap" ${config.swap ? 'checked' : ''}></label>
+      ${english ? '' : `<label class="switch-label"><span>Alternar el orden de los factores</span><input type="checkbox" name="swap" ${config.swap ? 'checked' : ''}></label>`}
       <label class="switch-label"><span>Mostrar el cronómetro</span><input type="checkbox" name="timer" ${config.timer ? 'checked' : ''}></label>
       ${mixed ? '<p class="form-note">Cada tabla elegida aparece al menos una vez por ronda.</p>' : ''}
       ${active && active.status !== 'complete' ? '<p class="form-note">Estos ajustes se aplicarán al comenzar una ronda nueva.</p>' : ''}
@@ -722,7 +849,7 @@ async function restoreProfile(form) {
     outbox = read(`outbox:${token}`, {});
     cursor = page.entries.at(-1)?.id ?? null;
     write(`history:${token}`, attempts);
-    write(`cursor:v2:${token}`, cursor);
+    write(`cursor:v3:${token}`, cursor);
     selectors.dialog.close();
     showToast('Historial recuperado');
     location.hash = '#/progreso';
@@ -735,20 +862,21 @@ async function restoreProfile(form) {
   }
 }
 
-function newRound(mode = route.mode) {
+function newRound(mode = route.mode, reviewItems) {
   pauseRound();
-  const table = mode === 'mixed' ? null : route.table;
+  englishAudio.pause();
+  const table = mode === 'mixed' || isEnglishMode(mode) ? null : route.table;
   const config = configFor(table, mode);
   if (mode === 'mixed' && !config.tables.length) {
     location.hash = mathPath;
     return;
   }
-  saveRound(createRound(table, mode, config));
+  saveRound(createRound(table, mode, config, reviewItems));
   if (route.page !== 'exercise' || mode !== route.mode) {
     enterExercise(exercisePath(table, mode));
   } else {
     renderView();
-    document.querySelector('#answer')?.focus({ preventScroll: true });
+    document.querySelector('#answer, #english-prompt')?.focus({ preventScroll: true });
   }
 }
 
@@ -790,9 +918,11 @@ document.addEventListener('click', async event => {
     document.querySelector('#open-menu')?.focus();
   }
   if (action === 'toggle-subject') {
-    expanded = !expanded;
+    const { subject } = control.dataset;
+    if (expanded.has(subject)) expanded.delete(subject);
+    else expanded.add(subject);
     renderSidebar();
-    document.querySelector('[data-action="toggle-subject"]')?.focus({ preventScroll: true });
+    document.querySelector(`[data-action="toggle-subject"][data-subject="${subject}"]`)?.focus({ preventScroll: true });
   }
   if (action === 'profile') showProfile();
   if (action === 'settings') showSettings(mode);
@@ -804,6 +934,14 @@ document.addEventListener('click', async event => {
   }
   if (action === 'restart') newRound();
   if (action === 'next') nextQuestion();
+  if (action === 'english-choice' || action === 'english-word' || action === 'english-remove') updateEnglishAnswer(action, value);
+  if (action === 'english-check') submitEnglishAnswer();
+  if (action === 'english-audio') playEnglishAudio(value);
+  if (action === 'english-review') {
+    const round = currentRound();
+    const missed = [...new Set(round.attempts.filter(attempt => !attempt.correct).map(attempt => attempt.item))];
+    newRound(round.mode, missed);
+  }
   if (action === 'copy') {
     try {
       await navigator.clipboard.writeText(token);
@@ -850,21 +988,24 @@ document.addEventListener('submit', event => {
   }
   if (form.id !== 'settings-form') return;
   const { mode } = form.dataset;
-  const table = mode === 'mixed' ? null : route.table;
+  const english = isEnglishMode(mode);
+  const table = mode === 'mixed' || english ? null : route.table;
   const values = new FormData(form);
   const config = {
     ...configFor(table, mode),
-    count: Number(values.get('count')), order: values.get('order'), min: Number(values.get('min')),
-    max: Number(values.get('max')), swap: values.has('swap'), timer: values.has('timer')
+    count: Number(values.get('count')), order: values.get('order'), timer: values.has('timer')
   };
-  if (config.min > config.max) {
-    document.querySelector('#settings-error').textContent = 'El primer factor debe ser menor o igual que el último.';
-    return;
+  if (!english) {
+    Object.assign(config, { min: Number(values.get('min')), max: Number(values.get('max')), swap: values.has('swap') });
+    if (config.min > config.max) {
+      document.querySelector('#settings-error').textContent = 'El primer factor debe ser menor o igual que el último.';
+      return;
+    }
   }
   saveSettings(table, mode, config);
   selectors.dialog.close();
   if (event.submitter?.name === 'restart') newRound(mode);
-  else if (route.page === 'lesson' || route.page === 'math') renderView();
+  else if (route.page !== 'exercise') renderView();
   showToast('Ajustes guardados');
 });
 
@@ -888,6 +1029,10 @@ document.addEventListener('change', event => {
   const { filter } = event.target.dataset;
   if (!filter) return;
   filters[filter] = event.target.value;
+  if (filter === 'subject') {
+    filters.table = 'all';
+    filters.mode = 'all';
+  }
   if (filter !== 'metric') {
     filters.historyPage = 0;
     chartOffset = 0;
