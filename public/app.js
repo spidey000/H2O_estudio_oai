@@ -61,7 +61,7 @@ let settings = read('settings', {});
 let rounds = read('rounds', {});
 let attempts = read(`history:${token}`, []);
 let outbox = read(`outbox:${token}`, {});
-let cursor = read(`cursor:${token}`, null);
+let cursor = read(`cursor:v2:${token}`, null);
 let route = { page: 'home', table: 1, mode: 'practice' };
 let filters = { period: 'day', table: 'all', mode: 'all', metric: 'results', historyPage: 0 };
 let syncState = 'loading';
@@ -79,10 +79,14 @@ const duration = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000)
 const labels = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' });
 const shortMonths = new Intl.DateTimeFormat('es-ES', { month: 'short', year: '2-digit' });
 const fullDate = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
+const tableList = new Intl.ListFormat('es-ES');
+const mathPath = '#/matematicas';
+const mixedPath = `${mathPath}/combinadas`;
 const lessonPath = table => `#/matematicas/tabla-${table}`;
-const exercisePath = (table, mode) => `${lessonPath(table)}/${mode}`;
+const exercisePath = (table, mode) => mode === 'mixed' ? mixedPath : `${lessonPath(table)}/${mode}`;
 const currentRound = () => route.page === 'exercise' ? rounds[exerciseKey(route.table, route.mode)] : null;
 const configFor = (table, mode) => settings[exerciseKey(table, mode)] ?? EXERCISES[mode].defaults;
+const mixedCount = config => config.tables.length ? `${config.tables.length} ${config.tables.length === 1 ? 'tabla' : 'tablas'} · ${Math.max(config.count, config.tables.length)} preguntas` : 'Elige al menos una tabla';
 const recent = () => [...attempts].sort((a, b) => b.at - a.at);
 const lessonLink = (table, content, className = '') => `<a class="${className}" href="${lessonPath(table)}">${content}</a>`;
 const statusText = () => ({
@@ -159,7 +163,7 @@ async function syncHistory({ pull = false, closing = false } = {}) {
         attempts = mergeAttempts(read(`history:${profile}`, []), attempts, result.entries.filter(validAttempt));
         write(`history:${profile}`, attempts);
         cursor = result.entries.at(-1)?.id ?? cursor;
-        write(`cursor:${profile}`, cursor);
+        write(`cursor:v2:${profile}`, cursor);
         after = result.next;
       } while (after);
       lastPull = Date.now();
@@ -220,7 +224,7 @@ function renderSidebar() {
       ${SUBJECTS.map(subject => `
         <button class="nav-item subject${nearLesson ? ' subject-active' : ''}" type="button" data-action="toggle-subject" aria-expanded="${expanded}" aria-controls="subject-lessons">${icon(subject.icon, 19)}<span>${subject.label}</span>${icon(expanded ? 'down' : 'chevron', 15)}</button>
         <div class="nav-lessons" id="subject-lessons" ${expanded ? '' : 'hidden'}>
-          <a class="nav-lesson section-link${active('math')}" href="#/matematicas"${current('math')}>Tablas de multiplicar</a>
+          <a class="nav-lesson section-link${route.mode === 'mixed' ? ' active' : active('math')}" href="${mathPath}"${current('math')}>Tablas de multiplicar</a>
           ${subject.lessons.map(table => `<a class="nav-lesson${nearLesson && route.table === table ? ' active' : ''}" href="${lessonPath(table)}"${nearLesson && route.table === table ? ' aria-current="page"' : ''}><span class="nav-times">×</span> Tabla del ${table}</a>`).join('')}
         </div>`).join('')}
       <p class="nav-label nav-label-spaced">SEGUIMIENTO</p>
@@ -238,7 +242,7 @@ function renderTopbar() {
     home: ['Panel de control'],
     math: ['Matemáticas'],
     lesson: ['Matemáticas', `Tabla del ${route.table}`],
-    exercise: ['Matemáticas', `Tabla del ${route.table}`],
+    exercise: route.mode === 'mixed' ? ['Matemáticas'] : ['Matemáticas', `Tabla del ${route.table}`],
     stats: ['Mi progreso']
   }[route.page];
   if (route.page === 'exercise') segments.push(EXERCISES[route.mode].label);
@@ -289,7 +293,7 @@ function renderHome() {
     <section class="section-block" aria-labelledby="tables-title">
       <div class="section-heading">
         <div class="section-title"><span class="section-icon">${icon('grid', 19)}</span><div><p class="eyebrow">MATEMÁTICAS</p><h2 id="tables-title">TABLAS DE MULTIPLICAR</h2></div></div>
-        <span class="sub-label">${visited} de 10 practicadas</span>
+        <div class="section-meta"><a class="text-link" href="${mathPath}">Combinar tablas</a><span class="sub-label">${visited} de 10 practicadas</span></div>
       </div>
       ${tableGrid()}
     </section>
@@ -300,8 +304,36 @@ function renderHome() {
 }
 
 function renderMath() {
-  return `<section class="page-intro"><p class="eyebrow">ASIGNATURA · MATEMÁTICAS</p><h1>TABLAS DE <span>MULTIPLICAR</span></h1><p>Elige una tabla del 1 al 10 para abrir sus ejercicios.</p></section>
-  <section class="section-block" aria-label="Lecciones">${tableGrid()}</section>`;
+  const config = configFor(null, 'mixed');
+  const round = rounds[exerciseKey(null, 'mixed')];
+  const active = round && round.status !== 'complete';
+  return `<section class="page-intro"><p class="eyebrow">ASIGNATURA · MATEMÁTICAS</p><h1>TABLAS DE <span>MULTIPLICAR</span></h1></section>
+  <section class="section-block mixed-card" aria-labelledby="mixed-title">
+    <div class="section-heading">
+      <div class="section-title"><span class="section-icon">${icon('grid')}</span><h2 id="mixed-title">PRÁCTICA COMBINADA</h2></div>
+      <button class="icon-btn" type="button" data-action="settings" data-mode="mixed" aria-label="Ajustes de Práctica combinada">${icon('sliders', 19)}</button>
+    </div>
+    <p class="mixed-caption">Elige las tablas que quieras mezclar en una ronda.</p>
+    <form id="mixed-form">
+      <fieldset class="mixed-tables">
+        <legend class="sr-only">Tablas para practicar</legend>
+        ${TABLES.map(table => `<label class="table-choice">
+          <input type="checkbox" name="tables" value="${table}" aria-label="Tabla del ${table}" ${config.tables.includes(table) ? 'checked' : ''}>
+          <span aria-hidden="true"><small>×</small>${table}</span>
+        </label>`).join('')}
+      </fieldset>
+      <div class="mixed-tools">
+        <button class="button secondary compact" type="button" data-action="mixed-all">Todas</button>
+        <button class="button secondary compact" type="button" data-action="mixed-clear">Limpiar</button>
+        <span class="mixed-count" aria-live="polite">${mixedCount(config)}</span>
+      </div>
+      <div class="mixed-actions">
+        <button class="button primary" type="submit" ${config.tables.length ? '' : 'disabled'}>${icon('play', 16)} ${active ? 'Empezar ronda nueva' : 'Empezar ronda'}</button>
+        ${active ? `<a class="button secondary" href="${mixedPath}">Continuar ronda</a>` : ''}
+      </div>
+    </form>
+  </section>
+  <section class="section-block" aria-labelledby="math-lessons"><div class="section-heading"><div class="section-title"><span class="section-icon">${icon('book')}</span><h2 id="math-lessons">PRACTICAR UNA TABLA</h2></div></div>${tableGrid()}</section>`;
 }
 
 function renderLesson() {
@@ -314,7 +346,7 @@ function renderLesson() {
     </section>
     <section class="section-block">
       <div class="section-heading"><div class="section-title"><span class="section-icon">${icon('target')}</span><h2>EJERCICIOS</h2></div></div>
-      <div class="exercise-grid">${Object.entries(EXERCISES).map(([mode, info]) => {
+      <div class="exercise-grid">${Object.entries(EXERCISES).filter(([mode]) => mode !== 'mixed').map(([mode, info]) => {
         const config = configFor(table, mode);
         const round = rounds[exerciseKey(table, mode)];
         const inProgress = round && round.status !== 'complete';
@@ -464,12 +496,17 @@ function renderExercise() {
   const round = currentRound();
   const mode = EXERCISES[route.mode];
   const totals = summarize(round.attempts);
-  const header = `<div class="game-heading"><div><p class="eyebrow">TABLA DEL ${route.table}</p><h1>${mode.label}</h1></div><button class="icon-btn" data-action="settings" data-mode="${route.mode}" type="button" aria-label="Ajustes de ${mode.label}">${icon('sliders')}</button></div>`;
+  const mixed = round.mode === 'mixed';
+  const roundLabel = mixed && round.tables.length > 1 ? `TABLAS ${tableList.format(round.tables.map(String)).toUpperCase()}` : `TABLA DEL ${mixed ? round.tables[0] : round.table}`;
+  const backPath = mixed ? mathPath : lessonPath(round.table);
+  const backLabel = mixed ? 'Elegir tablas' : 'Volver a la lección';
+  const historyPath = `#/progreso?ejercicio=${route.mode}${mixed ? '' : `&tabla=${round.table}`}`;
+  const header = `<div class="game-heading"><div><p class="eyebrow">${roundLabel}</p><h1>${mode.label}</h1></div><button class="icon-btn" data-action="settings" data-mode="${route.mode}" type="button" aria-label="Ajustes de ${mode.label}">${icon('sliders')}</button></div>`;
   if (round.status === 'complete') {
-    return `<section class="game-layout">${header}<div class="round-complete"><span class="medal">${icon('trophy', 39)}</span><p class="eyebrow">TABLA DEL ${round.table}</p><h2>¡RONDA COMPLETADA!</h2><p>${totals.correct === totals.total ? '¡Pleno de aciertos, Hugo!' : '¡Bien entrenado, Hugo! Sigue practicando a tu ritmo.'}</p>
+    return `<section class="game-layout">${header}<div class="round-complete"><span class="medal">${icon('trophy', 39)}</span><h2>¡RONDA COMPLETADA!</h2><p>${totals.correct === totals.total ? '¡Pleno de aciertos, Hugo!' : '¡Bien entrenado, Hugo! Sigue practicando a tu ritmo.'}</p>
       <div class="round-summary">${statCard('check','Aciertos',totals.correct,'accent-green')}${statCard('cross','Errores',totals.wrong,'accent-red')}${statCard('clock','Tiempo medio',seconds(totals.average))}</div>
-      <div class="complete-actions"><button class="button primary" type="button" data-action="restart">${icon('refresh', 18)} Nueva ronda</button><a class="button secondary" href="${lessonPath(round.table)}">Volver a la lección</a></div>
-      <a class="text-link" href="#/progreso?tabla=${round.table}&ejercicio=${route.mode}">Ver historial del ejercicio</a>
+      <div class="complete-actions"><button class="button primary" type="button" data-action="restart">${icon('refresh', 18)} Nueva ronda</button><a class="button secondary" href="${backPath}">${backLabel}</a></div>
+      <a class="text-link" href="${historyPath}">Ver historial del ejercicio</a>
     </div></section>`;
   }
   return `<section class="game-layout">${header}
@@ -487,7 +524,7 @@ function renderExercise() {
       <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
       <button class="button primary next-button" type="button" data-action="next" hidden>Siguiente</button>
     </div>
-    <a class="text-link return-link" href="${lessonPath(round.table)}">Volver a la lección</a>
+    <a class="text-link return-link" href="${backPath}">${backLabel}</a>
   </section>`;
 }
 
@@ -495,8 +532,8 @@ function drawQuestion({ focus = false } = {}) {
   const round = currentRound();
   const panel = document.querySelector('#game-panel');
   if (!panel || !round || round.status === 'complete') return;
-  const { factor, flipped } = round.questions[round.index];
-  const [left, right] = flipped ? [factor, round.table] : [round.table, factor];
+  const { factor, flipped, table = round.table } = round.questions[round.index];
+  const [left, right] = flipped ? [factor, table] : [table, factor];
   const isQuestion = round.status === 'question';
   panel.dataset.feedback = isQuestion ? '' : round.status;
   document.querySelector('#equation').innerHTML = `${left} <span>×</span> ${right}`;
@@ -511,7 +548,7 @@ function drawQuestion({ focus = false } = {}) {
   const feedback = document.querySelector('#feedback');
   feedback.innerHTML = isQuestion ? '' : round.status === 'correct'
     ? `${icon('check', 24)} <span>¡Correcto, Hugo!</span>`
-    : `${icon('cross', 24)} <span>El resultado correcto es <strong>${round.table * factor}</strong></span>`;
+    : `${icon('cross', 24)} <span>El resultado correcto es <strong>${table * factor}</strong></span>`;
   const next = panel.querySelector('[data-action="next"]');
   next.hidden = round.status !== 'wrong';
   if (round.status === 'wrong' && focus) next.focus({ preventScroll: true });
@@ -549,11 +586,11 @@ function submitAnswer(input) {
     input.focus({ preventScroll: true });
     return;
   }
-  const { factor, flipped } = round.questions[round.index];
+  const { factor, flipped, table = round.table } = round.questions[round.index];
   const answer = Number(value);
   const attempt = {
-    id: `${round.id}:${round.index}`, round: round.id, table: route.table, mode: route.mode, factor, flipped,
-    answer, correct: answer === route.table * factor, ms: Math.round(activeTime(round)), at: Date.now()
+    id: `${round.id}:${round.index}`, round: round.id, table, mode: round.mode, factor, flipped,
+    answer, correct: answer === table * factor, ms: Math.round(activeTime(round)), at: Date.now()
   };
   pauseSince = null;
   round.elapsed = attempt.ms;
@@ -581,7 +618,14 @@ function navigate() {
   clearTimeout(advanceTimer);
   const [pathname, query] = (location.hash.slice(1) || '/').split('?');
   const match = /^\/matematicas\/tabla-(10|[1-9])(?:\/(practice|rapid))?$/.exec(pathname);
-  if (match) {
+  if (`#${pathname}` === mixedPath) {
+    if (!rounds[exerciseKey(null, 'mixed')] && !configFor(null, 'mixed').tables.length) {
+      location.replace(mathPath);
+      return;
+    }
+    route = { page: 'exercise', table: null, mode: 'mixed' };
+    expanded = true;
+  } else if (match) {
     route = { page: match[2] ? 'exercise' : 'lesson', table: Number(match[1]), mode: match[2] ?? 'practice' };
     expanded = true;
   } else if (pathname === '/progreso') {
@@ -615,11 +659,13 @@ function openDialog(title, body) {
 }
 
 function showSettings(mode) {
-  const { table } = route;
+  const mixed = mode === 'mixed';
+  const table = mixed ? null : route.table;
   const config = configFor(table, mode);
   const active = rounds[exerciseKey(table, mode)];
+  const canRestart = active && active.status !== 'complete' && route.page !== 'math';
   const opts = (list, current) => list.map(number => `<option value="${number}" ${current === number ? 'selected' : ''}>${number}</option>`).join('');
-  openDialog('Ajustes del ejercicio', `<p class="dialog-caption">Tabla del ${table} · ${EXERCISES[mode].label}</p>
+  openDialog('Ajustes del ejercicio', `<p class="dialog-caption">${mixed ? EXERCISES[mode].label : `Tabla del ${table} · ${EXERCISES[mode].label}`}</p>
     <form id="settings-form" data-mode="${mode}">
       <div class="form-grid">
         <label>Número de preguntas<select name="count">${opts([5, 10, 15, 20, 25, 30], config.count)}</select></label>
@@ -629,9 +675,10 @@ function showSettings(mode) {
       </div>
       <label class="switch-label"><span>Alternar el orden de los factores</span><input type="checkbox" name="swap" ${config.swap ? 'checked' : ''}></label>
       <label class="switch-label"><span>Mostrar el cronómetro</span><input type="checkbox" name="timer" ${config.timer ? 'checked' : ''}></label>
+      ${mixed ? '<p class="form-note">Cada tabla elegida aparece al menos una vez por ronda.</p>' : ''}
       ${active && active.status !== 'complete' ? '<p class="form-note">Estos ajustes se aplicarán al comenzar una ronda nueva.</p>' : ''}
       <p class="form-error" id="settings-error" role="alert"></p>
-      <div class="dialog-actions"><button class="button primary" type="submit">Guardar ajustes</button>${active && active.status !== 'complete' ? '<button class="button secondary" type="submit" name="restart" value="true">Guardar y empezar otra ronda</button>' : ''}</div>
+      <div class="dialog-actions"><button class="button primary" type="submit">Guardar ajustes</button>${canRestart ? '<button class="button secondary" type="submit" name="restart" value="true">Guardar y empezar otra ronda</button>' : ''}</div>
     </form>`);
 }
 
@@ -671,7 +718,7 @@ async function restoreProfile(form) {
     outbox = read(`outbox:${token}`, {});
     cursor = page.entries.at(-1)?.id ?? null;
     write(`history:${token}`, attempts);
-    write(`cursor:${token}`, cursor);
+    write(`cursor:v2:${token}`, cursor);
     selectors.dialog.close();
     showToast('Historial recuperado');
     location.hash = '#/progreso';
@@ -686,14 +733,32 @@ async function restoreProfile(form) {
 
 function newRound(mode = route.mode) {
   pauseRound();
-  const { table } = route;
-  saveRound(createRound(table, mode, configFor(table, mode)));
+  const table = mode === 'mixed' ? null : route.table;
+  const config = configFor(table, mode);
+  if (mode === 'mixed' && !config.tables.length) {
+    location.hash = mathPath;
+    return;
+  }
+  saveRound(createRound(table, mode, config));
   if (route.page !== 'exercise' || mode !== route.mode) {
     location.hash = exercisePath(table, mode);
   } else {
     renderView();
     document.querySelector('#answer')?.focus({ preventScroll: true });
   }
+}
+
+function saveSettings(table, mode, config) {
+  settings = { ...read('settings', {}), [exerciseKey(table, mode)]: config };
+  write('settings', settings);
+}
+
+function updateMixedSelection(form) {
+  const tables = new FormData(form).getAll('tables').map(Number);
+  const config = { ...configFor(null, 'mixed'), tables };
+  saveSettings(null, 'mixed', config);
+  form.querySelector('.mixed-count').textContent = mixedCount(config);
+  form.querySelector('[type="submit"]').disabled = !tables.length;
 }
 
 document.addEventListener('click', async event => {
@@ -723,6 +788,11 @@ document.addEventListener('click', async event => {
   if (action === 'profile') showProfile();
   if (action === 'settings') showSettings(mode);
   if (action === 'close-dialog') selectors.dialog.close();
+  if (action === 'mixed-all' || action === 'mixed-clear') {
+    const form = control.form;
+    for (const input of form.querySelectorAll('input[name="tables"]')) input.checked = action === 'mixed-all';
+    updateMixedSelection(form);
+  }
   if (action === 'restart') newRound();
   if (action === 'next') nextQuestion();
   if (action === 'copy') {
@@ -765,9 +835,16 @@ document.addEventListener('submit', event => {
   const form = event.target;
   if (form.id === 'answer-form') submitAnswer(form.elements.answer);
   if (form.id === 'recovery-form') restoreProfile(form);
+  if (form.id === 'mixed-form') {
+    updateMixedSelection(form);
+    newRound('mixed');
+  }
   if (form.id !== 'settings-form') return;
+  const { mode } = form.dataset;
+  const table = mode === 'mixed' ? null : route.table;
   const values = new FormData(form);
   const config = {
+    ...configFor(table, mode),
     count: Number(values.get('count')), order: values.get('order'), min: Number(values.get('min')),
     max: Number(values.get('max')), swap: values.has('swap'), timer: values.has('timer')
   };
@@ -775,12 +852,10 @@ document.addEventListener('submit', event => {
     document.querySelector('#settings-error').textContent = 'El primer factor debe ser menor o igual que el último.';
     return;
   }
-  const { mode } = form.dataset;
-  settings = { ...read('settings', {}), [exerciseKey(route.table, mode)]: config };
-  write('settings', settings);
+  saveSettings(table, mode, config);
   selectors.dialog.close();
   if (event.submitter?.name === 'restart') newRound(mode);
-  else if (route.page === 'lesson') renderView();
+  else if (route.page === 'lesson' || route.page === 'math') renderView();
   showToast('Ajustes guardados');
 });
 
@@ -797,6 +872,10 @@ document.addEventListener('input', event => {
   saveRound(round);
 });
 document.addEventListener('change', event => {
+  if (event.target.form?.id === 'mixed-form') {
+    updateMixedSelection(event.target.form);
+    return;
+  }
   const { filter } = event.target.dataset;
   if (!filter) return;
   filters[filter] = event.target.value;

@@ -19,34 +19,52 @@ export const EXERCISES = {
     description: 'Ponte a prueba con una ronda corta.',
     icon: 'bolt',
     defaults: { count: 5, order: 'random', min: 1, max: 10, swap: true, timer: true }
+  },
+  mixed: {
+    label: 'Práctica combinada',
+    icon: 'grid',
+    defaults: { count: 10, order: 'random', min: 1, max: 10, swap: false, timer: true, tables: [] }
   }
 };
 
 export function exerciseKey(table, mode) {
-  return `${table}:${mode}`;
+  return `${table ?? 'mixed'}:${mode}`;
+}
+
+function questionGroup(values, random, previous) {
+  const group = [...values];
+  if (!random) return group;
+  for (let index = group.length - 1; index > 0; index--) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [group[index], group[other]] = [group[other], group[index]];
+  }
+  if (group.length > 1 && group[0] === previous) {
+    [group[0], group[1]] = [group[1], group[0]];
+  }
+  return group;
 }
 
 export function createRound(table, mode, settings) {
-  const values = Array.from({ length: settings.max - settings.min + 1 }, (_, index) => index + settings.min);
-  const questions = [];
-  while (questions.length < settings.count) {
-    const group = [...values];
-    if (settings.order === 'random') {
-      for (let index = group.length - 1; index > 0; index--) {
-        const other = Math.floor(Math.random() * (index + 1));
-        [group[index], group[other]] = [group[other], group[index]];
-      }
-      if (group.length > 1 && group[0] === questions.at(-1)?.factor) {
-        [group[0], group[1]] = [group[1], group[0]];
-      }
-    }
-    for (const factor of group) {
-      if (questions.length === settings.count) break;
-      questions.push({ factor, flipped: settings.swap && Math.random() < 0.5 });
-    }
+  const mixed = mode === 'mixed';
+  const tables = mixed ? TABLES.filter(value => settings.tables.includes(value)) : [table];
+  if (!tables.length) throw new RangeError('Elige al menos una tabla.');
+  const count = Math.max(settings.count, tables.length);
+  const random = settings.order === 'random';
+  const factors = TABLES.filter(value => value >= settings.min && value <= settings.max);
+  const tableOrder = [];
+  while (tableOrder.length < count) {
+    tableOrder.push(...questionGroup(tables, random, tableOrder.at(-1)));
   }
+  const decks = new Map(tables.map(value => [value, { factors: [], previous: undefined }]));
+  const questions = tableOrder.slice(0, count).map(value => {
+    const deck = decks.get(value);
+    if (!deck.factors.length) deck.factors = questionGroup(factors, random, deck.previous);
+    const factor = deck.factors.shift();
+    deck.previous = factor;
+    return { table: value, factor, flipped: settings.swap && Math.random() < 0.5 };
+  });
   return {
-    id: crypto.randomUUID(), table, mode, settings: { ...settings }, questions,
+    id: crypto.randomUUID(), table, mode, settings: { ...settings }, questions, ...(mixed ? { tables } : {}),
     index: 0, status: 'question', elapsed: 0, draft: '', attempts: []
   };
 }

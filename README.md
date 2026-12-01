@@ -1,6 +1,6 @@
 # h2o_estudio_oai
 
-Centro de estudio de Hugo. La asignatura de Matemáticas incluye las tablas del 1 al 10, con práctica y repaso rápido en cada lección.
+Centro de estudio de Hugo. La asignatura de Matemáticas incluye las tablas del 1 al 10, con práctica y repaso rápido en cada lección. En Práctica combinada se pueden seleccionar varias tablas para resolverlas en una misma ronda.
 
 ## Desarrollo
 
