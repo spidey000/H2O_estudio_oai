@@ -135,7 +135,7 @@ async function saveProfile(pathname, updates) {
         const accepted = entries.get(`${round.id}:${round.index}`);
         if (accepted) {
           round.status = accepted.correct ? 'correct' : 'wrong';
-          round.draft = typeof round.draft === 'string' ? String(accepted.answer) : accepted.answer;
+          round.draft = typeof round.draft === 'string' ? String(accepted.answer ?? '') : accepted.answer;
           if (accepted.correct && typeof round.draft === 'string') round.advanceAt = accepted.at + 1000;
           else delete round.advanceAt;
         }

@@ -4,7 +4,7 @@
 
 El laboratorio de Iron Man tiene cuatro asignaturas para Hugo. El menú permite desplegar cada asignatura, lección y ejercicio.
 
-- **Matemáticas** incluye las tablas del 1 al 10, práctica por tabla y una ronda combinada con las tablas que elija Hugo. Un acierto activa el fondo verde y avanza tras un segundo. Un error muestra la solución sobre fondo rojo hasta pulsar **Siguiente**.
+- **Matemáticas** incluye las tablas del 1 al 10, práctica por tabla y una ronda combinada con las tablas que elija Hugo. Cada pregunta tiene siete segundos. Al agotarse el tiempo, se corrige lo que Hugo haya escrito y una pregunta en blanco cuenta como error. Un acierto activa el fondo verde y avanza tras un segundo. Un error muestra la solución sobre fondo rojo hasta pulsar **Siguiente**.
 - **Ciencias** incluye el ciclo del agua, plantas y su entorno, materiales y propiedades, y el cuerpo en movimiento.
 - **Lengua** incluye B, V y H, acentos y tildes, lectura y comprensión, y construcción y análisis de frases.
 - **Inglés** incluye el verbo *to be* con cuatro actividades, 100 ejercicios y 150 clips. Las unidades **Animals** y **Bedroom** añaden 13 lecciones, 42 actividades, 378 ejercicios y 292 grabaciones originales. Cada unidad tiene escucha con transcripción, práctica guiada, frases para construir y un desafío oral o creativo. Las voces se interpretan con Piper ([Northern English male](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/northern_english_male/medium) y [Joe](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/joe/medium)).

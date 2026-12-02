@@ -865,3 +865,14 @@ body { background: radial-gradient(ellipse at 70% 0, #182635, transparent 47rem)
 .exam-corrections ol { padding-left: 1.5rem; }
 .exam-corrections li { padding: .45rem .3rem; border-bottom: 1px solid var(--line); }
 .exam-corrections li p { margin: .25rem 0 0; color: var(--muted); }
+
+.math-countdown {
+  display: inline-flex; align-items: center; justify-content: flex-end; gap: .45rem;
+  min-width: 6rem; padding: .18rem .55rem; border: 1px solid #426d63; border-radius: .6rem;
+  background: #172f2c; color: #b6f3d9; transform-origin: right center;
+}
+.math-countdown[data-urgent="true"] { border-color: #b76a74; background: #49232d; color: #ffd1d6; }
+.countdown-digits { white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1; }
+.math-countdown .countdown-seconds { color: inherit; font: 800 2.15rem/1 var(--heading); }
+.countdown-decimal { font-size: 1.16rem; font-weight: 750; }
+.countdown-unit { font-size: .79rem; }

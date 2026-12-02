@@ -1,4 +1,4 @@
-import { TABLES, SUBJECTS, MATH_SUBJECT, EXERCISES, exerciseKey, createRound, summarize, dateKey, streak, validAttempt, lessonProgress, LEVELS, earnedPoints, career, englishReview } from './model.js';
+import { MATH_TIME_LIMIT, TABLES, SUBJECTS, MATH_SUBJECT, EXERCISES, exerciseKey, createRound, summarize, dateKey, streak, validAttempt, lessonProgress, LEVELS, earnedPoints, career, englishReview } from './model.js';
 import { ENGLISH_ACTIVITIES, ENGLISH_DEFAULTS, ENGLISH_LESSON, validEnglishAnswer, correctEnglishAnswer, describeEnglishAnswer } from './english.js';
 import { LESSONS, STUDY_DEFAULTS, studyActivity, textItem } from './curriculum.js';
 import { renderEnglishIntro, renderEnglishQuestion } from './english-view.js';
@@ -73,6 +73,8 @@ let syncAgain = false;
 let lastPull = 0;
 let pauseSince = null;
 let advanceTimer;
+let deadlineTimer;
+let countdownTicker;
 let toastTimer;
 let menuOpen = false;
 const expanded = new Set();
@@ -421,7 +423,7 @@ function renderMath() {
       <div class="section-title"><span class="section-icon">${icon('grid')}</span><h2 id="mixed-title">PRÁCTICA COMBINADA</h2></div>
       <button class="icon-btn" type="button" data-action="settings" data-mode="mixed" aria-label="Ajustes de Práctica combinada">${icon('sliders', 19)}</button>
     </div>
-    <p class="mixed-caption">Elige las tablas que quieras mezclar en una ronda.</p>
+    <p class="mixed-caption">Elige las tablas para la ronda. Tendrás siete segundos por pregunta.</p>
     <form id="mixed-form">
       <fieldset class="mixed-tables">
         <legend class="sr-only">Tablas para practicar</legend>
@@ -566,7 +568,7 @@ function renderLesson() {
   const totals = summarize(attempts.filter(attempt => attempt.table === table));
   return `
     <section class="page-intro lesson-intro math-art">
-      <div><p class="eyebrow">LECCIÓN · MATEMÁTICAS</p><h1>TABLA DEL <span>${table}</span></h1><p>Ayuda a los robots de Stark a organizar las piezas del taller.</p></div>
+      <div><p class="eyebrow">LECCIÓN · MATEMÁTICAS</p><h1>TABLA DEL <span>${table}</span></h1><p>Ayuda a los robots de Stark a organizar las piezas del taller. Tienes siete segundos por pregunta.</p></div>
       <div class="lesson-watermark" aria-hidden="true">×${table}</div>
     </section>
     ${renderLevels(lessonProgress(attempts, table))}
@@ -597,7 +599,7 @@ function renderHistory(entries) {
     return `<article class="history-row${english ? ' language-history' : ''}">
       <span class="result-icon ${entry.correct ? 'correct' : 'wrong'}" aria-label="${entry.correct ? 'Acierto' : 'Error'}">${icon(entry.correct ? 'check' : 'cross', 17)}</span>
       <div class="history-equation"><strong${english ? ' lang="en"' : ''}>${solution}</strong><small>${lesson} · ${LEVELS[(entry.level ?? 1) - 1]} · ${activityFor(entry.mode).label}</small></div>
-      <span class="history-answer ${entry.correct ? 'correct' : 'wrong'}">${entry.correct ? 'Acierto' : `Respuesta: ${answer}`}</span>
+      <span class="history-answer ${entry.correct ? 'correct' : 'wrong'}">${entry.correct ? 'Acierto' : entry.answer === null ? 'Tiempo agotado' : `Respuesta: ${answer}`}</span>
       <span class="history-time">${icon('clock', 15)} ${seconds(entry.ms)} · +${earnedPoints(entry)} pts</span>
       <time datetime="${new Date(entry.at).toISOString()}">${fullDate.format(entry.at)}</time>
     </article>`;
@@ -723,10 +725,40 @@ function saveRound(round) {
 }
 
 function activeTime(round) {
-  return Math.min(3600000, round.elapsed + (pauseSince === null ? 0 : Math.max(0, performance.now() - pauseSince)));
+  const max = isTextMode(round.mode) ? 3600000 : MATH_TIME_LIMIT;
+  return Math.min(max, round.elapsed + (pauseSince === null ? 0 : Math.max(0, performance.now() - pauseSince)));
+}
+
+function paintMathCountdown(round) {
+  const timer = document.querySelector('#math-countdown');
+  if (!timer) return;
+  const remaining = MATH_TIME_LIMIT - activeTime(round);
+  const tenths = Math.ceil(remaining / 100);
+  if (timer.dataset.tenths === String(tenths)) return;
+  const beat = String(Math.ceil(remaining / 1000));
+  const animateBeat = timer.dataset.beat !== beat && Number(beat) > 0 &&
+    round.status === 'question' && pauseSince !== null && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  timer.dataset.tenths = tenths;
+  timer.dataset.beat = beat;
+  timer.dataset.urgent = String(tenths <= 20);
+  timer.querySelector('.countdown-seconds').textContent = Math.floor(tenths / 10);
+  timer.querySelector('.countdown-decimal').textContent = ',' + tenths % 10;
+  if (animateBeat) {
+    timer.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.12)', offset: 0.35 }, { transform: 'scale(1)' }],
+      { duration: 300, easing: 'ease-out' });
+  }
+}
+
+function focusMathAnswer() {
+  const input = document.querySelector('#answer[aria-disabled="false"]');
+  if (!input || menuOpen || selectors.dialog.open || document.hidden) return false;
+  input.focus({ preventScroll: true });
+  return true;
 }
 
 function pauseRound() {
+  clearTimeout(deadlineTimer);
+  clearInterval(countdownTicker);
   const round = currentRound();
   if (round?.status === 'question' && pauseSince !== null) {
     round.elapsed = activeTime(round);
@@ -735,9 +767,23 @@ function pauseRound() {
   pauseSince = null;
 }
 
+function checkMathDeadline(round) {
+  if (currentRound() !== round || round.status !== 'question' || pauseSince === null) return;
+  const remaining = MATH_TIME_LIMIT - activeTime(round);
+  if (remaining > 0) {
+    deadlineTimer = setTimeout(() => checkMathDeadline(round), remaining);
+  } else {
+    gradeMathAnswer(round, round.draft);
+  }
+}
+
 function resumeRound() {
-  if (currentRound()?.status === 'question' && !document.hidden && !selectors.dialog.open && !menuOpen && pauseSince === null) {
-    pauseSince = performance.now();
+  const round = currentRound();
+  if (round?.status !== 'question' || document.hidden || selectors.dialog.open || menuOpen || pauseSince !== null) return;
+  pauseSince = performance.now();
+  if (!isTextMode(round.mode)) {
+    deadlineTimer = setTimeout(() => checkMathDeadline(round), MATH_TIME_LIMIT - activeTime(round));
+    countdownTicker = setInterval(() => paintMathCountdown(round), 50);
   }
 }
 
@@ -799,9 +845,9 @@ function renderExercise() {
       <div class="equation" id="equation"></div>
       <form class="answer-form" id="answer-form" autocomplete="off">
         <label class="sr-only" for="answer">Tu respuesta</label>
-        <input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done" maxlength="3" id="answer" name="answer" placeholder="?" aria-describedby="answer-help" spellcheck="false">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done" maxlength="3" ${round.status === 'question' ? 'autofocus' : ''} id="answer" name="answer" placeholder="?" aria-describedby="answer-help" spellcheck="false">
         <div class="game-action" id="game-action"><button type="submit" class="button primary">${icon('check', 19)} Comprobar</button></div>
-        <p id="answer-help" class="answer-help">${icon('keyboard', 16)} Usa el teclado numérico o pulsa Intro</p>
+        <p id="answer-help" class="answer-help">${icon('keyboard', 16)} Escribe el resultado y pulsa Intro o Comprobar</p>
       </form>
       <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
       <button class="button primary next-button" type="button" data-action="next" hidden>Siguiente</button>
@@ -816,8 +862,15 @@ function drawQuestion({ focus = false } = {}) {
   if (!panel || !round || round.status === 'complete') return;
   const isQuestion = round.status === 'question';
   panel.dataset.feedback = isQuestion ? '' : round.status;
-  document.querySelector('#game-progress').innerHTML = `<div><span>Pregunta <strong>${round.index + 1} de ${round.questions.length}</strong></span>${round.settings.timer ? `<span class="game-timer">${icon('clock', 17)} <strong id="elapsed">${duration(activeTime(round))}</strong></span>` : ''}</div><div class="progress-track"><span style="width:${round.attempts.length * 100 / round.questions.length}%"></span></div>`;
-  if (isTextMode(round.mode)) {
+  const text = isTextMode(round.mode);
+  const clock = text
+    ? round.settings.timer ? `<span class="game-timer" role="timer" aria-label="Tiempo transcurrido">${icon('clock', 17)} <strong id="elapsed">${duration(activeTime(round))}</strong></span>` : ''
+    : `<span class="math-countdown" id="math-countdown" role="timer" aria-label="Tiempo restante">
+        ${icon('clock', 19)}<span class="countdown-digits"><strong class="countdown-seconds"></strong><span class="countdown-decimal"></span><span class="countdown-unit"> s</span></span>
+      </span>`;
+  document.querySelector('#game-progress').innerHTML = `<div><span>Pregunta <strong>${round.index + 1} de ${round.questions.length}</strong></span>${clock}</div><div class="progress-track"><span style="width:${round.attempts.length * 100 / round.questions.length}%"></span></div>`;
+  if (!text) paintMathCountdown(round);
+  if (text) {
     const item = textItem(round.mode, round.questions[round.index]);
     const transcriptOpen = panel.dataset.item === item.id && panel.querySelector('.english-transcript')?.open;
     panel.innerHTML = renderEnglishQuestion(item, round, icon, LESSONS[round.lesson], studyActivity(round.mode));
@@ -840,6 +893,7 @@ function drawQuestion({ focus = false } = {}) {
   const input = document.querySelector('#answer');
   input.value = round.draft;
   input.setAttribute('aria-disabled', String(!isQuestion));
+  input.form.hidden = round.status === 'wrong';
   const action = document.querySelector('#game-action');
   action.hidden = !isQuestion;
   action.querySelector('button').disabled = !isQuestion;
@@ -847,14 +901,14 @@ function drawQuestion({ focus = false } = {}) {
   const feedback = document.querySelector('#feedback');
   feedback.innerHTML = isQuestion ? '' : round.status === 'correct'
     ? `${icon('check', 24)} <span>¡Correcto, Hugo!</span>`
-    : `${icon('cross', 24)} <span>Solución: <strong>${left} × ${right} = ${table * factor}</strong></span>`;
+    : `${icon('cross', 24)} <span>${round.elapsed === MATH_TIME_LIMIT ? 'Tiempo agotado. ' : ''}Solución: <strong>${left} × ${right} = ${table * factor}</strong></span>`;
   const next = panel.querySelector('[data-action="next"]');
   next.hidden = round.status !== 'wrong';
   if (round.status === 'wrong' && focus) next.focus({ preventScroll: true });
-  else if (isQuestion && focus) input.focus({ preventScroll: true });
+  else if (isQuestion && focus) focusMathAnswer();
   clearTimeout(advanceTimer);
   if (round.status === 'correct') {
-    advanceTimer = setTimeout(() => nextQuestion(document.activeElement === input), Math.max(0, round.advanceAt - Date.now()));
+    advanceTimer = setTimeout(() => nextQuestion(), Math.max(0, round.advanceAt - Date.now()));
   }
 }
 
@@ -881,24 +935,38 @@ function nextQuestion(focus = true) {
 function submitAnswer(input) {
   const round = currentRound();
   if (round?.status !== 'question') return;
-  const value = input.value.replace(/\D/g, '').slice(0, 3);
-  if (!value) {
-    input.focus({ preventScroll: true });
+  if (activeTime(round) >= MATH_TIME_LIMIT) {
+    gradeMathAnswer(round, round.draft);
     return;
   }
-  const { factor, flipped, table = round.table } = round.questions[round.index];
-  const answer = Number(value);
-  round.draft = value;
+  const value = input.value.replace(/\D/g, '').slice(0, 3);
+  if (!value) {
+    focusMathAnswer();
+    return;
+  }
+  // Focus during the submit gesture so a correct answer keeps the mobile keyboard open.
+  focusMathAnswer();
+  gradeMathAnswer(round, value);
+}
+
+function gradeMathAnswer(round, value) {
+  const question = round.questions[round.index];
+  const { table = round.table, factor, flipped } = question;
+  const answer = value ? Number(value) : null;
   const correct = answer === table * factor;
-  saveAttempt(round, { table, factor, flipped, level: round.questions[round.index].level ?? round.level ?? 1, answer, correct });
-  if (correct && document.activeElement !== input && matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
+  round.draft = value;
+  saveAttempt(round, { table, factor, flipped, level: question.level ?? round.level ?? 1, answer, correct });
   drawQuestion({ focus: !correct });
 }
 
 function saveAttempt(round, result) {
+  clearTimeout(deadlineTimer);
+  clearInterval(countdownTicker);
+  const elapsed = activeTime(round);
+  const ms = isTextMode(round.mode) ? Math.round(elapsed) : Math.floor(elapsed);
   const attempt = {
     id: `${round.id}:${round.index}`, round: round.id, mode: round.mode,
-    roundSize: round.questions.length, ms: Math.round(activeTime(round)), at: Date.now(), ...result
+    roundSize: round.questions.length, ms, at: Date.now(), ...result
   };
   pauseSince = null;
   round.elapsed = attempt.ms;
@@ -954,7 +1022,7 @@ function renderView() {
   selectors.view.innerHTML = renderer();
   if (route.page === 'exercise') {
     resumeRound();
-    drawQuestion();
+    drawQuestion({ focus: !isTextMode(currentRound().mode) });
   }
 }
 
@@ -1032,7 +1100,6 @@ function navigate() {
   renderTopbar();
   renderView();
   window.scrollTo({ top: 0, behavior: 'instant' });
-  document.querySelector('#answer[aria-disabled="false"]')?.focus();
 }
 
 function enterExercise(hash) {
@@ -1080,7 +1147,8 @@ function showSettings(mode, selectedTable) {
       ${english && !simulation ? `<label class="switch-label"><span>Ofrecer ayudas</span><input type="checkbox" name="hints" ${config.hints !== false ? 'checked' : ''}></label>
       <label class="switch-label"><span>Mezclar las opciones</span><input type="checkbox" name="shuffleChoices" ${config.shuffleChoices !== false ? 'checked' : ''}></label>
       <label class="switch-label"><span>Explicar la respuesta</span><input type="checkbox" name="explanations" ${config.explanations !== false ? 'checked' : ''}></label>` : ''}
-      <label class="switch-label"><span>Mostrar el cronómetro</span><input type="checkbox" name="timer" ${config.timer ? 'checked' : ''}></label>
+      ${english ? `<label class="switch-label"><span>Mostrar el cronómetro</span><input type="checkbox" name="timer" ${config.timer ? 'checked' : ''}></label>` :
+        '<p class="form-note">Cada operación tiene un límite de siete segundos.</p>'}
       ${mixed ? '<p class="form-note">Cada tabla elegida aparece al menos una vez por ronda.</p>' : ''}
       ${active && active.status !== 'complete' ? '<p class="form-note">Estos ajustes se aplicarán al comenzar una ronda nueva.</p>' : ''}
       <p class="form-error" id="settings-error" role="alert"></p>
@@ -1183,7 +1251,7 @@ document.addEventListener('click', async event => {
   if (control.id === 'close-menu') {
     setMenu(false);
     resumeRound();
-    document.querySelector('#open-menu')?.focus();
+    if (!focusMathAnswer()) document.querySelector('#open-menu')?.focus();
   }
   if (action === 'toggle-subject') {
     const { subject } = control.dataset;
@@ -1279,7 +1347,7 @@ document.addEventListener('submit', event => {
   const values = new FormData(form);
   const config = {
     ...configFor(table, mode),
-    count: Number(values.get('count')), order: english ? values.get('order') : 'random', timer: values.has('timer')
+    count: Number(values.get('count')), order: english ? values.get('order') : 'random', timer: !english || values.has('timer')
   };
   if (english) Object.assign(config, {
     hints: values.has('hints'), explanations: values.has('explanations'), difficulty: values.get('difficulty') ?? 'auto',
@@ -1306,7 +1374,15 @@ document.addEventListener('beforeinput', event => {
 document.addEventListener('input', event => {
   if (event.target.id !== 'answer') return;
   const round = currentRound();
-  if (round?.status !== 'question') return;
+  if (!round) return;
+  if (round.status !== 'question') {
+    event.target.value = round.draft;
+    return;
+  }
+  if (activeTime(round) >= MATH_TIME_LIMIT) {
+    gradeMathAnswer(round, round.draft);
+    return;
+  }
   event.target.value = event.target.value.replace(/\D/g, '').slice(0, 3);
   round.draft = event.target.value;
   saveRound(round);
@@ -1335,9 +1411,12 @@ document.addEventListener('change', event => {
 selectors.overlay.addEventListener('click', () => {
   setMenu(false);
   resumeRound();
-  document.querySelector('#open-menu')?.focus();
+  if (!focusMathAnswer()) document.querySelector('#open-menu')?.focus();
 });
-selectors.dialog.addEventListener('close', resumeRound);
+selectors.dialog.addEventListener('close', () => {
+  resumeRound();
+  focusMathAnswer();
+});
 selectors.dialog.addEventListener('click', event => {
   if (event.target === selectors.dialog) selectors.dialog.close();
 });
@@ -1345,7 +1424,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && menuOpen && !selectors.dialog.open) {
     setMenu(false);
     resumeRound();
-    document.querySelector('#open-menu')?.focus();
+    if (!focusMathAnswer()) document.querySelector('#open-menu')?.focus();
   }
 });
 window.addEventListener('hashchange', navigate);
@@ -1361,6 +1440,7 @@ document.addEventListener('visibilitychange', () => {
     if (hasPending()) syncHistory({ closing: true });
   } else {
     resumeRound();
+    focusMathAnswer();
     if (Date.now() - lastPull > 45000 || hasPending()) syncHistory({ pull: true });
   }
 });
