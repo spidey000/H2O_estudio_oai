@@ -213,17 +213,37 @@ function record(attempt) {
   scheduleSync(2200);
 }
 
+const linkHash = '#vincular=';
+let deviceLink = '';
+let openingCloud = false;
+
 async function openCloud() {
+  if (openingCloud) return;
+  openingCloud = true;
+  if (location.hash.startsWith(linkHash)) {
+    deviceLink = location.hash.slice(linkHash.length);
+    history.replaceState(null, '', location.pathname + location.search);
+  }
   let status = 503;
   try {
+    let expired = false;
+    if (deviceLink) {
+      const result = await requestProgress({ body: { action: 'link-device', link: deviceLink } });
+      expired = result.status === 401;
+      if (!result.ok && !expired) throw new Error('device link');
+      deviceLink = '';
+    }
     status = await pullProgress(true);
+    authMessage = expired && status === 401 ? 'El enlace ha caducado o es incorrecto. Crea otro desde un dispositivo vinculado.' : '';
   } catch {
-    // The sign-in screen can retry temporary connection failures.
+    // An interrupted device link can be retried on this page.
+  } finally {
+    openingCloud = false;
   }
   signedIn = status === 200;
   document.body.classList.toggle('locked', !signedIn);
   updateSync(signedIn ? 'synced' : status === 401 ? 'loading' : 'error');
-  authMessage = status === 401 || signedIn ? '' : 'La nube no está disponible. Vuelve a intentarlo en unos instantes.';
+  if (status !== 200 && status !== 401) authMessage = 'La nube no está disponible. Vuelve a intentarlo en unos instantes.';
   navigate();
   if (signedIn && tokenPattern.test(readLegacy('token', ''))) {
     showToast('Puedes importar tu historial anterior desde el perfil');
@@ -233,28 +253,10 @@ async function openCloud() {
 function renderSignIn() {
   selectors.view.innerHTML = `<section class="hero sign-in"><div class="hero-art" aria-hidden="true"></div>
     <div class="hero-content"><h1>Laboratorio <span>Stark</span></h1>
-    <p>Entra con el código de Hugo para continuar tus misiones en cualquier dispositivo.</p>
-    <form id="login-form"><label>Código de acceso<input name="code" type="password" autocomplete="current-password" maxlength="256" required></label>
-    <button class="button primary" type="submit">${icon('key', 18)} Entrar al laboratorio</button>
-    <p class="form-error" id="login-error" role="alert">${authMessage}</p></form></div></section>`;
-}
-
-async function login(form) {
-  const submit = form.querySelector('button');
-  const error = form.querySelector('#login-error');
-  submit.disabled = true;
-  try {
-    const response = await requestProgress({ body: { action: 'login', code: String(new FormData(form).get('code')).trim() } });
-    if (!response.ok) {
-      error.textContent = (await response.json()).error;
-      return;
-    }
-    await openCloud();
-  } catch {
-    error.textContent = 'No se pudo conectar. Inténtalo otra vez.';
-  } finally {
-    submit.disabled = false;
-  }
+    <p>Abre el enlace privado de Hugo en este dispositivo para entrar al laboratorio.</p>
+    ${authMessage ? `<p class="form-error" role="status">${authMessage}</p>` : ''}
+    ${syncState === 'error' ? '<button class="button secondary" type="button" data-action="retry-cloud">Volver a intentar</button>' : ''}
+    </div></section>`;
 }
 
 function showToast(message) {
@@ -923,54 +925,63 @@ function showProfile() {
   const legacy = tokenPattern.test(readLegacy('token', ''));
   openDialog('Perfil de Hugo', `
     <div class="profile-status"><span class="section-icon">${icon('cloud')}</span><div><strong>Progreso en Vercel</strong><p data-sync-label>${statusText()}</p></div></div>
-    <p class="dialog-caption">Usa el mismo código de acceso en tus dispositivos. JARVIS guarda tus aciertos, ajustes y rondas en curso en un único perfil.</p>
+    <p class="dialog-caption">JARVIS guarda tus aciertos, ajustes y rondas en curso en un único perfil.</p>
     <div class="dialog-actions">
       <button class="button primary compact" type="button" data-action="sync-now">Sincronizar ahora</button>
-      <button class="button secondary compact" type="button" data-action="logout">Cerrar sesión</button>
+      <button class="button secondary compact" type="button" data-action="copy-device-link">Copiar enlace de acceso</button>
     </div>
-    <details class="english-guide"><summary>Importar progreso de la web anterior</summary>
-      <form id="recovery-form" class="recovery-form">
-        <label>Código de recuperación anterior<input type="password" name="token" autocomplete="off" spellcheck="false" placeholder="${legacy ? 'Usar el historial de este dispositivo' : 'Código de 64 caracteres'}" maxlength="64" ${legacy ? '' : 'required'}></label>
-        <p class="form-error" id="recovery-error" role="alert"></p>
-        <button class="button secondary compact" type="submit">Importar progreso</button>
-      </form>
-    </details>`);
+    <p class="form-note">Abre ese enlace en otro dispositivo durante los próximos 15 minutos para vincularlo.</p>
+    ${legacy ? '<button class="button secondary compact" type="button" data-action="import-progress">Importar progreso de este dispositivo</button>' : ''}`);
 }
 
-async function restoreProfile(form) {
-  const old = readLegacy('token', '');
-  const code = String(new FormData(form).get('token')).trim().toLowerCase() || old;
-  const error = form.querySelector('#recovery-error');
-  if (!tokenPattern.test(code)) {
-    error.textContent = 'El código anterior debe tener 64 caracteres hexadecimales.';
-    return;
-  }
-  const submit = form.querySelector('button');
-  submit.disabled = true;
+async function copyDeviceLink(button) {
+  button.disabled = true;
   try {
-    const localEntries = code === old ? mergeAttempts(readLegacy(`history:${old}`, []), Object.values(readLegacy(`outbox:${old}`, {}))).filter(validAttempt) : [];
-    const oldRounds = code === old ? Object.fromEntries(Object.entries(readLegacy('rounds', {})).filter(([key, round]) =>
-      Number.isSafeInteger(round.updated) && (!rounds[key] || rounds[key].updated < round.updated))) : {};
-    const oldSettings = code === old ? Object.fromEntries(Object.entries(readLegacy('settings', {})).filter(([key]) => !settings[key]).map(([key, config]) => [key, { config, updated: 1 }])) : {};
-    const response = await requestProgress({ body: { legacyCode: code, rounds: oldRounds, settings: oldSettings } });
+    const link = requestProgress({ body: { action: 'create-device-link' } }).then(async response => {
+      if (!response.ok) throw new Error('device link');
+      return new URL(linkHash + (await response.json()).link, location.origin).href;
+    });
+    if (typeof ClipboardItem === 'function' && navigator.clipboard?.write) {
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/plain': link.then(url => new Blob([url], { type: 'text/plain' }))
+      })]);
+    } else {
+      await navigator.clipboard.writeText(await link);
+    }
+    showToast('Enlace privado copiado');
+  } catch {
+    showToast('No se pudo copiar el enlace');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function restoreProfile(button) {
+  const old = readLegacy('token', '');
+  if (!tokenPattern.test(old)) return;
+  button.disabled = true;
+  try {
+    const localEntries = mergeAttempts(readLegacy(`history:${old}`, []), Object.values(readLegacy(`outbox:${old}`, {}))).filter(validAttempt);
+    const oldRounds = Object.fromEntries(Object.entries(readLegacy('rounds', {})).filter(([key, round]) =>
+      Number.isSafeInteger(round.updated) && (!rounds[key] || rounds[key].updated < round.updated)));
+    const oldSettings = Object.fromEntries(Object.entries(readLegacy('settings', {})).filter(([key]) => !settings[key]).map(([key, config]) => [key, { config, updated: 1 }]));
+    const response = await requestProgress({ body: { legacyCode: old, rounds: oldRounds, settings: oldSettings } });
     if (!response.ok) throw new Error('restore');
     applyState(await response.json(), true);
     for (const entry of localEntries) pending.entries[entry.id] = entry;
     if (!await syncHistory({ pull: true })) throw new Error('restore');
-    if (code === old) {
-      try {
-        for (const key of ['token', 'settings', 'rounds', `history:${old}`, `outbox:${old}`, `cursor:v3:${old}`]) localStorage.removeItem(prefix + key);
-      } catch {
-        // The cloud copy is already confirmed.
-      }
+    try {
+      for (const key of ['token', 'settings', 'rounds', `history:${old}`, `outbox:${old}`, `cursor:v3:${old}`]) localStorage.removeItem(prefix + key);
+    } catch {
+      // The cloud copy is already confirmed.
     }
     selectors.dialog.close();
     showToast('Historial incorporado al perfil de Hugo');
     location.hash = '#/progreso';
   } catch {
-    error.textContent = 'No se pudo completar la importación. Inténtalo más tarde.';
+    showToast('No se pudo completar la importación. Inténtalo más tarde.')
   } finally {
-    submit.disabled = false;
+    button.disabled = false;
   }
 }
 
@@ -1060,20 +1071,9 @@ document.addEventListener('click', async event => {
     newRound(round.mode, missed);
   }
   if (action === 'sync-now') await syncHistory({ pull: true });
-  if (action === 'logout') {
-    pauseRound();
-    if (hasPending() && !await syncHistory()) {
-      showToast('Espera a que se guarde el progreso antes de cerrar sesión');
-      return;
-    }
-    try {
-      const response = await requestProgress({ body: { action: 'logout' } });
-      if (!response.ok) throw new Error('logout');
-      location.reload();
-    } catch {
-      showToast('No se pudo cerrar la sesión');
-    }
-  }
+  if (action === 'retry-cloud') await openCloud();
+  if (action === 'copy-device-link') await copyDeviceLink(control);
+  if (action === 'import-progress') await restoreProfile(control);
   if (action === 'period') {
     filters.period = value;
     chartOffset = 0;
@@ -1102,9 +1102,7 @@ document.addEventListener('click', async event => {
 document.addEventListener('submit', event => {
   event.preventDefault();
   const form = event.target;
-  if (form.id === 'login-form') login(form);
   if (form.id === 'answer-form') submitAnswer(form.elements.answer);
-  if (form.id === 'recovery-form') restoreProfile(form);
   if (form.id === 'mixed-form') {
     updateMixedSelection(form);
     newRound('mixed');
@@ -1180,7 +1178,10 @@ document.addEventListener('keydown', event => {
     document.querySelector('#open-menu')?.focus();
   }
 });
-window.addEventListener('hashchange', navigate);
+window.addEventListener('hashchange', () => {
+  if (location.hash.startsWith(linkHash)) openCloud();
+  else navigate();
+});
 window.addEventListener('online', () => syncHistory({ pull: true }));
 window.addEventListener('offline', () => updateSync('local'));
 window.addEventListener('pagehide', () => {

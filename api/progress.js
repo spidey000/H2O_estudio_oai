@@ -7,6 +7,8 @@ const pageSize = 1000;
 const legacyPattern = /^[a-f0-9]{64}$/;
 const digest = value => createHash('sha256').update(value).digest('hex');
 const cookieName = 'h2o_session';
+const sessionAge = 60 * 60 * 24 * 90;
+const linkAge = 60 * 15;
 const emptyState = () => ({ entries: [], rounds: {}, settings: {} });
 
 async function readProfile(pathname) {
@@ -24,6 +26,18 @@ function reply(res, status, value) {
 
 function equalSecret(actual, expected) {
   return timingSafeEqual(Buffer.from(digest(actual), 'hex'), Buffer.from(digest(expected), 'hex'));
+}
+
+function linkSignature(code, expires) {
+  return createHmac('sha256', code).update(`h2o:profile:device:v1:${expires}`).digest('hex');
+}
+
+function validDeviceLink(code, link) {
+  if (typeof link !== 'string' || !/^\d{10}\.[a-f0-9]{64}$/.test(link)) return false;
+  const [expires, signature] = link.split('.');
+  const now = Math.floor(Date.now() / 1000);
+  return Number(expires) > now && Number(expires) <= now + linkAge &&
+    equalSecret(signature, linkSignature(code, expires));
 }
 
 function setCookie(req, res, session, age) {
@@ -163,10 +177,19 @@ export default async function handler(req, res) {
     const body = req.method === 'POST' ? (typeof req.body === 'string' ? JSON.parse(req.body) : req.body ?? {}) : {};
     if (body.action === 'login') {
       if (typeof body.code !== 'string' || body.code.length > 256 || !equalSecret(body.code, code)) return reply(res, 401, { error: 'El código de Hugo no coincide.' });
-      setCookie(req, res, session, 60 * 60 * 24 * 90);
+      setCookie(req, res, session, sessionAge);
+      return reply(res, 200, { signedIn: true });
+    }
+    if (body.action === 'link-device') {
+      if (!validDeviceLink(code, body.link)) return reply(res, 401, { error: 'El enlace de acceso ya no es válido.' });
+      setCookie(req, res, session, sessionAge);
       return reply(res, 200, { signedIn: true });
     }
     if (!cookie || !equalSecret(cookie, session)) return reply(res, 401, { error: 'Abre el perfil de Hugo.' });
+    if (body.action === 'create-device-link') {
+      const expires = Math.floor(Date.now() / 1000) + linkAge;
+      return reply(res, 200, { link: `${expires}.${linkSignature(code, expires)}` });
+    }
     if (body.action === 'logout') {
       setCookie(req, res, '', 0);
       return reply(res, 200, { signedOut: true });
@@ -175,6 +198,7 @@ export default async function handler(req, res) {
       const after = String(req.query?.after ?? '');
       if (after && !/^[a-f0-9-]{36}:\d{1,2}$/.test(after)) return reply(res, 400, { error: 'Cursor inválido.' });
       const { state } = await readProfile(pathname);
+      if (!req.query?.page) setCookie(req, res, session, sessionAge);
       const start = after ? state.entries.findIndex(entry => entry.id === after) + 1 : 0;
       const entries = state.entries.slice(start, start + pageSize);
       const next = start + entries.length < state.entries.length ? entries.at(-1).id : null;

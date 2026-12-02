@@ -23,9 +23,11 @@ La enseñanza comunicativa mediante tareas da a Hugo un objetivo concreto en cad
 
 ## Perfil y progreso
 
-Usa el mismo código de acceso de Hugo en cada dispositivo. Vercel Blob guarda un único perfil privado con los resultados, ajustes y rondas en curso. El navegador conserva una cookie de sesión y mantiene los cambios pendientes en memoria hasta que el servidor confirma el guardado. La barra superior indica si los cambios están en la nube.
+La web abre directamente el perfil de Hugo en los dispositivos vinculados. Abre **Perfil de Hugo → Copiar enlace de acceso** desde un dispositivo vinculado y usa el enlace en el nuevo dentro de los siguientes 15 minutos. Vercel Blob guarda un único perfil privado con los resultados, ajustes y rondas en curso. El navegador conserva una cookie de sesión y mantiene los cambios pendientes en memoria hasta que el servidor confirma el guardado.
 
-Para traer el historial anterior, abre **Perfil de Hugo → Importar progreso de la web anterior**. En el navegador original puedes usar directamente los datos que ya están allí. En otro navegador puedes usar el código de recuperación anterior. Las importaciones son acumulativas y deduplican resultados.
+Para traer el historial anterior, abre **Perfil de Hugo → Importar progreso de este dispositivo** en el navegador original. Las importaciones son acumulativas y deduplican resultados.
+
+Si necesitas vincular el primer dispositivo o recuperar el acceso de administrador, usa el código privado existente con la API. Envía `POST /api/progress` con `{"action":"login","code":"…"}` y luego, con la cookie devuelta, envía `{"action":"create-device-link"}`. Abre la web con el fragmento `#vincular=` seguido del valor `link` de la respuesta. El enlace concede acceso al perfil y caduca a los 15 minutos.
 
 ## Desarrollo y despliegue
 
