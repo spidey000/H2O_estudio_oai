@@ -1,0 +1,49 @@
+/* REFERENCIA: no importar automáticamente. Reutilizar los tokens de public/stark-ui.css. */
+:root {
+  --stark-bg: #0B1119;
+  --stark-panel: #101B27;
+  --stark-wine: #5B0E1D;
+  --stark-red: #A9112E;
+  --stark-gold: #D9AF58;
+  --stark-gold-light: #F7D77B;
+  --stark-cyan: #55E7F5;
+  --stark-text: #F5F7FB;
+  --stark-muted: #AAB8C8;
+  --stark-success: #43D6A0;
+  --stark-error: #F16D6D;
+  --stark-font-body: Inter, system-ui, sans-serif;
+  --stark-font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --stark-text-body: 16px;
+  --stark-text-secondary: 14px;
+  --stark-text-page: clamp(28px, 7.6vw, 32px);
+  --stark-text-section: clamp(20px, 5.6vw, 24px);
+  --stark-text-equation: clamp(56px, 18vw, 80px);
+  --stark-text-key: 30px;
+  --stark-line-body: 1.5;
+  --stark-space-1: 4px;
+  --stark-space-2: 8px;
+  --stark-space-3: 12px;
+  --stark-space-4: 16px;
+  --stark-space-6: 24px;
+  --stark-space-8: 32px;
+  --stark-page-inline: 16px;
+  --stark-touch-min: 44px;
+  --stark-touch-target: 48px;
+  --stark-key-min-height: 48px;
+  --stark-key-height: 56px;
+  --stark-header-min-height: 56px;
+  --stark-practice-max-width: 520px;
+  --stark-radius-card: 16px;
+  --stark-radius-control: 12px;
+  --stark-armor-cut: 12px;
+  --stark-border-width: 1px;
+  --stark-focus-width: 2px;
+  --stark-focus-offset: 2px;
+  --stark-armor-band-max: 6px;
+  --stark-shadow-card: 0 6px 18px rgba(0, 0, 0, 0.18);
+  --stark-glow-reactor: 0 0 12px rgba(85, 231, 245, 0.28);
+  --stark-glow-selected: 0 0 8px rgba(85, 231, 245, 0.16);
+  --stark-glow-disabled: none;
+  --stark-glow-text: none;
+}
+/* Respetar prefers-reduced-motion, safe-area y crecimiento por texto/zoom. */

@@ -1,0 +1,287 @@
+{
+  "version": "1.0.0",
+  "source_date": "2026-12-02",
+  "note": "Original bytes retained. Captures are historical evidence; generated references guide composition, subject to STYLE_GUIDE.md and tokens.json.",
+  "assets": [
+    {
+      "path": "captures/01-inicio.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 327130,
+      "sha256": "023df7f8ecd1baaeb3b19d662e04795be116796e3c8861bfd2f1e0ae2a6ee903",
+      "width": 780,
+      "height": 2892
+    },
+    {
+      "path": "references/01-inicio.png",
+      "role": "generated-visual-reference",
+      "bytes": 1780712,
+      "sha256": "6cf6f616343fd21da0586426b06c3909a5fb63d775793d599bc581c238c1dac3",
+      "width": 887,
+      "height": 1774
+    },
+    {
+      "path": "captures/02-matematicas.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 162320,
+      "sha256": "c70b36cb842de01845cbc8a47a958003ca3121512dcd473aec8401d22c0df2cb",
+      "width": 780,
+      "height": 1838
+    },
+    {
+      "path": "references/02-matematicas.png",
+      "role": "generated-visual-reference",
+      "bytes": 1718034,
+      "sha256": "9365a1ee20d46de480a058fbbb88615f2577d1b07df88e2be77c3baf78dc4c8e",
+      "width": 887,
+      "height": 1774
+    },
+    {
+      "path": "captures/03-ajustes-ejercicio.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 119908,
+      "sha256": "1d4a91bf75cb02d27f7f467b38b4ed739faf633646a6973aeff0b84195d5235c",
+      "width": 780,
+      "height": 1688
+    },
+    {
+      "path": "references/03-ajustes-ejercicio.png",
+      "role": "generated-visual-reference",
+      "bytes": 1670943,
+      "sha256": "9a1d7f6cae22b19e86234eb3750db90964c7ef1ad64c669ea5701c7dd13af929",
+      "width": 887,
+      "height": 1774
+    },
+    {
+      "path": "captures/04-leccion-tabla6.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 264468,
+      "sha256": "37d5ac60cfde602ddd5a9760cbb174847252bf83ac1efe54aa8b3d9101607231",
+      "width": 780,
+      "height": 2736
+    },
+    {
+      "path": "references/04-leccion-tabla6.png",
+      "role": "generated-visual-reference",
+      "bytes": 1713216,
+      "sha256": "543e724c028d92b4584d2120b259861e3a75cc2f2337d5981401e133572cd31c",
+      "width": 887,
+      "height": 1774
+    },
+    {
+      "path": "captures/05-ciencias.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 133029,
+      "sha256": "ef5783f056d5046c39b21a7c94bdc8090baaff0ef8df48ec1d0b097a299a3b34",
+      "width": 780,
+      "height": 1688
+    },
+    {
+      "path": "references/05-ciencias.png",
+      "role": "generated-visual-reference",
+      "bytes": 1760300,
+      "sha256": "94d42407ff9357ee23ec97ffa06133236b03094008db9cbde30b1e41e81c5faf",
+      "width": 887,
+      "height": 1774
+    },
+    {
+      "path": "captures/06-leccion-ciencias.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 321736,
+      "sha256": "fc7339ea115e3b90d15f43ecd14ad12109688db10ef10cbbbc74981324f5f6ba",
+      "width": 780,
+      "height": 2876
+    },
+    {
+      "path": "references/06-leccion-ciencias.png",
+      "role": "generated-visual-reference",
+      "bytes": 1798644,
+      "sha256": "f02af3d0648f4996b62574fc101b9ae2951f2dbe3c5737bbea8ee3a34d9d769c",
+      "width": 887,
+      "height": 1774
+    },
+    {
+      "path": "captures/07-ejercicio-ciencias.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 120404,
+      "sha256": "26ac2980e636ec0a27eaad7ce0b4e2d60e55f3ee1c7e52823f07e6731c7d059e",
+      "width": 780,
+      "height": 1688
+    },
+    {
+      "path": "references/07-ejercicio-ciencias.png",
+      "role": "generated-visual-reference",
+      "bytes": 1564670,
+      "sha256": "87537a6065233e06f0b66d44781da99812482a2b235c2d2b9fd5c493f3d4bdf9",
+      "width": 887,
+      "height": 1774
+    },
+    {
+      "path": "captures/08-lengua.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 133794,
+      "sha256": "beb30b0c304b0f8617d933b00047abd21d7c5add85797181b7f7a1a00d8ccb75",
+      "width": 780,
+      "height": 1688
+    },
+    {
+      "path": "references/08-lengua.png",
+      "role": "generated-visual-reference",
+      "bytes": 1700590,
+      "sha256": "9991f5ab33681f5b44f032df022f9473057547342ecef86320923507ad8461d4",
+      "width": 887,
+      "height": 1774
+    },
+    {
+      "path": "captures/09-ingles.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 517860,
+      "sha256": "fe0a75b99f41bc9d7a4e2bf77130b8837ba50a30ad58112248a260286ecc94d3",
+      "width": 780,
+      "height": 4306
+    },
+    {
+      "path": "references/09-ingles.png",
+      "role": "generated-visual-reference",
+      "bytes": 1738443,
+      "sha256": "1c06266e0c93464fffd975ca8a825948cf834aa60a0bb11ec4eccde66d70f97c",
+      "width": 887,
+      "height": 1774
+    },
+    {
+      "path": "captures/10-leccion-ingles.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 521667,
+      "sha256": "ff7d26604f19df7f7c35bbb3e619e8086c310b7dc95a41e6bbba6e7b1ab993b0",
+      "width": 780,
+      "height": 4342
+    },
+    {
+      "path": "references/10-leccion-ingles.png",
+      "role": "generated-visual-reference",
+      "bytes": 1643077,
+      "sha256": "be785aae18b34b8290a9cdfa5bb8d52b4940f464f35f91c4f4c50a5a71fa2276",
+      "width": 887,
+      "height": 1774
+    },
+    {
+      "path": "captures/11-ejercicio-ingles.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 115583,
+      "sha256": "665b30e41e7703a75e6178e0dd12851103bccd37a301284057a9ea5290a6a460",
+      "width": 780,
+      "height": 1688
+    },
+    {
+      "path": "references/11-ejercicio-ingles.png",
+      "role": "generated-visual-reference",
+      "bytes": 1517293,
+      "sha256": "691d0b2dd4bdc99eb096fe52ceb9ffe7f9bd8cb5260b42e6c16ea967f32256ac",
+      "width": 887,
+      "height": 1774
+    },
+    {
+      "path": "captures/12-examenes.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 100796,
+      "sha256": "8dbce9bcc59236f4b98c0fb36c4634671114f543ed8094619cb6ce43f0dd1b5d",
+      "width": 780,
+      "height": 1688
+    },
+    {
+      "path": "references/12-examenes.png",
+      "role": "generated-visual-reference",
+      "bytes": 1722262,
+      "sha256": "702e96550bb32764943c625d3cb38175b1c6b1aa49101fa3c8234afe511af6ac",
+      "width": 887,
+      "height": 1774
+    },
+    {
+      "path": "captures/13-preparacion-examen.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 300655,
+      "sha256": "bce46d8fa348f246f64a9877127f0c71de0051c51ecbc1d71b4366097d080d1c",
+      "width": 780,
+      "height": 2712
+    },
+    {
+      "path": "references/13-preparacion-examen.png",
+      "role": "generated-visual-reference",
+      "bytes": 1787175,
+      "sha256": "33eabf8d275aa3dc876942ad63143077baf387b80df5d901c2245f927b456702",
+      "width": 887,
+      "height": 1774
+    },
+    {
+      "path": "captures/14-progreso.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 793155,
+      "sha256": "533e32588dbc299fd92b0dee87833a9d6ec53ef0fb60671f0428239f3808f38b",
+      "width": 780,
+      "height": 9434
+    },
+    {
+      "path": "references/14-progreso.png",
+      "role": "generated-visual-reference",
+      "bytes": 1647631,
+      "sha256": "07bafc9eb368b22468ac977a6dbc996c2f7335a132ad6064a42736d41d0fe90d",
+      "width": 887,
+      "height": 1774
+    },
+    {
+      "path": "captures/15-perfil.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 122911,
+      "sha256": "134dc98e71a0a4862054e0ea0651d1d05d70cd6cc0c60f887f3edafcf4dc0adb",
+      "width": 780,
+      "height": 1688
+    },
+    {
+      "path": "references/15-perfil.png",
+      "role": "generated-visual-reference",
+      "bytes": 1620347,
+      "sha256": "adfe99f13c9653166b972a2082fe2fa46a53c466611da504bcca31d0074931b7",
+      "width": 887,
+      "height": 1774
+    },
+    {
+      "path": "captures/16-practica-matematicas.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 157430,
+      "sha256": "dd4b77b9a7b21c3b11b1f636744f4485761c17b992920896f8b815dea26c99cc",
+      "width": 780,
+      "height": 1690
+    },
+    {
+      "path": "references/16-practica-matematicas.png",
+      "role": "generated-visual-reference",
+      "bytes": 1532056,
+      "sha256": "4d71ace888d1544eeed422b8efa1b65b3a85ac93c2a0795481a9b4f4e57d80ba",
+      "width": 887,
+      "height": 1774
+    },
+    {
+      "path": "references/00-style-master.png",
+      "role": "generated-component-style-board",
+      "bytes": 1703936,
+      "sha256": "77ba647752e144181c8f0236375c477032af2119a4841f630a726da68613eb97",
+      "width": 1024,
+      "height": 1536
+    },
+    {
+      "path": "references/00-approved-direction.png",
+      "role": "initial-user-approved-style-direction",
+      "bytes": 1620204,
+      "sha256": "39bd22eaec7cf3a9940af0a70da3811297751d50be2a3ab021651af1557f8596",
+      "width": 887,
+      "height": 1774
+    },
+    {
+      "path": "captures/00-user-original.png",
+      "role": "user-provided-original-capture",
+      "bytes": 628805,
+      "sha256": "881986785ab0211e176e7a2e3b9cd6937b023b5e4269fde93c854605521f225e",
+      "width": 1080,
+      "height": 2400
+    }
+  ]
+}

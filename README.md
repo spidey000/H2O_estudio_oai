@@ -2,6 +2,17 @@
 
 **Web de Hugo en Vercel** · [h2oestudiooai.vercel.app](https://h2oestudiooai.vercel.app/)
 
+## Referencia de estilo para nuevas interfaces
+
+**[Sistema visual de HUGO · Laboratorio Stark](docs/design/README.md)**. Antes de diseñar o modificar pantallas, consulta la guía, los tokens y la referencia de la misma familia.
+
+- [Galería de los 16 rediseños y sus capturas móviles originales](docs/design/GALLERY.md).
+- [Lámina maestra de componentes](docs/design/references/00-style-master.png) y [dirección visual inicial](docs/design/references/00-approved-direction.png).
+- [Procedimiento para crear la imagen de cada nueva pantalla o contenido](docs/design/GENERATION.md) y [plantilla de ficha](docs/design/SCREEN_TEMPLATE.md).
+- [Manifiesto para agentes](docs/design/screens.json) y `node scripts/check-design.mjs` para comprobar referencias, archivos y tokens.
+
+Las imágenes se conservan en el repositorio y no dependen de enlaces del chat. Las reglas de [AGENTS.md](AGENTS.md) remiten a esta referencia al trabajar en la interfaz.
+
 El laboratorio de Iron Man tiene cuatro asignaturas para Hugo. El menú permite desplegar cada asignatura, lección y ejercicio.
 
 - **Matemáticas** incluye las tablas del 1 al 10, práctica por tabla y una ronda combinada con las tablas que elija Hugo. La consola Stark permite responder con el teclado numérico integrado o con un teclado físico. El temporizador parte de siete segundos por pregunta y se puede desactivar o ajustar entre 1 y 120 segundos en los ajustes de cada ejercicio. Con el temporizador activo, al agotarse el tiempo se corrige lo que Hugo haya escrito y una pregunta en blanco cuenta como error. Un acierto activa el fondo verde y avanza tras un segundo. Un error muestra la solución sobre fondo rojo hasta pulsar **Siguiente**. [Captura de la consola en móvil](docs/capturas/consola-stark-movil.png)

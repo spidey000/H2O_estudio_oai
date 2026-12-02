@@ -1,0 +1,43 @@
+# Galería de referencias móviles de HUGO
+
+[Volver al índice](README.md) · [Guía canónica](STYLE_GUIDE.md) · [Reglas para nuevas pantallas](GENERATION.md)
+
+Las imágenes de esta galería son propuestas visuales. La guía y los tokens normalizan sus variaciones. Pulsa una imagen para verla completa; cada ficha conserva también su contenido, estado y prompt de origen.
+
+## Dirección del sistema
+
+- [Lámina maestra de componentes](references/00-style-master.png).
+- [Primera dirección visual aprobada por el usuario](references/00-approved-direction.png).
+- [Captura original aportada por el usuario](captures/00-user-original.png).
+
+## Las 16 propuestas
+
+|  |  |  |  |
+|---|---|---|---|
+| <a href="references/01-inicio.png"><img src="references/01-inicio.png" width="180" alt="01 · Inicio · Centro de misiones"></a><br>**01 · Inicio · Centro de misiones**<br>[Ficha](screens/01-inicio.md) · [Original móvil](captures/01-inicio.jpg) | <a href="references/02-matematicas.png"><img src="references/02-matematicas.png" width="180" alt="02 · Matemáticas · Elegir tablas"></a><br>**02 · Matemáticas · Elegir tablas**<br>[Ficha](screens/02-matematicas.md) · [Original móvil](captures/02-matematicas.jpg) | <a href="references/03-ajustes-ejercicio.png"><img src="references/03-ajustes-ejercicio.png" width="180" alt="03 · Ajustes del ejercicio"></a><br>**03 · Ajustes del ejercicio**<br>[Ficha](screens/03-ajustes-ejercicio.md) · [Original móvil](captures/03-ajustes-ejercicio.jpg) | <a href="references/04-leccion-tabla6.png"><img src="references/04-leccion-tabla6.png" width="180" alt="04 · Tabla del 6 · Lección y ejercicios"></a><br>**04 · Tabla del 6 · Lección y ejercicios**<br>[Ficha](screens/04-leccion-tabla6.md) · [Original móvil](captures/04-leccion-tabla6.jpg) |
+| <a href="references/05-ciencias.png"><img src="references/05-ciencias.png" width="180" alt="05 · Ciencias · Elegir lección"></a><br>**05 · Ciencias · Elegir lección**<br>[Ficha](screens/05-ciencias.md) · [Original móvil](captures/05-ciencias.jpg) | <a href="references/06-leccion-ciencias.png"><img src="references/06-leccion-ciencias.png" width="180" alt="06 · El ciclo del agua · Aprender y practicar"></a><br>**06 · El ciclo del agua · Aprender y practicar**<br>[Ficha](screens/06-leccion-ciencias.md) · [Original móvil](captures/06-leccion-ciencias.jpg) | <a href="references/07-ejercicio-ciencias.png"><img src="references/07-ejercicio-ciencias.png" width="180" alt="07 · Ejercicio de Ciencias"></a><br>**07 · Ejercicio de Ciencias**<br>[Ficha](screens/07-ejercicio-ciencias.md) · [Original móvil](captures/07-ejercicio-ciencias.jpg) | <a href="references/08-lengua.png"><img src="references/08-lengua.png" width="180" alt="08 · Asignatura de Lengua"></a><br>**08 · Asignatura de Lengua**<br>[Ficha](screens/08-lengua.md) · [Original móvil](captures/08-lengua.jpg) |
+| <a href="references/09-ingles.png"><img src="references/09-ingles.png" width="180" alt="09 · Asignatura de Inglés"></a><br>**09 · Asignatura de Inglés**<br>[Ficha](screens/09-ingles.md) · [Original móvil](captures/09-ingles.jpg) | <a href="references/10-leccion-ingles.png"><img src="references/10-leccion-ingles.png" width="180" alt="10 · Lección de Inglés: Bedroom"></a><br>**10 · Lección de Inglés: Bedroom**<br>[Ficha](screens/10-leccion-ingles.md) · [Original móvil](captures/10-leccion-ingles.jpg) | <a href="references/11-ejercicio-ingles.png"><img src="references/11-ejercicio-ingles.png" width="180" alt="11 · Ejercicio de escucha en Inglés"></a><br>**11 · Ejercicio de escucha en Inglés**<br>[Ficha](screens/11-ejercicio-ingles.md) · [Original móvil](captures/11-ejercicio-ingles.jpg) | <a href="references/12-examenes.png"><img src="references/12-examenes.png" width="180" alt="12 · Exámenes"></a><br>**12 · Exámenes**<br>[Ficha](screens/12-examenes.md) · [Original móvil](captures/12-examenes.jpg) |
+| <a href="references/13-preparacion-examen.png"><img src="references/13-preparacion-examen.png" width="180" alt="13 · Preparación del examen"></a><br>**13 · Preparación del examen**<br>[Ficha](screens/13-preparacion-examen.md) · [Original móvil](captures/13-preparacion-examen.jpg) | <a href="references/14-progreso.png"><img src="references/14-progreso.png" width="180" alt="14 · Mi progreso"></a><br>**14 · Mi progreso**<br>[Ficha](screens/14-progreso.md) · [Original móvil](captures/14-progreso.jpg) | <a href="references/15-perfil.png"><img src="references/15-perfil.png" width="180" alt="15 · Perfil y sincronización"></a><br>**15 · Perfil y sincronización**<br>[Ficha](screens/15-perfil.md) · [Original móvil](captures/15-perfil.jpg) | <a href="references/16-practica-matematicas.png"><img src="references/16-practica-matematicas.png" width="180" alt="16 · Práctica matemática con teclado integrado"></a><br>**16 · Práctica matemática con teclado integrado**<br>[Ficha](screens/16-practica-matematicas.md) · [Original móvil](captures/16-practica-matematicas.jpg) |
+
+## Índice de archivos
+
+| N.º | Pantalla | Propuesta | Captura original | Ficha |
+|---|---|---|---|---|
+| 01 | Inicio · Centro de misiones | [PNG](references/01-inicio.png) | [JPEG](captures/01-inicio.jpg) | [Especificación](screens/01-inicio.md) |
+| 02 | Matemáticas · Elegir tablas | [PNG](references/02-matematicas.png) | [JPEG](captures/02-matematicas.jpg) | [Especificación](screens/02-matematicas.md) |
+| 03 | Ajustes del ejercicio | [PNG](references/03-ajustes-ejercicio.png) | [JPEG](captures/03-ajustes-ejercicio.jpg) | [Especificación](screens/03-ajustes-ejercicio.md) |
+| 04 | Tabla del 6 · Lección y ejercicios | [PNG](references/04-leccion-tabla6.png) | [JPEG](captures/04-leccion-tabla6.jpg) | [Especificación](screens/04-leccion-tabla6.md) |
+| 05 | Ciencias · Elegir lección | [PNG](references/05-ciencias.png) | [JPEG](captures/05-ciencias.jpg) | [Especificación](screens/05-ciencias.md) |
+| 06 | El ciclo del agua · Aprender y practicar | [PNG](references/06-leccion-ciencias.png) | [JPEG](captures/06-leccion-ciencias.jpg) | [Especificación](screens/06-leccion-ciencias.md) |
+| 07 | Ejercicio de Ciencias | [PNG](references/07-ejercicio-ciencias.png) | [JPEG](captures/07-ejercicio-ciencias.jpg) | [Especificación](screens/07-ejercicio-ciencias.md) |
+| 08 | Asignatura de Lengua | [PNG](references/08-lengua.png) | [JPEG](captures/08-lengua.jpg) | [Especificación](screens/08-lengua.md) |
+| 09 | Asignatura de Inglés | [PNG](references/09-ingles.png) | [JPEG](captures/09-ingles.jpg) | [Especificación](screens/09-ingles.md) |
+| 10 | Lección de Inglés: Bedroom | [PNG](references/10-leccion-ingles.png) | [JPEG](captures/10-leccion-ingles.jpg) | [Especificación](screens/10-leccion-ingles.md) |
+| 11 | Ejercicio de escucha en Inglés | [PNG](references/11-ejercicio-ingles.png) | [JPEG](captures/11-ejercicio-ingles.jpg) | [Especificación](screens/11-ejercicio-ingles.md) |
+| 12 | Exámenes | [PNG](references/12-examenes.png) | [JPEG](captures/12-examenes.jpg) | [Especificación](screens/12-examenes.md) |
+| 13 | Preparación del examen | [PNG](references/13-preparacion-examen.png) | [JPEG](captures/13-preparacion-examen.jpg) | [Especificación](screens/13-preparacion-examen.md) |
+| 14 | Mi progreso | [PNG](references/14-progreso.png) | [JPEG](captures/14-progreso.jpg) | [Especificación](screens/14-progreso.md) |
+| 15 | Perfil y sincronización | [PNG](references/15-perfil.png) | [JPEG](captures/15-perfil.jpg) | [Especificación](screens/15-perfil.md) |
+| 16 | Práctica matemática con teclado integrado | [PNG](references/16-practica-matematicas.png) | [JPEG](captures/16-practica-matematicas.jpg) | [Especificación](screens/16-practica-matematicas.md) |
+
+Las capturas originales tienen 390 px CSS de anchura, DPR 2, y altura completa cuando fue necesario. La captura inicial aportada por el usuario conserva su resolución original. Las cifras de las propuestas reproducen momentos distintos; son muestras de estado, no valores fijos.

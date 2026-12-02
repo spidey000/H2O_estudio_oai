@@ -1,0 +1,195 @@
+{
+  "version": "1.0",
+  "base_viewport": {
+    "width": 390,
+    "height": 844,
+    "unit": "CSS px"
+  },
+  "source_base_url": "https://h2oestudiooai.vercel.app/",
+  "canonical_guide": "STYLE_GUIDE.md",
+  "fixture_only": true,
+  "note": "Las propuestas PNG son referencias visuales de diseño, no una implementación. Las capturas JPEG originales son evidencia histórica del estado de la web y no una referencia estilística normativa. Todos los paths de imagen, captura y ficha son relativos a docs/design. Las cifras, fechas, preguntas y estados documentados son ejemplos de snapshots de distintos momentos de una web activa: deben obtenerse de los datos reales y no hardcodearse. STYLE_GUIDE.md y sus tokens prevalecen sobre las propuestas y los prompts heredados; las propuestas guían la reorganización visual y las capturas originales preservan la trazabilidad.",
+  "screens": [
+    {
+      "id": "01",
+      "title": "Inicio · Centro de misiones",
+      "route": "https://h2oestudiooai.vercel.app/#/",
+      "kind": "dashboard",
+      "status": "reference-ready",
+      "fixture_only": true,
+      "image": "references/01-inicio.png",
+      "spec": "screens/01-inicio.md",
+      "original_capture": "captures/01-inicio.jpg"
+    },
+    {
+      "id": "02",
+      "title": "Matemáticas · Elegir tablas",
+      "route": "https://h2oestudiooai.vercel.app/#/matematicas",
+      "kind": "catalog",
+      "status": "reference-ready",
+      "fixture_only": true,
+      "image": "references/02-matematicas.png",
+      "spec": "screens/02-matematicas.md",
+      "original_capture": "captures/02-matematicas.jpg"
+    },
+    {
+      "id": "03",
+      "title": "Ajustes del ejercicio",
+      "route": "https://h2oestudiooai.vercel.app/#/matematicas",
+      "kind": "dialog",
+      "status": "reference-ready",
+      "fixture_only": true,
+      "image": "references/03-ajustes-ejercicio.png",
+      "spec": "screens/03-ajustes-ejercicio.md",
+      "context": "Diálogo Ajustes del ejercicio abierto desde los ajustes de Práctica combinada; no tiene una ruta web independiente.",
+      "original_capture": "captures/03-ajustes-ejercicio.jpg"
+    },
+    {
+      "id": "04",
+      "title": "Tabla del 6 · Lección y ejercicios",
+      "route": "https://h2oestudiooai.vercel.app/#/matematicas/tabla-6",
+      "kind": "lesson",
+      "status": "reference-ready",
+      "fixture_only": true,
+      "image": "references/04-leccion-tabla6.png",
+      "spec": "screens/04-leccion-tabla6.md",
+      "original_capture": "captures/04-leccion-tabla6.jpg"
+    },
+    {
+      "id": "05",
+      "title": "Ciencias · Elegir lección",
+      "route": "https://h2oestudiooai.vercel.app/#/ciencias",
+      "kind": "catalog",
+      "status": "reference-ready",
+      "fixture_only": true,
+      "image": "references/05-ciencias.png",
+      "spec": "screens/05-ciencias.md",
+      "original_capture": "captures/05-ciencias.jpg"
+    },
+    {
+      "id": "06",
+      "title": "El ciclo del agua · Aprender y practicar",
+      "route": "https://h2oestudiooai.vercel.app/#/ciencias/agua",
+      "kind": "lesson",
+      "status": "reference-ready",
+      "fixture_only": true,
+      "image": "references/06-leccion-ciencias.png",
+      "spec": "screens/06-leccion-ciencias.md",
+      "original_capture": "captures/06-leccion-ciencias.jpg"
+    },
+    {
+      "id": "07",
+      "title": "Ejercicio de Ciencias",
+      "route": "https://h2oestudiooai.vercel.app/#/ciencias/agua/agua-identificar",
+      "kind": "exercise",
+      "status": "reference-ready",
+      "fixture_only": true,
+      "image": "references/07-ejercicio-ciencias.png",
+      "spec": "screens/07-ejercicio-ciencias.md",
+      "original_capture": "captures/07-ejercicio-ciencias.jpg"
+    },
+    {
+      "id": "08",
+      "title": "Asignatura de Lengua",
+      "route": "https://h2oestudiooai.vercel.app/#/lengua",
+      "kind": "catalog",
+      "status": "reference-ready",
+      "fixture_only": true,
+      "image": "references/08-lengua.png",
+      "spec": "screens/08-lengua.md",
+      "original_capture": "captures/08-lengua.jpg"
+    },
+    {
+      "id": "09",
+      "title": "Asignatura de Inglés",
+      "route": "https://h2oestudiooai.vercel.app/#/ingles",
+      "kind": "catalog",
+      "status": "reference-ready",
+      "fixture_only": true,
+      "image": "references/09-ingles.png",
+      "spec": "screens/09-ingles.md",
+      "original_capture": "captures/09-ingles.jpg"
+    },
+    {
+      "id": "10",
+      "title": "Lección de Inglés: Bedroom",
+      "route": "https://h2oestudiooai.vercel.app/#/ingles/bedroom",
+      "kind": "lesson",
+      "status": "reference-ready",
+      "fixture_only": true,
+      "image": "references/10-leccion-ingles.png",
+      "spec": "screens/10-leccion-ingles.md",
+      "original_capture": "captures/10-leccion-ingles.jpg"
+    },
+    {
+      "id": "11",
+      "title": "Ejercicio de escucha en Inglés",
+      "route": "https://h2oestudiooai.vercel.app/#/ingles/bedroom/bedroom-escucha",
+      "kind": "exercise",
+      "status": "reference-ready",
+      "fixture_only": true,
+      "image": "references/11-ejercicio-ingles.png",
+      "spec": "screens/11-ejercicio-ingles.md",
+      "original_capture": "captures/11-ejercicio-ingles.jpg"
+    },
+    {
+      "id": "12",
+      "title": "Exámenes",
+      "route": "https://h2oestudiooai.vercel.app/#/examenes",
+      "kind": "exam",
+      "status": "reference-ready",
+      "fixture_only": true,
+      "image": "references/12-examenes.png",
+      "spec": "screens/12-examenes.md",
+      "original_capture": "captures/12-examenes.jpg"
+    },
+    {
+      "id": "13",
+      "title": "Preparación del examen",
+      "route": "https://h2oestudiooai.vercel.app/#/examenes/bedroom-leccion-2-2026-12-09",
+      "kind": "exam",
+      "status": "reference-ready",
+      "fixture_only": true,
+      "image": "references/13-preparacion-examen.png",
+      "spec": "screens/13-preparacion-examen.md",
+      "original_capture": "captures/13-preparacion-examen.jpg"
+    },
+    {
+      "id": "14",
+      "title": "Mi progreso",
+      "route": "https://h2oestudiooai.vercel.app/#/progreso",
+      "kind": "progress",
+      "status": "reference-ready",
+      "fixture_only": true,
+      "image": "references/14-progreso.png",
+      "spec": "screens/14-progreso.md",
+      "original_capture": "captures/14-progreso.jpg"
+    },
+    {
+      "id": "15",
+      "title": "Perfil y sincronización",
+      "route": "https://h2oestudiooai.vercel.app/#/",
+      "kind": "dialog",
+      "status": "reference-ready",
+      "fixture_only": true,
+      "image": "references/15-perfil.png",
+      "spec": "screens/15-perfil.md",
+      "context": "Diálogo de perfil abierto sobre Inicio; no tiene una ruta web independiente.",
+      "original_capture": "captures/15-perfil.jpg"
+    },
+    {
+      "id": "16",
+      "title": "Práctica matemática con teclado integrado",
+      "route": "https://h2oestudiooai.vercel.app/#/matematicas/combinadas",
+      "kind": "exercise",
+      "status": "reference-ready",
+      "fixture_only": true,
+      "image": "references/16-practica-matematicas.png",
+      "spec": "screens/16-practica-matematicas.md",
+      "original_capture": "captures/16-practica-matematicas.jpg"
+    }
+  ],
+  "style_master": "references/00-style-master.png",
+  "approved_direction": "references/00-approved-direction.png",
+  "initial_user_capture": "captures/00-user-original.png"
+}
