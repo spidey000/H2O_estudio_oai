@@ -1,18 +1,9 @@
 import { ENGLISH_ACTIVITIES, ENGLISH_BANK, ENGLISH_LESSON, englishItem, validEnglishAnswer, correctEnglishAnswer } from './english.js';
+import { LESSONS, studyActivity, textItem } from './curriculum.js';
 
 export const TABLES = Array.from({ length: 10 }, (_, index) => index + 1);
 
-export const SUBJECTS = [{
-  id: 'ingles',
-  label: 'Inglés',
-  icon: 'language',
-  lessons: [ENGLISH_LESSON]
-}, {
-  id: 'matematicas',
-  label: 'Matemáticas',
-  icon: 'calculator',
-  lessons: TABLES
-}];
+export { SUBJECTS } from './curriculum.js';
 
 export const EXERCISES = {
   practice: {
@@ -35,7 +26,7 @@ export const EXERCISES = {
 };
 
 export function exerciseKey(table, mode) {
-  const lesson = Object.hasOwn(ENGLISH_ACTIVITIES, mode) ? ENGLISH_LESSON.id : table ?? 'mixed';
+  const lesson = Object.hasOwn(ENGLISH_ACTIVITIES, mode) ? ENGLISH_LESSON.id : studyActivity(mode)?.lesson ?? table ?? 'mixed';
   return `${lesson}:${mode}`;
 }
 
@@ -54,13 +45,16 @@ function questionGroup(values, random, previous) {
 
 export function createRound(table, mode, settings, reviewItems, history = []) {
   const english = Object.hasOwn(ENGLISH_ACTIVITIES, mode);
-  const level = mode === 'mixed' ? 1 : lessonProgress(history, english ? ENGLISH_LESSON.id : table).level;
+  const activity = studyActivity(mode);
+  const lesson = english ? ENGLISH_LESSON.id : activity?.lesson;
+  const unlocked = mode === 'mixed' ? 1 : lessonProgress(history, lesson ?? table).level;
+  const level = settings.difficulty === 'auto' || !settings.difficulty ? unlocked : Math.min(unlocked, Number(settings.difficulty));
   const round = {
     id: crypto.randomUUID(), table, mode, level, review: Boolean(reviewItems), settings: { ...settings },
     index: 0, status: 'question', elapsed: 0, draft: '', attempts: []
   };
-  if (english) {
-    const pool = ENGLISH_BANK[mode].filter(item => item.level === level).map(item => item.id);
+  if (lesson) {
+    const pool = (activity?.bank ?? ENGLISH_BANK[mode]).filter(item => item.level === level).map(item => item.id);
     const lastSeen = new Map();
     for (const attempt of history) {
       if (attempt.mode === mode) lastSeen.set(attempt.item, Math.max(attempt.at, lastSeen.get(attempt.item) ?? 0));
@@ -68,7 +62,7 @@ export function createRound(table, mode, settings, reviewItems, history = []) {
     const items = questionGroup(pool, settings.order === 'random')
       .sort((a, b) => (lastSeen.get(a) ?? 0) - (lastSeen.get(b) ?? 0));
     const questions = reviewItems ?? items.slice(0, settings.count);
-    return { ...round, lesson: ENGLISH_LESSON.id, level: reviewItems ? englishItem(mode, questions[0])?.level ?? level : level, questions, draft: null };
+    return { ...round, lesson, level: reviewItems ? textItem(mode, questions[0])?.level ?? level : level, questions, draft: null };
   }
   const mixed = mode === 'mixed';
   const tables = mixed ? TABLES.filter(value => settings.tables.includes(value)) : [table];
@@ -102,11 +96,18 @@ export function createRound(table, mode, settings, reviewItems, history = []) {
 
 export function summarize(attempts) {
   const total = attempts.length;
-  const correct = attempts.filter(attempt => attempt.correct).length;
+  const correct = attempts.filter(attempt => attempt.correct);
+  const times = attempts.map(attempt => attempt.ms).sort((a, b) => a - b);
+  const middle = Math.floor(total / 2);
   return {
-    total, correct, wrong: total - correct,
-    accuracy: total ? Math.round(correct * 100 / total) : null,
-    average: total ? attempts.reduce((sum, attempt) => sum + attempt.ms, 0) / total : null,
+    total, correct: correct.length, wrong: total - correct.length,
+    accuracy: total ? Math.round(correct.length * 100 / total) : null,
+    average: total ? times.reduce((sum, ms) => sum + ms, 0) / total : null,
+    median: total ? (times[middle] + times[Math.floor((total - 1) / 2)]) / 2 : null,
+    fastest: correct.reduce((fastest, attempt) => fastest === null ? attempt.ms : Math.min(fastest, attempt.ms), null),
+    totalTime: times.reduce((sum, ms) => sum + ms, 0),
+    points: attempts.reduce((sum, attempt) => sum + earnedPoints(attempt), 0),
+    days: new Set(attempts.map(attempt => dateKey(new Date(attempt.at)))).size,
     rounds: new Set(attempts.map(attempt => attempt.round)).size
   };
 }
@@ -146,6 +147,9 @@ export function validAttempt(attempt) {
     return attempt.lesson === ENGLISH_LESSON.id && Object.hasOwn(ENGLISH_ACTIVITIES, attempt.mode) &&
       validEnglishAnswer(englishItem(attempt.mode, attempt.item), attempt.answer);
   }
+  const activity = studyActivity(attempt.mode);
+  if (activity) return attempt.subject === activity.subject && attempt.lesson === activity.lesson &&
+    validEnglishAnswer(textItem(attempt.mode, attempt.item), attempt.answer);
   return attempt.subject === undefined &&
     TABLES.includes(attempt.table) && Object.hasOwn(EXERCISES, attempt.mode) &&
     TABLES.includes(attempt.factor) && typeof attempt.flipped === 'boolean' &&
@@ -153,9 +157,9 @@ export function validAttempt(attempt) {
 }
 
 export function cleanAttempt(attempt) {
-  if (attempt.subject === 'ingles') {
+  if (attempt.subject === 'ingles' || studyActivity(attempt.mode)) {
     const { id, round, subject, lesson, mode, item, answer, ms, at, roundSize } = attempt;
-    const question = englishItem(mode, item);
+    const question = textItem(mode, item);
     return { id, round, subject, lesson, mode, item, answer, ms, at, level: question.level, ...(roundSize ? { roundSize } : {}), correct: correctEnglishAnswer(question, answer) };
   }
   const { id, round, table, mode, factor, flipped, answer, ms, at, level, roundSize } = attempt;
@@ -165,8 +169,8 @@ export function cleanAttempt(attempt) {
 export const LEVELS = ['Inicial', 'Avanzado', 'Experto'];
 
 export function lessonProgress(attempts, lesson) {
-  const relevant = attempts.filter(entry => lesson === ENGLISH_LESSON.id ? entry.lesson === lesson : entry.table === lesson);
-  const target = level => lesson === ENGLISH_LESSON.id || level === 1 ? 8 : 10;
+  const relevant = attempts.filter(entry => typeof lesson === 'string' ? entry.lesson === lesson : entry.table === lesson);
+  const target = level => LESSONS[lesson] ? 6 : lesson === ENGLISH_LESSON.id || level === 1 ? 8 : 10;
   const complete = new Map();
   for (const entry of attempts) {
     const group = complete.get(entry.round) ?? { count: 0, target: entry.roundSize ?? (entry.subject === 'ingles' ? 4 : 5) };
@@ -185,4 +189,16 @@ export function lessonProgress(attempts, lesson) {
   });
   const active = stages.find(stage => !stage.passed) ?? stages.at(-1);
   return { ...active, stages };
+}
+
+export function earnedPoints(attempt) {
+  return attempt.correct ? (attempt.level ?? 1) * 5 + 5 : 0;
+}
+
+export function career(attempts) {
+  const points = attempts.reduce((sum, attempt) => sum + earnedPoints(attempt), 0);
+  const level = Math.floor((1 + Math.sqrt(1 + points * 8 / 100)) / 2);
+  const floor = 50 * (level - 1) * level;
+  const next = 50 * level * (level + 1);
+  return { points, level, floor, next };
 }

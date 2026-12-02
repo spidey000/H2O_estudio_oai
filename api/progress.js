@@ -1,14 +1,15 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { get, put, BlobError, BlobPreconditionFailedError } from '@vercel/blob';
 import { cleanAttempt, validAttempt, exerciseKey, TABLES } from '../public/model.js';
-import { ENGLISH_ACTIVITIES, englishItem, validEnglishAnswer } from '../public/english.js';
+import { ENGLISH_ACTIVITIES, validEnglishAnswer } from '../public/english.js';
+import { STUDY_ACTIVITIES, studyActivity, textItem } from '../public/curriculum.js';
 
 const pageSize = 1000;
+const maxExercises = TABLES.length * 2 + 1 + Object.keys(ENGLISH_ACTIVITIES).length + Object.keys(STUDY_ACTIVITIES).length;
 const legacyPattern = /^[a-f0-9]{64}$/;
 const digest = value => createHash('sha256').update(value).digest('hex');
 const cookieName = 'h2o_session';
 const sessionAge = 60 * 60 * 24 * 90;
-const linkAge = 60 * 15;
 const emptyState = () => ({ entries: [], rounds: {}, settings: {} });
 
 async function readProfile(pathname) {
@@ -28,18 +29,6 @@ function equalSecret(actual, expected) {
   return timingSafeEqual(Buffer.from(digest(actual), 'hex'), Buffer.from(digest(expected), 'hex'));
 }
 
-function linkSignature(code, expires) {
-  return createHmac('sha256', code).update(`h2o:profile:device:v1:${expires}`).digest('hex');
-}
-
-function validDeviceLink(code, link) {
-  if (typeof link !== 'string' || !/^\d{10}\.[a-f0-9]{64}$/.test(link)) return false;
-  const [expires, signature] = link.split('.');
-  const now = Math.floor(Date.now() / 1000);
-  return Number(expires) > now && Number(expires) <= now + linkAge &&
-    equalSecret(signature, linkSignature(code, expires));
-}
-
 function setCookie(req, res, session, age) {
   const secure = process.env.VERCEL || req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
   res.setHeader('Set-Cookie', `${cookieName}=${session}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}${secure}`);
@@ -48,7 +37,8 @@ function setCookie(req, res, session, age) {
 function exerciseFor(key) {
   const [lesson, mode, extra] = key.split(':');
   if (extra !== undefined) return null;
-  if (lesson === 'to-be' && Object.hasOwn(ENGLISH_ACTIVITIES, mode)) return { mode, table: null, english: true };
+  if (lesson === 'to-be' && Object.hasOwn(ENGLISH_ACTIVITIES, mode)) return { mode, table: null, lesson, english: true };
+  if (studyActivity(mode)?.lesson === lesson) return { mode, table: null, lesson };
   if (lesson === 'mixed' && mode === 'mixed') return { mode, table: null };
   const table = Number(lesson);
   return TABLES.includes(table) && String(table) === lesson && ['practice', 'rapid'].includes(mode) ? { table, mode } : null;
@@ -57,7 +47,14 @@ function exerciseFor(key) {
 function cleanConfig(value, exercise) {
   if (!value || !exercise || !['ordered', 'random'].includes(value.order) || typeof value.timer !== 'boolean') return null;
   const { count, order, timer } = value;
-  if (exercise.english) return [4, 6, 8].includes(count) ? { count, order, timer } : null;
+  if (exercise.lesson) {
+    const { hints = true, explanations = true, difficulty = 'auto', shuffleChoices = true, audioRate = 1 } = value;
+    const counts = exercise.english ? [4, 6, 8] : [2, 3];
+    return counts.includes(count) && typeof hints === 'boolean' && typeof explanations === 'boolean' &&
+      ['auto', '1', '2', '3'].includes(difficulty) && typeof shuffleChoices === 'boolean' &&
+      (!exercise.english || [0.75, 1, 1.15].includes(audioRate))
+      ? { count, order, timer, hints, explanations, difficulty, shuffleChoices, ...(exercise.english ? { audioRate } : {}) } : null;
+  }
   const { min, max, swap, tables } = value;
   if (![5, 10, 15, 20, 25, 30].includes(count) || !TABLES.includes(min) || !TABLES.includes(max) || min > max || typeof swap !== 'boolean') return null;
   if (exercise.mode === 'mixed' && (!Array.isArray(tables) || tables.length > 10 || !tables.every(table => TABLES.includes(table)))) return null;
@@ -78,9 +75,9 @@ function cleanRound(value, exercise, key) {
   const { id, table, mode, index, status, elapsed, draft, updated, advanceAt } = value;
   const level = [1, 2, 3].includes(value.level) ? value.level : 1;
   let questions;
-  if (exercise.english) {
-    if (!value.questions.every(item => englishItem(mode, item))) return null;
-    const item = englishItem(mode, value.questions[index]);
+  if (exercise.lesson) {
+    if (!value.questions.every(item => textItem(mode, item))) return null;
+    const item = textItem(mode, value.questions[index]);
     if (draft !== null && !validEnglishAnswer(item, draft) && !(item?.words && Array.isArray(draft) &&
       draft.length < item.words.length && new Set(draft).size === draft.length &&
       draft.every(position => Number.isInteger(position) && position >= 0 && position < item.words.length))) return null;
@@ -92,13 +89,13 @@ function cleanRound(value, exercise, key) {
   }
   return { id, table, mode, index, status, elapsed, draft, updated, level, questions, settings: config,
     attempts: value.attempts.map(cleanAttempt), review: value.review === true,
-    ...(exercise.english ? { lesson: 'to-be' } : {}),
+    ...(exercise.lesson ? { lesson: exercise.lesson } : {}),
     ...(mode === 'mixed' ? { tables: config.tables } : {}),
     ...(Number.isSafeInteger(advanceAt) ? { advanceAt } : {}) };
 }
 
 function patches(input, field) {
-  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length > 25) return null;
+  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length > maxExercises) return null;
   const result = {};
   for (const [key, value] of Object.entries(input)) {
     const exercise = exerciseFor(key);
@@ -175,24 +172,8 @@ export default async function handler(req, res) {
   const pathname = 'progress/v2/hugo.json';
   try {
     const body = req.method === 'POST' ? (typeof req.body === 'string' ? JSON.parse(req.body) : req.body ?? {}) : {};
-    if (body.action === 'login') {
-      if (typeof body.code !== 'string' || body.code.length > 256 || !equalSecret(body.code, code)) return reply(res, 401, { error: 'El código de Hugo no coincide.' });
-      setCookie(req, res, session, sessionAge);
-      return reply(res, 200, { signedIn: true });
-    }
-    if (body.action === 'link-device') {
-      if (!validDeviceLink(code, body.link)) return reply(res, 401, { error: 'El enlace de acceso ya no es válido.' });
-      setCookie(req, res, session, sessionAge);
-      return reply(res, 200, { signedIn: true });
-    }
-    if (!cookie || !equalSecret(cookie, session)) return reply(res, 401, { error: 'Abre el perfil de Hugo.' });
-    if (body.action === 'create-device-link') {
-      const expires = Math.floor(Date.now() / 1000) + linkAge;
-      return reply(res, 200, { link: `${expires}.${linkSignature(code, expires)}` });
-    }
-    if (body.action === 'logout') {
-      setCookie(req, res, '', 0);
-      return reply(res, 200, { signedOut: true });
+    if (req.method !== 'GET' && (!cookie || !equalSecret(cookie, session))) {
+      return reply(res, 401, { error: 'Abre el perfil de Hugo.' });
     }
     if (req.method === 'GET') {
       const after = String(req.query?.after ?? '');

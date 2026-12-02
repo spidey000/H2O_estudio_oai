@@ -2,15 +2,19 @@
 
 **Web de Hugo en Vercel** · [h2oestudiooai.vercel.app](https://h2oestudiooai.vercel.app/)
 
-El laboratorio de Iron Man reúne las tablas del 1 al 10, práctica combinada y la lección de inglés del verbo *to be*. Está pensado para teléfonos y tiene un menú de asignaturas en acordeón.
+El laboratorio de Iron Man tiene tres asignaturas para Hugo. El menú permite desplegar cada asignatura, lección y ejercicio.
 
-- **Matemáticas.** Ayuda a Tony Stark, JARVIS y los Vengadores con operaciones y problemas del taller.
-- **Inglés.** 100 ejercicios en cuatro actividades de 25, con audios de preguntas y respuestas. Escucha un informe, completa un mensaje, ordena una pregunta o contesta por radio y practica la respuesta en voz alta. Las voces de los personajes se interpretan con síntesis Piper ([Northern English male](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/northern_english_male/medium) y [Joe](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/joe/medium)).
-- **Niveles.** Cada lección empieza en Inicial y pasa a Avanzado y Experto con aciertos distintos y al menos dos rondas completas por nivel. Las estadísticas muestran el nivel de cada lección y permiten filtrar el historial por nivel.
-- **Repaso.** El banco prioriza preguntas nuevas y las que llevan más tiempo sin salir. En inglés se pueden repasar los errores de una ronda.
-- **Temática.** Las instrucciones para ampliar el contenido están en [AGENTS.md](AGENTS.md) y en el [skill de ejercicios Stark](.agents/skills/ejercicios-stark/SKILL.md).
+- **Ciencias** incluye el ciclo del agua, plantas y su entorno, materiales y propiedades, y el cuerpo en movimiento.
+- **Lengua** incluye B, V y H, acentos y tildes, lectura y comprensión, y construcción y análisis de frases.
+- **Inglés** incluye el verbo *to be* con cuatro actividades, 100 ejercicios y 150 clips. Las voces se interpretan con Piper ([Northern English male](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/northern_english_male/medium) y [Joe](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/joe/medium)).
 
-Los audios de JARVIS usan la voz del conjunto [OpenSLR 83](https://www.openslr.org/83/), de Google y Demirsahin y colaboradores, bajo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Las frases son originales y se han sintetizado a un ritmo más lento.
+Las ocho lecciones de Ciencias y Lengua contienen explicaciones, ejemplos, una mini misión y dos ejercicios con 144 preguntas en total. Cada ejercicio guarda su número de preguntas, orden, nivel, mezclado de opciones, cronómetro, ayudas y explicaciones. Inglés permite también ajustar la velocidad del audio.
+
+Cada lección mantiene sus niveles Inicial, Avanzado y Experto. El **nivel global** se basa en los puntos acumulados por aciertos. Un acierto aporta 10, 15 o 20 puntos según el nivel del ejercicio. Las estadísticas incluyen precisión, aciertos, errores, puntos, rachas, días de práctica, mediana, mejor tiempo de un acierto y tiempo activo.
+
+El historial anterior de Matemáticas se conserva. Las instrucciones para ampliar el contenido están en [AGENTS.md](AGENTS.md) y en el [skill de ejercicios Stark](.agents/skills/ejercicios-stark/SKILL.md).
+
+Los audios de JARVIS usan la voz del conjunto [OpenSLR 83](https://www.openslr.org/83/), de Google y Demirsahin y colaboradores, bajo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
 ## Cómo se diseñó la lección de inglés
 
@@ -23,11 +27,9 @@ La enseñanza comunicativa mediante tareas da a Hugo un objetivo concreto en cad
 
 ## Perfil y progreso
 
-La web abre directamente el perfil de Hugo en los dispositivos vinculados. Abre **Perfil de Hugo → Copiar enlace de acceso** desde un dispositivo vinculado y usa el enlace en el nuevo dentro de los siguientes 15 minutos. Vercel Blob guarda un único perfil privado con los resultados, ajustes y rondas en curso. El navegador conserva una cookie de sesión y mantiene los cambios pendientes en memoria hasta que el servidor confirma el guardado.
+El perfil de Hugo se carga automáticamente en todos los dispositivos, sin códigos ni enlaces de activación. La función de Vercel firma una cookie con el secreto del servidor y usa un único perfil en Vercel Blob. Al ser público el dominio, todas las personas que lo visiten pueden consultar y continuar el mismo progreso.
 
-Para traer el historial anterior, abre **Perfil de Hugo → Importar progreso de este dispositivo** en el navegador original. Las importaciones son acumulativas y deduplican resultados.
-
-Si necesitas vincular el primer dispositivo o recuperar el acceso de administrador, usa el código privado existente con la API. Envía `POST /api/progress` con `{"action":"login","code":"…"}` y luego, con la cookie devuelta, envía `{"action":"create-device-link"}`. Abre la web con el fragmento `#vincular=` seguido del valor `link` de la respuesta. El enlace concede acceso al perfil y caduca a los 15 minutos.
+Vercel Blob guarda resultados, ajustes y rondas en curso. La barra superior indica si los cambios se han confirmado. El historial de la versión antigua también puede importarse desde el navegador original en **Perfil de Hugo**.
 
 ## Desarrollo y despliegue
 
@@ -39,6 +41,6 @@ npm run check
 npm run dev
 ```
 
-La web se abre en http://localhost:3000. Para probar el inicio de sesión y el guardado, configura un almacén **privado** de Vercel Blob para desarrollo. El servidor necesita `HUGO_ACCESS_CODE` y `BLOB_READ_WRITE_TOKEN`, o bien el identificador `BLOB_STORE_ID` y credenciales OIDC de Vercel. Usa un almacén de desarrollo separado de producción.
+La web se abre en http://localhost:3000. Para probar la carga automática y el guardado, configura un almacén **privado** de Vercel Blob para desarrollo. El servidor necesita `HUGO_ACCESS_CODE` y `BLOB_READ_WRITE_TOKEN`, o bien el identificador `BLOB_STORE_ID` y credenciales OIDC de Vercel. Usa un almacén de desarrollo separado de producción.
 
 En producción, Vercel sirve los archivos de `public/` y ejecuta la función `api/progress.js`. El uso personal puede mantenerse dentro de las [cuotas de Vercel Blob Hobby](https://vercel.com/docs/vercel-blob/usage-and-pricing).

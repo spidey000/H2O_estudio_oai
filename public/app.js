@@ -1,5 +1,6 @@
-import { TABLES, SUBJECTS, EXERCISES, exerciseKey, createRound, summarize, dateKey, streak, validAttempt, lessonProgress, LEVELS } from './model.js';
-import { ENGLISH_ACTIVITIES, ENGLISH_DEFAULTS, ENGLISH_LESSON, englishItem, validEnglishAnswer, correctEnglishAnswer, describeEnglishAnswer } from './english.js';
+import { TABLES, SUBJECTS, EXERCISES, exerciseKey, createRound, summarize, dateKey, streak, validAttempt, lessonProgress, LEVELS, earnedPoints, career } from './model.js';
+import { ENGLISH_ACTIVITIES, ENGLISH_DEFAULTS, ENGLISH_LESSON, validEnglishAnswer, correctEnglishAnswer, describeEnglishAnswer } from './english.js';
+import { LESSONS, STUDY_DEFAULTS, studyActivity, textItem } from './curriculum.js';
 import { renderEnglishIntro, renderEnglishQuestion } from './english-view.js';
 
 const icons = {
@@ -72,6 +73,8 @@ let advanceTimer;
 let toastTimer;
 let menuOpen = false;
 const expanded = new Set();
+const expandedLessons = new Set();
+const expandedExercises = new Set();
 const englishAudio = new Audio();
 const seconds = ms => ms === null ? '—' : `${(ms / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 })} s`;
 const duration = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
@@ -83,14 +86,19 @@ const mathPath = '#/matematicas';
 const mixedPath = `${mathPath}/combinadas`;
 const englishPath = `#/ingles/${ENGLISH_LESSON.id}`;
 const isEnglishMode = mode => Object.hasOwn(ENGLISH_ACTIVITIES, mode);
-const activityFor = mode => Object.hasOwn(EXERCISES, mode) ? EXERCISES[mode] : ENGLISH_ACTIVITIES[mode];
+const isTextMode = mode => isEnglishMode(mode) || Boolean(studyActivity(mode));
+const activityFor = mode => studyActivity(mode) ?? (isEnglishMode(mode) ? ENGLISH_ACTIVITIES[mode] : EXERCISES[mode]);
+const subjectFor = id => SUBJECTS.find(subject => subject.id === id);
+const topicPath = lesson => `#/${lesson.subject}/${lesson.id}`;
 const lessonPath = table => `#/matematicas/tabla-${table}`;
 const exercisePath = (table, mode) => {
   if (isEnglishMode(mode)) return `${englishPath}/${mode}`;
+  const activity = studyActivity(mode);
+  if (activity) return `${topicPath(LESSONS[activity.lesson])}/${mode}`;
   return mode === 'mixed' ? mixedPath : `${lessonPath(table)}/${mode}`;
 };
 const currentRound = () => route.page === 'exercise' ? rounds[exerciseKey(route.table, route.mode)] : null;
-const configFor = (table, mode) => settings[exerciseKey(table, mode)]?.config ?? (isEnglishMode(mode) ? ENGLISH_DEFAULTS : EXERCISES[mode].defaults);
+const configFor = (table, mode) => settings[exerciseKey(table, mode)]?.config ?? (isEnglishMode(mode) ? { ...STUDY_DEFAULTS, ...ENGLISH_DEFAULTS } : studyActivity(mode) ? STUDY_DEFAULTS : EXERCISES[mode].defaults);
 const englishHistory = '#/progreso?asignatura=ingles&leccion=to-be';
 const mixedCount = config => config.tables.length ? `${config.tables.length} ${config.tables.length === 1 ? 'tabla' : 'tablas'} · ${Math.max(config.count, config.tables.length)} preguntas` : 'Elige al menos una tabla';
 const recent = () => [...attempts].sort((a, b) => b.at - a.at);
@@ -213,52 +221,34 @@ function record(attempt) {
   scheduleSync(2200);
 }
 
-const linkHash = '#vincular=';
-let deviceLink = '';
 let openingCloud = false;
 
 async function openCloud() {
   if (openingCloud) return;
   openingCloud = true;
-  if (location.hash.startsWith(linkHash)) {
-    deviceLink = location.hash.slice(linkHash.length);
-    history.replaceState(null, '', location.pathname + location.search);
-  }
+  if (location.hash.startsWith('#vincular=')) history.replaceState(null, '', location.pathname + location.search);
   let status = 503;
   try {
-    let expired = false;
-    if (deviceLink) {
-      const result = await requestProgress({ body: { action: 'link-device', link: deviceLink } });
-      expired = result.status === 401;
-      if (!result.ok && !expired) throw new Error('device link');
-      deviceLink = '';
-    }
     status = await pullProgress(true);
-    authMessage = expired && status === 401 ? 'El enlace ha caducado o es incorrecto. Crea otro desde un dispositivo vinculado.' : '';
   } catch {
-    // An interrupted device link can be retried on this page.
+    // The connection can be retried from the landing page.
   } finally {
     openingCloud = false;
   }
   signedIn = status === 200;
   document.body.classList.toggle('locked', !signedIn);
-  updateSync(signedIn ? 'synced' : status === 401 ? 'loading' : 'error');
-  if (status !== 200 && status !== 401) authMessage = 'La nube no está disponible. Vuelve a intentarlo en unos instantes.';
+  updateSync(signedIn ? 'synced' : 'error');
+  authMessage = signedIn ? '' : 'La nube no está disponible. Vuelve a intentarlo en unos instantes.';
   navigate();
-  if (signedIn && tokenPattern.test(readLegacy('token', ''))) {
-    showToast('Puedes importar tu historial anterior desde el perfil');
-  }
 }
 
 function renderSignIn() {
   selectors.view.innerHTML = `<section class="hero sign-in"><div class="hero-art" aria-hidden="true"></div>
     <div class="hero-content"><h1>Laboratorio <span>Stark</span></h1>
-    <p>Abre el enlace privado de Hugo en este dispositivo para entrar al laboratorio.</p>
-    ${authMessage ? `<p class="form-error" role="status">${authMessage}</p>` : ''}
-    ${syncState === 'error' ? '<button class="button secondary" type="button" data-action="retry-cloud">Volver a intentar</button>' : ''}
+    <p role="status">${authMessage || 'JARVIS está cargando tus misiones…'}</p>
+    ${authMessage ? '<button class="button secondary" type="button" data-action="retry-cloud">Volver a intentar</button>' : ''}
     </div></section>`;
 }
-
 function showToast(message) {
   clearTimeout(toastTimer);
   selectors.toast.textContent = message;
@@ -278,7 +268,6 @@ function setMenu(open) {
 function renderSidebar() {
   const active = name => route.page === name ? ' active' : '';
   const current = name => route.page === name ? ' aria-current="page"' : '';
-  const nearEnglish = route.subject === 'ingles';
   selectors.sidebar.innerHTML = `
     <div class="brand-row">
       <a class="brand" href="#/" aria-label="H2O Estudio, inicio"><img src="/mark.svg" alt="" width="42" height="42"><span><strong>H2O<span class="gold">.</span> ESTUDIO</strong><small>LABORATORIO STARK</small></span></a>
@@ -290,9 +279,22 @@ function renderSidebar() {
       ${SUBJECTS.map(subject => `
         <button class="nav-item subject${route.subject === subject.id ? ' subject-active' : ''}" type="button" data-action="toggle-subject" data-subject="${subject.id}" aria-expanded="${expanded.has(subject.id)}" aria-controls="subject-${subject.id}">${icon(subject.icon, 19)}<span>${subject.label}</span>${icon(expanded.has(subject.id) ? 'down' : 'chevron', 15)}</button>
         <div class="nav-lessons" id="subject-${subject.id}" ${expanded.has(subject.id) ? '' : 'hidden'}>
-          ${subject.id === 'ingles' ? subject.lessons.map(lesson => `<a class="nav-lesson section-link${nearEnglish ? ' active' : ''}" href="#/ingles/${lesson.id}"${current('english')}>${lesson.label}</a>`).join('') : `
-            <a class="nav-lesson section-link${route.mode === 'mixed' ? ' active' : active('math')}" href="${mathPath}"${current('math')}>Tablas de multiplicar</a>
-            ${subject.lessons.map(table => `<a class="nav-lesson${route.subject === 'matematicas' && route.table === table ? ' active' : ''}" href="${lessonPath(table)}"${route.subject === 'matematicas' && route.table === table ? ' aria-current="page"' : ''}><span class="nav-times">×</span> Tabla del ${table}</a>`).join('')}`}
+          <a class="nav-lesson section-link" href="#/${subject.id}">Ver asignatura</a>
+          ${subject.lessons.map(lesson => `<div class="nav-lesson-group">
+            <button type="button" class="nav-lesson lesson-toggle" data-action="toggle-lesson" data-value="${lesson.id}" aria-expanded="${expandedLessons.has(lesson.id)}" aria-controls="exercises-${lesson.id}">
+              <span>${lesson.label}</span>${icon(expandedLessons.has(lesson.id) ? 'down' : 'chevron', 15)}
+            </button>
+            <div class="nav-exercises" id="exercises-${lesson.id}" ${expandedLessons.has(lesson.id) ? '' : 'hidden'}>
+              <a class="nav-lesson section-link" href="${topicPath(lesson)}">Ver lección</a>
+              ${lesson.modes.map(mode => `<div class="nav-exercise">
+                <button class="nav-lesson lesson-toggle${route.mode === mode ? ' active' : ''}" type="button" data-action="toggle-exercise" data-value="${mode}" aria-expanded="${expandedExercises.has(mode)}" aria-controls="exercise-${mode}">
+                  <span>${activityFor(mode).label}</span>${icon(expandedExercises.has(mode) ? 'down' : 'chevron', 14)}
+                </button>
+                <div class="nav-exercise-actions" id="exercise-${mode}" ${expandedExercises.has(mode) ? '' : 'hidden'}>
+                  <a class="nav-lesson" href="${exercisePath(null, mode)}" data-exercise-link ${route.mode === mode ? 'aria-current="page"' : ''}>Practicar</a>
+                  <button class="nav-lesson lesson-toggle" type="button" data-action="settings" data-mode="${mode}">Ajustes</button>
+                </div></div>`).join('')}
+            </div></div>`).join('')}
         </div>`).join('')}
 
       <a class="nav-item${active('stats')}" href="#/progreso"${current('stats')}>${icon('chart', 19)}<span>Mi progreso</span></a>
@@ -309,8 +311,10 @@ function renderTopbar() {
     home: ['Panel de control'],
     math: ['Matemáticas'],
     lesson: ['Matemáticas', `Tabla del ${route.table}`],
-    english: ['Inglés'],
-    exercise: route.subject === 'ingles' ? ['Inglés'] : route.mode === 'mixed' ? ['Matemáticas'] : ['Matemáticas', `Tabla del ${route.table}`],
+    english: ['Inglés', ENGLISH_LESSON.label],
+    subject: [subjectFor(route.subject)?.label],
+    topic: [subjectFor(route.subject)?.label, route.lesson?.label],
+    exercise: route.lesson ? [subjectFor(route.subject).label, route.lesson.label] : route.subject === 'ingles' ? ['Inglés'] : route.mode === 'mixed' ? ['Matemáticas'] : ['Matemáticas', `Tabla del ${route.table}`],
     stats: ['Mi progreso']
   }[route.page];
   if (route.page === 'exercise') segments.push(activityFor(route.mode).label);
@@ -319,7 +323,7 @@ function renderTopbar() {
       <button class="icon-btn mobile-only" type="button" id="open-menu" aria-label="Abrir menú" aria-expanded="${menuOpen}" aria-controls="sidebar">${icon('menu')}</button>
       ${segments.map((label, index) => {
         if (index === segments.length - 1) return `<span class="crumb-current">${label}</span>`;
-        const path = route.subject === 'ingles' ? englishPath : index === 0 ? mathPath : lessonPath(route.table);
+        const path = subjectFor(route.subject) ? (index === 0 ? `#/${route.subject}` : topicPath(route.lesson)) : index === 0 ? mathPath : lessonPath(route.table);
         return `<a class="crumb-parent" href="${path}">${label}</a><span class="crumb-chevron">${icon('chevron', 13)}</span>`;
       }).join('')}
     </div>
@@ -340,16 +344,15 @@ function tableGrid() {
 
 function renderHome() {
   const totals = summarize(attempts);
-  const resumed = Object.values(rounds).filter(round => round.status !== 'complete').sort((a, b) => (b.updated ?? 0) - (a.updated ?? 0))[0];
-  const visited = new Set(attempts.filter(entry => TABLES.includes(entry.table)).map(entry => entry.table)).size;
+  const resumed = Object.values(rounds).filter(round => isTextMode(round.mode) && round.status !== 'complete').sort((a, b) => (b.updated ?? 0) - (a.updated ?? 0))[0];
   return `
     <section class="hero">
       <div class="hero-art" aria-hidden="true"></div>
       <div class="hero-content">
         <p class="eyebrow"><span class="signal-line"></span> LABORATORIO STARK</p>
         <h1>¡HOLA, <span>HUGO!</span></h1>
-        <p>JARVIS tiene dos misiones para ti. ¿Por cuál empezamos?</p>
-        <a class="button primary" href="${resumed ? exercisePath(resumed.table, resumed.mode) : '#/matematicas'}"${resumed ? ' data-exercise-link' : ''}>${icon(resumed ? 'play' : 'bolt', 19)} ${resumed ? 'Continuar misión' : 'Empezar misión'}</a>
+        <p>Elige una misión de Ciencias, Lengua o Inglés.</p>
+        <a class="button primary" href="${resumed ? exercisePath(resumed.table, resumed.mode) : '#/ciencias'}"${resumed ? ' data-exercise-link' : ''}>${icon(resumed ? 'play' : 'bolt', 19)} ${resumed ? 'Continuar misión' : 'Empezar misión'}</a>
       </div>
       <div class="hero-corners" aria-hidden="true"></div>
     </section>
@@ -360,16 +363,9 @@ function renderHome() {
       ${statCard('flame', 'Racha de estudio', `${streak(attempts)} d`, 'accent-red')}
     </section>
     <section class="subject-deck" aria-label="Asignaturas">
-      <a class="subject-tile subject-math" href="${mathPath}">${icon('calculator', 20)}<div><strong>Matemáticas</strong><span>10 tablas · robots de Stark</span></div></a>
-      <a class="subject-tile subject-english" href="${englishPath}">${icon('language', 20)}<div><strong>Inglés</strong><span><i lang="en">To be</i> · 4 actividades</span></div></a>
+      ${SUBJECTS.map(subject => `<a class="subject-tile subject-${subject.id}" href="#/${subject.id}">${icon(subject.icon, 20)}<div><strong>${subject.label}</strong><span>${subject.lessons.length} ${subject.lessons.length === 1 ? 'lección' : 'lecciones'}</span></div></a>`).join('')}
     </section>
-    <section class="section-block" aria-labelledby="tables-title">
-      <div class="section-heading">
-        <div class="section-title"><span class="section-icon">${icon('grid', 19)}</span><div><h2 id="tables-title">TABLAS DE MULTIPLICAR</h2></div></div>
-        <div class="section-meta"><a class="text-link" href="${mathPath}">Combinar tablas</a><span class="sub-label">${visited} de 10 practicadas</span></div>
-      </div>
-      ${tableGrid()}
-    </section>
+    ${renderCareer()}
     <section class="section-block home-history">
       <div class="section-heading"><div class="section-title"><span class="section-icon">${icon('chart', 20)}</span><h2>ACTIVIDAD RECIENTE</h2></div><a class="text-link" href="#/progreso">Ver mi progreso</a></div>
       ${attempts.length ? renderHistory(recent().slice(0, 4)) : emptyState('clock', 'Todavía no hay actividad', 'Tu primera ronda aparecerá aquí.')}
@@ -446,14 +442,45 @@ function renderLevels(progress, english = false) {
 }
 
 function renderLevelOverview(subject, table) {
-  const lessons = [
-    ...(subject !== 'matematicas' && ['all', ENGLISH_LESSON.id].includes(table) ? [{ id: ENGLISH_LESSON.id, label: ENGLISH_LESSON.label, path: englishPath }] : []),
-    ...(subject !== 'ingles' ? TABLES.filter(value => table === 'all' || Number(table) === value).map(value => ({ id: value, label: `Tabla del ${value}`, path: lessonPath(value) })) : [])
-  ];
+  const lessons = SUBJECTS.filter(info => subject === 'all' || info.id === subject).flatMap(info => info.lessons)
+    .filter(lesson => table === 'all' || lesson.id === table);
+  if (!lessons.length) return '';
   return `<section class="section-block level-overview"><h2>Niveles por lección</h2><ul>${lessons.map(lesson => {
     const progress = lessonProgress(attempts, lesson.id);
-    return `<li><a href="${lesson.path}">${lesson.label}<strong data-level="${progress.level}">${progress.label}${progress.stages.every(stage => stage.passed) ? ' ✓' : ''}</strong></a></li>`;
+    return `<li><a href="${topicPath(lesson)}">${lesson.label}<strong data-level="${progress.level}">${progress.label}${progress.stages.every(stage => stage.passed) ? ' ✓' : ''}</strong></a></li>`;
   }).join('')}</ul></section>`;
+}
+
+function renderCareer() {
+  const { level, points, floor, next } = career(attempts);
+  return `<section class="career-card" aria-label="Nivel global">
+    <strong>${icon('trophy', 20)} Nivel global ${level}</strong>
+    <span>${points.toLocaleString('es-ES')} puntos · Faltan ${(next - points).toLocaleString('es-ES')} para subir</span>
+    <progress value="${points - floor}" max="${next - floor}" aria-label="Progreso hasta el nivel ${level + 1}"></progress>
+  </section>`;
+}
+
+function renderSubject() {
+  const subject = subjectFor(route.subject);
+  return `<section class="page-intro lesson-intro subject-tile subject-${subject.id}"><h1>${subject.label}</h1></section>
+  <div class="topic-grid section-block">${subject.lessons.map(lesson => {
+    const progress = lessonProgress(attempts, lesson.id);
+    return `<a class="topic-card subject-tile subject-${subject.id}" href="${topicPath(lesson)}">
+      <strong>${lesson.label}</strong><span>${progress.label} · ${lesson.modes.length} ejercicios</span>
+      ${lesson.scene ? `<p>${lesson.scene}</p>` : ''}
+    </a>`;
+  }).join('')}</div>`;
+}
+
+function renderTopic() {
+  const lesson = route.lesson;
+  return `<section class="page-intro lesson-intro subject-tile subject-${lesson.subject}">
+      <p class="eyebrow">${subjectFor(lesson.subject).label}</p><h1>${lesson.label}</h1><p>${lesson.scene}</p>
+    </section>
+    <section class="lesson-guide section-block"><h2>Aprende con JARVIS</h2><p>${lesson.guide[0]}</p><h3>Ejemplo</h3><p>${lesson.guide[1]}</p><h3>Tu misión</h3><p>${lesson.mission}</p></section>
+    ${renderLevels(lessonProgress(attempts, lesson.id), true)}
+    <section class="section-block"><div class="section-heading"><h2>Ejercicios</h2><a class="text-link" href="#/progreso?asignatura=${lesson.subject}&leccion=${lesson.id}">Ver progreso</a></div>
+    ${renderActivityCards(null, lesson.modes.map(mode => [mode, activityFor(mode)]))}</section>`;
 }
 
 function renderEnglishLesson() {
@@ -494,16 +521,16 @@ function emptyState(symbol, title, description) {
 function renderHistory(entries) {
   return `<div class="history-list">${entries.map(entry => {
     const english = entry.subject === 'ingles';
-    const item = english ? englishItem(entry.mode, entry.item) : null;
+    const item = entry.item ? textItem(entry.mode, entry.item) : null;
     const [left, right] = entry.flipped ? [entry.factor, entry.table] : [entry.table, entry.factor];
-    const solution = english ? item.solution : `${left} × ${right} = ${entry.table * entry.factor}`;
-    const lesson = english ? ENGLISH_LESSON.label : `Tabla del ${entry.table}`;
-    const answer = english ? describeEnglishAnswer(item, entry.answer) : entry.answer;
+    const solution = item ? item.solution : `${left} × ${right} = ${entry.table * entry.factor}`;
+    const lesson = english ? ENGLISH_LESSON.label : LESSONS[entry.lesson]?.label ?? `Tabla del ${entry.table}`;
+    const answer = item ? describeEnglishAnswer(item, entry.answer) : entry.answer;
     return `<article class="history-row${english ? ' language-history' : ''}">
       <span class="result-icon ${entry.correct ? 'correct' : 'wrong'}" aria-label="${entry.correct ? 'Acierto' : 'Error'}">${icon(entry.correct ? 'check' : 'cross', 17)}</span>
       <div class="history-equation"><strong${english ? ' lang="en"' : ''}>${solution}</strong><small>${lesson} · ${LEVELS[(entry.level ?? 1) - 1]} · ${activityFor(entry.mode).label}</small></div>
       <span class="history-answer ${entry.correct ? 'correct' : 'wrong'}">${entry.correct ? 'Acierto' : `Respuesta: ${answer}`}</span>
-      <span class="history-time">${icon('clock', 15)} ${seconds(entry.ms)}</span>
+      <span class="history-time">${icon('clock', 15)} ${seconds(entry.ms)} · +${earnedPoints(entry)} pts</span>
       <time datetime="${new Date(entry.at).toISOString()}">${fullDate.format(entry.at)}</time>
     </article>`;
   }).join('')}</div>`;
@@ -527,19 +554,25 @@ function chartWindow(entries) {
     const date = monthly ? new Date(now.getFullYear(), now.getMonth() - distance, 1) : new Date(now.getFullYear(), now.getMonth(), now.getDate() - distance);
     return { date, ...summarize(buckets.get(dateKey(date, filters.period)) ?? []) };
   });
-  const scale = filters.metric === 'accuracy' ? 100 : Math.max(1, ...series.map(point => filters.metric === 'time' ? point.average ?? 0 : point.total));
+  const metrics = {
+    results: ['Aciertos y errores', 'total'], accuracy: ['Precisión', 'accuracy'],
+    time: ['Tiempo medio', 'average'], median: ['Mediana de respuesta', 'median'],
+    fastest: ['Acierto más rápido', 'fastest'], points: ['Puntos', 'points']
+  };
+  const [metricLabel, metricKey] = metrics[filters.metric] ?? metrics.results;
+  const scale = metricKey === 'accuracy' ? 100 : Math.max(1, ...series.map(point => point[metricKey] ?? 0));
   const formatter = monthly ? shortMonths : labels;
   const earliest = [...buckets.keys()].sort()[0];
   const older = earliest && earliest < dateKey(series[0].date, filters.period);
   const lastActive = series.findLastIndex(point => point.total);
   const active = lastActive === -1 ? series.length - 1 : lastActive;
   const describe = point => point.total
-    ? `${point.correct} aciertos · ${point.wrong} errores · ${point.accuracy}% · ${seconds(point.average)} de media`
+    ? `${point.correct} aciertos · ${point.wrong} errores · ${point.accuracy}% · ${seconds(point.average)} de media · ${seconds(point.median)} de mediana · ${seconds(point.fastest)} mejor acierto · +${point.points} pts`
     : 'Sin respuestas';
   return `<div class="chart-toolbar">
       <div class="segments" aria-label="Agrupación">${[['day','Días'], ['month','Meses']].map(([value,label]) => `<button type="button" class="${filters.period === value ? 'chosen' : ''}" aria-pressed="${filters.period === value}" data-action="period" data-value="${value}">${label}</button>`).join('')}</div>
       <label class="sr-only" for="metric">Métrica</label><select id="metric" data-filter="metric">
-        ${[['results','Aciertos y errores'], ['accuracy','Precisión'], ['time','Tiempo medio']].map(([value,label]) => `<option value="${value}" ${filters.metric === value ? 'selected' : ''}>${label}</option>`).join('')}
+        ${Object.entries(metrics).map(([value, [label]]) => `<option value="${value}" ${filters.metric === value ? 'selected' : ''}>${label}</option>`).join('')}
       </select>
     </div>
     <div class="chart" role="group" aria-label="Gráfica de ${monthly ? 'meses' : 'días'}">${series.map((point, index) => {
@@ -547,11 +580,11 @@ function chartWindow(entries) {
       const note = describe(point);
       const bars = filters.metric === 'results'
         ? `<span class="bar good" style="--height:${point.correct * 100 / scale}%"></span><span class="bar bad" style="--height:${point.wrong * 100 / scale}%"></span>`
-        : `<span class="bar gold-bar" style="--height:${(filters.metric === 'accuracy' ? point.accuracy ?? 0 : point.average ?? 0) * 100 / scale}%"></span>`;
+        : `<span class="bar gold-bar" style="--height:${(point[metricKey] ?? 0) * 100 / scale}%"></span>`;
       return `<button class="chart-column" type="button" aria-pressed="${index === active}" aria-label="${label}, ${note}" data-action="chart-point" data-label="${label}" data-note="${note}"><span class="bar-space">${bars}</span><span class="chart-day">${label}</span></button>`;
     }).join('')}</div>
     <p class="chart-detail" id="chart-detail" aria-live="polite"><strong>${formatter.format(series[active].date)}</strong><span>${describe(series[active])}</span></p>
-    <div class="chart-footer"><div class="legend">${filters.metric === 'results' ? '<span class="legend-good">Aciertos</span><span class="legend-bad">Errores</span>' : `<span class="legend-gold">${filters.metric === 'accuracy' ? 'Porcentaje de aciertos' : 'Tiempo medio por respuesta'}</span>`}</div>
+    <div class="chart-footer"><div class="legend">${filters.metric === 'results' ? '<span class="legend-good">Aciertos</span><span class="legend-bad">Errores</span>' : `<span class="legend-gold">${metricLabel}</span>`}</div>
     <div class="chart-nav"><button class="icon-btn previous-icon" type="button" data-action="chart-older" aria-label="Período anterior" ${older ? '' : 'disabled'}>${icon('chevron', 17)}</button><button class="icon-btn" type="button" data-action="chart-newer" aria-label="Período siguiente" ${chartOffset ? '' : 'disabled'}>${icon('chevron', 17)}</button></div></div>`;
 }
 
@@ -565,19 +598,26 @@ function renderStats() {
   const perPage = 12;
   const lastPage = Math.max(0, Math.ceil(entries.length / perPage) - 1);
   filters.historyPage = Math.min(filters.historyPage, lastPage);
-  const errors = new Map();
-  for (const entry of entries.filter(entry => !entry.correct && TABLES.includes(entry.table))) {
-    const key = `${entry.table} × ${entry.factor}`;
-    errors.set(key, (errors.get(key) ?? 0) + 1);
+  const availableLessons = SUBJECTS.filter(info => filters.subject === 'all' || info.id === filters.subject).flatMap(info => info.lessons);
+  const legacy = attempts.some(entry => !entry.subject);
+  const topicOptions = availableLessons.filter(lesson => filters.table === 'all' || filters.table === lesson.id);
+  const activityOptions = topicOptions.flatMap(lesson => lesson.modes).map(mode => [mode, activityFor(mode)]);
+  if (legacy && (filters.subject === 'matematicas' || (filters.subject === 'all' && filters.table === 'all'))) activityOptions.push(...Object.entries(EXERCISES));
+  const drills = new Map();
+  for (const entry of entries.filter(entry => !entry.correct)) {
+    const item = entry.item ? textItem(entry.mode, entry.item) : null;
+    const label = item?.solution ?? `${entry.table} × ${entry.factor}`;
+    const path = exercisePath(entry.table, entry.mode);
+    const key = `${path}:${entry.item ?? entry.factor}`;
+    const result = drills.get(key) ?? { label, path, misses: 0 };
+    result.misses++;
+    drills.set(key, result);
   }
-  const drills = [...errors].sort((a, b) => b[1] - a[1]).slice(0, 5);
-  const math = filters.subject !== 'ingles';
-  const english = filters.subject !== 'matematicas';
-  const activityOptions = [...(math ? Object.entries(EXERCISES) : []), ...(english ? Object.entries(ENGLISH_ACTIVITIES) : [])];
+  const missed = [...drills.values()].sort((a, b) => b.misses - a.misses).slice(0, 5);
   return `<section class="page-intro lesson-intro stats-art"><p class="eyebrow">REGISTRO DE JARVIS</p><h1>MI <span>PROGRESO</span></h1><p>Consulta tus resultados por asignatura, lección o ejercicio.</p></section>
   <div class="filters">
-  <label>Asignatura<select data-filter="subject"><option value="all">Todas</option>${SUBJECTS.map(subject => `<option value="${subject.id}" ${filters.subject === subject.id ? 'selected' : ''}>${subject.label}</option>`).join('')}</select></label>
-  <label>Lección<select data-filter="table"><option value="all">Todas las lecciones</option>${math ? tableOptions(filters.table) : ''}${english ? `<option value="${ENGLISH_LESSON.id}" ${filters.table === ENGLISH_LESSON.id ? 'selected' : ''}>${ENGLISH_LESSON.label}</option>` : ''}</select></label>
+  <label>Asignatura<select data-filter="subject"><option value="all">Todas</option>${[...SUBJECTS, ...(legacy ? [{ id: 'matematicas', label: 'Matemáticas (historial)' }] : [])].map(subject => `<option value="${subject.id}" ${filters.subject === subject.id ? 'selected' : ''}>${subject.label}</option>`).join('')}</select></label>
+  <label>Lección<select data-filter="table"><option value="all">Todas las lecciones</option>${availableLessons.map(lesson => `<option value="${lesson.id}" ${filters.table === lesson.id ? 'selected' : ''}>${lesson.label}</option>`).join('')}${legacy && ['all', 'matematicas'].includes(filters.subject) ? tableOptions(filters.table) : ''}</select></label>
   <label>Ejercicio<select data-filter="mode"><option value="all">Todos los ejercicios</option>${activityOptions.map(([value, info]) => `<option value="${value}" ${filters.mode === value ? 'selected' : ''}>${info.label}</option>`).join('')}</select></label>
   <label>Nivel<select data-filter="level"><option value="all">Todos los niveles</option>${LEVELS.map((label, index) => `<option value="${index + 1}" ${filters.level === String(index + 1) ? 'selected' : ''}>${label}</option>`).join('')}</select></label></div>
   <section class="stat-grid" aria-label="Resumen del historial">
@@ -585,10 +625,19 @@ function renderStats() {
     ${statCard('check', 'Aciertos', totals.correct, 'accent-green')}
     ${statCard('cross', 'Errores', totals.wrong, 'accent-red')}
     ${statCard('clock', 'Tiempo medio', seconds(totals.average))}
+    ${statCard('clock', 'Mediana', seconds(totals.median))}
+    ${statCard('bolt', 'Acierto más rápido', seconds(totals.fastest))}
+    ${statCard('clock', 'Tiempo activo', totals.total ? seconds(totals.totalTime) : '—')}
+    ${statCard('flame', 'Días de práctica', totals.days)}
+    ${statCard('target', 'Respuestas', totals.total)}
+    ${statCard('check', 'Rondas con respuestas', totals.rounds)}
+    ${statCard('trophy', 'Puntos del filtro', career(entries).points)}
+    ${statCard('flame', 'Racha del filtro', `${streak(entries)} d`)}
   </section>
+  ${renderCareer()}
   ${renderLevelOverview(filters.subject, filters.table)}
   <section class="section-block"><div class="section-heading"><div class="section-title"><span class="section-icon">${icon('chart')}</span><h2>EVOLUCIÓN</h2></div><span class="sub-label">${totals.rounds} ${totals.rounds === 1 ? 'ronda' : 'rondas'}</span></div><div class="chart-card">${chartWindow(entries)}</div></section>
-  ${drills.length ? `<section class="section-block"><div class="section-heading"><div class="section-title"><span class="section-icon">${icon('target')}</span><h2>PARA REPASAR</h2></div></div><div class="drill-grid">${drills.map(([formula, misses]) => lessonLink(Number(formula.split(' ')[0]), `<strong>${formula}</strong><span>${misses} ${misses === 1 ? 'error' : 'errores'}</span>`, 'drill-tile')).join('')}</div></section>` : ''}
+  ${missed.length ? `<section class="section-block"><div class="section-heading"><div class="section-title"><span class="section-icon">${icon('target')}</span><h2>PARA REPASAR</h2></div></div><div class="drill-grid">${missed.map(({ label, path, misses }) => `<a class="drill-tile" href="${path}"><strong>${label}</strong><span>${misses} ${misses === 1 ? 'error' : 'errores'}</span></a>`).join('')}</div></section>` : ''}
   <section class="section-block"><div class="section-heading"><div class="section-title"><span class="section-icon">${icon('clock')}</span><h2>HISTORIAL</h2></div><span class="sub-label">${totals.total} ${totals.total === 1 ? 'respuesta' : 'respuestas'}</span></div>
   ${entries.length ? renderHistory(entries.slice(filters.historyPage * perPage, (filters.historyPage + 1) * perPage)) : emptyState('book', 'Sin resultados', 'Tus respuestas aparecerán aquí.')}
   ${lastPage ? `<div class="pagination"><button class="button secondary compact" data-action="history-back" type="button" ${filters.historyPage === 0 ? 'disabled' : ''}>Anteriores</button><span>${filters.historyPage + 1} de ${lastPage + 1}</span><button class="button secondary compact" data-action="history-next" type="button" ${filters.historyPage === lastPage ? 'disabled' : ''}>Siguientes</button></div>` : ''}</section>`;
@@ -635,26 +684,29 @@ function renderExercise() {
   const mode = activityFor(round.mode);
   const totals = summarize(round.attempts);
   const english = isEnglishMode(round.mode);
+  const text = isTextMode(round.mode);
+  const lesson = LESSONS[round.lesson];
   const mixed = round.mode === 'mixed';
-  const roundLabel = english ? 'INGLÉS · VERBO TO BE' : mixed && round.tables.length > 1 ? `TABLAS ${tableList.format(round.tables.map(String)).toUpperCase()}` : `TABLA DEL ${mixed ? round.tables[0] : round.table}`;
-  const backPath = english ? englishPath : mixed ? mathPath : lessonPath(round.table);
+  const roundLabel = lesson ? lesson.label : english ? 'INGLÉS · VERBO TO BE' : mixed && round.tables.length > 1 ? `TABLAS ${tableList.format(round.tables.map(String)).toUpperCase()}` : `TABLA DEL ${mixed ? round.tables[0] : round.table}`;
+  const backPath = lesson ? topicPath(lesson) : english ? englishPath : mixed ? mathPath : lessonPath(round.table);
   const backLabel = mixed ? 'Elegir tablas' : 'Volver a la lección';
-  const historyPath = english ? `${englishHistory}&ejercicio=${round.mode}` : `#/progreso?ejercicio=${round.mode}${mixed ? '' : `&tabla=${round.table}`}`;
+  const historyPath = lesson ? `#/progreso?asignatura=${lesson.subject}&leccion=${lesson.id}&ejercicio=${round.mode}` : english ? `${englishHistory}&ejercicio=${round.mode}` : `#/progreso?ejercicio=${round.mode}${mixed ? '' : `&tabla=${round.table}`}`;
   const header = `<div class="game-heading"><div><p class="eyebrow">${roundLabel}${mixed ? '' : ` · ${LEVELS[(round.level ?? 1) - 1]}`}</p><h1>${mode.label}</h1></div><button class="icon-btn" data-action="settings" data-mode="${route.mode}" type="button" aria-label="Ajustes de ${mode.label}">${icon('sliders')}</button></div>`;
   if (round.status === 'complete') {
-    const nextLevel = mixed ? 0 : lessonProgress(attempts, english ? ENGLISH_LESSON.id : round.table).level;
+    const nextLevel = mixed ? 0 : lessonProgress(attempts, round.lesson ?? round.table).level;
     return `<section class="game-layout">${header}<div class="round-complete"><span class="medal">${icon('trophy', 39)}</span><h2>¡RONDA COMPLETADA!</h2><p>${totals.correct === totals.total ? '¡Pleno de aciertos, Hugo!' : '¡Bien entrenado, Hugo! Sigue practicando a tu ritmo.'}</p>
       <div class="round-summary">${statCard('check','Aciertos',totals.correct,'accent-green')}${statCard('cross','Errores',totals.wrong,'accent-red')}${statCard('clock','Tiempo medio',seconds(totals.average))}</div>
+      <p class="level-unlock">+${career(round.attempts).points} puntos · Nivel global ${career(attempts).level}</p>
       ${nextLevel > (round.level ?? 1) && !round.review ? `<p class="level-unlock">¡Has desbloqueado el nivel ${LEVELS[nextLevel - 1]}!</p>` : ''}
       ${round.mode === 'dialogue' ? '<p class="english-wrap-up">Envía un mensaje de voz imaginario a JARVIS. Usa <b lang="en">Hi, I’m …</b> y <b lang="en">I am …</b> para decir tu nombre y cómo estás.</p>' : ''}
       <div class="complete-actions">
-        ${english && totals.wrong ? `<button class="button primary" type="button" data-action="english-review">${icon('target', 18)} Repasar errores</button>` : ''}
-        <button class="button ${english && totals.wrong ? 'secondary' : 'primary'}" type="button" data-action="restart">${icon('refresh', 18)} Nueva ronda</button><a class="button secondary" href="${backPath}">${backLabel}</a>
+        ${text && totals.wrong ? `<button class="button primary" type="button" data-action="english-review">${icon('target', 18)} Repasar errores</button>` : ''}
+        <button class="button ${text && totals.wrong ? 'secondary' : 'primary'}" type="button" data-action="restart">${icon('refresh', 18)} Nueva ronda</button><a class="button secondary" href="${backPath}">${backLabel}</a>
       </div>
       <a class="text-link" href="${historyPath}">Ver historial del ejercicio</a>
     </div></section>`;
   }
-  if (english) {
+  if (text) {
     return `<section class="game-layout english-layout">${header}
       <div id="game-progress" class="game-progress"></div>
       <div id="game-panel" class="game-panel english-panel"></div>
@@ -688,10 +740,10 @@ function drawQuestion({ focus = false } = {}) {
   const isQuestion = round.status === 'question';
   panel.dataset.feedback = isQuestion ? '' : round.status;
   document.querySelector('#game-progress').innerHTML = `<div><span>Pregunta <strong>${round.index + 1} de ${round.questions.length}</strong></span>${round.settings.timer ? `<span class="game-timer">${icon('clock', 17)} <strong id="elapsed">${duration(activeTime(round))}</strong></span>` : ''}</div><div class="progress-track"><span style="width:${round.attempts.length * 100 / round.questions.length}%"></span></div>`;
-  if (isEnglishMode(round.mode)) {
-    const item = englishItem(round.mode, round.questions[round.index]);
+  if (isTextMode(round.mode)) {
+    const item = textItem(round.mode, round.questions[round.index]);
     const transcriptOpen = panel.dataset.item === item.id && panel.querySelector('.english-transcript')?.open;
-    panel.innerHTML = renderEnglishQuestion(item, round, icon);
+    panel.innerHTML = renderEnglishQuestion(item, round, icon, LESSONS[round.lesson]);
     panel.dataset.item = item.id;
     if (transcriptOpen) panel.querySelector('.english-transcript').open = true;
     if (focus) panel.querySelector(isQuestion ? '#english-prompt' : '[data-action="next"]')?.focus({ preventScroll: true });
@@ -734,7 +786,7 @@ function nextQuestion(focus = true) {
   clearTimeout(advanceTimer);
   englishAudio.pause();
   round.index++;
-  round.draft = isEnglishMode(round.mode) ? null : '';
+  round.draft = isTextMode(round.mode) ? null : '';
   round.elapsed = 0;
   delete round.advanceAt;
   round.status = round.index === round.questions.length ? 'complete' : 'question';
@@ -774,7 +826,7 @@ function saveAttempt(round, result) {
   round.elapsed = attempt.ms;
   round.attempts.push(attempt);
   round.status = attempt.correct ? 'correct' : 'wrong';
-  if (attempt.correct && !isEnglishMode(round.mode)) round.advanceAt = Date.now() + 1000;
+  if (attempt.correct && !isTextMode(round.mode)) round.advanceAt = Date.now() + 1000;
   saveRound(round);
   record(attempt);
 }
@@ -798,10 +850,10 @@ function submitEnglishAnswer() {
   const round = currentRound();
   if (round?.status !== 'question') return;
   const id = round.questions[round.index];
-  const item = englishItem(round.mode, id);
+  const item = textItem(round.mode, id);
   if (!validEnglishAnswer(item, round.draft)) return;
   saveAttempt(round, {
-    subject: 'ingles', lesson: ENGLISH_LESSON.id, item: id, level: item.level,
+    subject: studyActivity(round.mode)?.subject ?? 'ingles', lesson: round.lesson, item: id, level: item.level,
     answer: round.draft, correct: correctEnglishAnswer(item, round.draft)
   });
   drawQuestion({ focus: true });
@@ -809,6 +861,7 @@ function submitEnglishAnswer() {
 
 function playEnglishAudio(clip) {
   englishAudio.src = `/assets/english/${clip}.mp3`;
+  englishAudio.playbackRate = currentRound()?.settings.audioRate ?? 1;
   englishAudio.play().catch(error => {
     if (error.name === 'AbortError') return;
     const transcript = document.querySelector('.english-transcript');
@@ -818,7 +871,7 @@ function playEnglishAudio(clip) {
 }
 
 function renderView() {
-  const renderer = { home: renderHome, math: renderMath, lesson: renderLesson, english: renderEnglishLesson, exercise: renderExercise, stats: renderStats }[route.page];
+  const renderer = { home: renderHome, math: renderMath, lesson: renderLesson, english: renderEnglishLesson, subject: renderSubject, topic: renderTopic, exercise: renderExercise, stats: renderStats }[route.page];
   selectors.view.innerHTML = renderer();
   if (route.page === 'exercise') {
     resumeRound();
@@ -836,12 +889,16 @@ function navigate() {
   clearTimeout(advanceTimer);
   const [pathname, query] = (location.hash.slice(1) || '/').split('?');
   const hash = `#${pathname}`;
-  const englishMode = hash.startsWith(`${englishPath}/`) ? hash.slice(englishPath.length + 1) : '';
+  const [, subjectId, lessonId, activityId] = pathname.split('/');
+  const subject = subjectFor(subjectId);
+  const curriculumLesson = subject?.lessons.find(lesson => lesson.id === lessonId);
   const match = /^\/matematicas\/tabla-(10|[1-9])(?:\/(practice|rapid))?$/.exec(pathname);
-  if (hash === englishPath || pathname === '/ingles') {
-    route = { page: 'english', subject: 'ingles' };
-  } else if (isEnglishMode(englishMode)) {
-    route = { page: 'exercise', subject: 'ingles', table: null, mode: englishMode };
+  if (subject && !lessonId) {
+    route = { page: 'subject', subject: subject.id };
+  } else if (curriculumLesson?.modes.includes(activityId)) {
+    route = { page: 'exercise', subject: subject.id, lesson: curriculumLesson, table: null, mode: activityId };
+  } else if (curriculumLesson && !activityId) {
+    route = { page: subject.id === 'ingles' ? 'english' : 'topic', subject: subject.id, lesson: curriculumLesson };
   } else if (hash === mixedPath) {
     if (!rounds[exerciseKey(null, 'mixed')] && !configFor(null, 'mixed').tables.length) {
       location.replace(mathPath);
@@ -854,10 +911,14 @@ function navigate() {
     route = { page: 'stats' };
     const params = new URLSearchParams(query);
     const mode = params.get('ejercicio');
-    const historyEnglish = params.get('asignatura') === 'ingles' || params.get('leccion') === ENGLISH_LESSON.id || isEnglishMode(mode);
-    filters.subject = historyEnglish ? 'ingles' : 'all';
-    filters.table = historyEnglish ? ENGLISH_LESSON.id : TABLES.includes(Number(params.get('tabla'))) ? params.get('tabla') : 'all';
-    filters.mode = isEnglishMode(mode) || Object.hasOwn(EXERCISES, mode) ? mode : 'all';
+    const selectedLesson = params.get('leccion');
+    const selectedSubject = params.get('asignatura');
+    const selectedTable = params.get('tabla');
+    filters.subject = subjectFor(selectedSubject)?.id ?? studyActivity(mode)?.subject ??
+      (selectedLesson === ENGLISH_LESSON.id || isEnglishMode(mode) ? 'ingles' : TABLES.includes(Number(selectedTable)) ? 'matematicas' : 'all');
+    filters.table = SUBJECTS.some(info => info.lessons.some(lesson => lesson.id === selectedLesson)) ? selectedLesson :
+      TABLES.includes(Number(selectedTable)) ? selectedTable : studyActivity(mode)?.lesson ?? 'all';
+    filters.mode = isTextMode(mode) || Object.hasOwn(EXERCISES, mode) ? mode : 'all';
     filters.level = 'all';
     filters.historyPage = 0;
     chartOffset = 0;
@@ -870,7 +931,11 @@ function navigate() {
     expanded.clear();
     expanded.add(route.subject);
   }
-  if (route.page === 'exercise') ensureRound();
+  if (route.lesson) expandedLessons.add(route.lesson.id);
+  if (route.page === 'exercise') {
+    expandedExercises.add(route.mode);
+    ensureRound();
+  }
   if (selectors.dialog.open) selectors.dialog.close();
   setMenu(false);
   renderSidebar();
@@ -896,23 +961,33 @@ function openDialog(title, body) {
 
 function showSettings(mode) {
   const mixed = mode === 'mixed';
-  const english = isEnglishMode(mode);
+  const english = isTextMode(mode);
   const table = mixed || english ? null : route.table;
   const config = configFor(table, mode);
   const active = rounds[exerciseKey(table, mode)];
-  const canRestart = active && active.status !== 'complete' && route.page !== 'math';
+  const canRestart = active && active.status !== 'complete' && (english || route.page !== 'math');
   const opts = (list, current) => list.map(number => `<option value="${number}" ${current === number ? 'selected' : ''}>${number}</option>`).join('');
   const label = activityFor(mode).label;
-  const context = english ? `${ENGLISH_LESSON.label} · ${label}` : mixed ? label : `Tabla del ${table} · ${label}`;
+  const context = english ? `${LESSONS[studyActivity(mode)?.lesson]?.label ?? ENGLISH_LESSON.label} · ${label}` : mixed ? label : `Tabla del ${table} · ${label}`;
   openDialog('Ajustes del ejercicio', `<p class="dialog-caption">${context}</p>
     <form id="settings-form" data-mode="${mode}">
       <div class="form-grid">
-        <label>Número de preguntas<select name="count">${opts(english ? [4, 6, 8] : [5, 10, 15, 20, 25, 30], config.count)}</select></label>
+        <label>Número de preguntas<select name="count">${opts(english ? (isEnglishMode(mode) ? [4, 6, 8] : [2, 3]) : [5, 10, 15, 20, 25, 30], config.count)}</select></label>
         <label>Orden de preguntas<select name="order"><option value="random" ${config.order === 'random' ? 'selected' : ''}>Al azar</option><option value="ordered" ${config.order === 'ordered' ? 'selected' : ''}>En orden</option></select></label>
-        ${english ? '' : `<label>Desde el factor<select name="min">${opts(TABLES, config.min)}</select></label>
+        ${isEnglishMode(mode) ? `<label>Velocidad del audio<select name="audioRate">
+          ${[[.75, 'Lenta'], [1, 'Normal'], [1.15, 'Rápida']].map(([value, name]) => `<option value="${value}" ${(config.audioRate ?? 1) === value ? 'selected' : ''}>${name}</option>`).join('')}
+        </select></label>` : ''}
+        ${english ? `<label>Dificultad<select name="difficulty"><option value="auto" ${!config.difficulty || config.difficulty === 'auto' ? 'selected' : ''}>Según tu progreso</option>${LEVELS.map((label, index) => {
+          const value = String(index + 1);
+          const unlocked = lessonProgress(attempts, studyActivity(mode)?.lesson ?? ENGLISH_LESSON.id).level;
+          return `<option value="${value}" ${config.difficulty === value ? 'selected' : ''} ${index + 1 > unlocked ? 'disabled' : ''}>${label}</option>`;
+        }).join('')}</select></label>` : `<label>Desde el factor<select name="min">${opts(TABLES, config.min)}</select></label>
         <label>Hasta el factor<select name="max">${opts(TABLES, config.max)}</select></label>`}
       </div>
       ${english ? '' : `<label class="switch-label"><span>Alternar el orden de los factores</span><input type="checkbox" name="swap" ${config.swap ? 'checked' : ''}></label>`}
+      ${english ? `<label class="switch-label"><span>Ofrecer ayudas</span><input type="checkbox" name="hints" ${config.hints !== false ? 'checked' : ''}></label>
+      <label class="switch-label"><span>Mezclar las opciones</span><input type="checkbox" name="shuffleChoices" ${config.shuffleChoices !== false ? 'checked' : ''}></label>
+      <label class="switch-label"><span>Explicar la respuesta</span><input type="checkbox" name="explanations" ${config.explanations !== false ? 'checked' : ''}></label>` : ''}
       <label class="switch-label"><span>Mostrar el cronómetro</span><input type="checkbox" name="timer" ${config.timer ? 'checked' : ''}></label>
       ${mixed ? '<p class="form-note">Cada tabla elegida aparece al menos una vez por ronda.</p>' : ''}
       ${active && active.status !== 'complete' ? '<p class="form-note">Estos ajustes se aplicarán al comenzar una ronda nueva.</p>' : ''}
@@ -928,32 +1003,8 @@ function showProfile() {
     <p class="dialog-caption">JARVIS guarda tus aciertos, ajustes y rondas en curso en un único perfil.</p>
     <div class="dialog-actions">
       <button class="button primary compact" type="button" data-action="sync-now">Sincronizar ahora</button>
-      <button class="button secondary compact" type="button" data-action="copy-device-link">Copiar enlace de acceso</button>
     </div>
-    <p class="form-note">Abre ese enlace en otro dispositivo durante los próximos 15 minutos para vincularlo.</p>
     ${legacy ? '<button class="button secondary compact" type="button" data-action="import-progress">Importar progreso de este dispositivo</button>' : ''}`);
-}
-
-async function copyDeviceLink(button) {
-  button.disabled = true;
-  try {
-    const link = requestProgress({ body: { action: 'create-device-link' } }).then(async response => {
-      if (!response.ok) throw new Error('device link');
-      return new URL(linkHash + (await response.json()).link, location.origin).href;
-    });
-    if (typeof ClipboardItem === 'function' && navigator.clipboard?.write) {
-      await navigator.clipboard.write([new ClipboardItem({
-        'text/plain': link.then(url => new Blob([url], { type: 'text/plain' }))
-      })]);
-    } else {
-      await navigator.clipboard.writeText(await link);
-    }
-    showToast('Enlace privado copiado');
-  } catch {
-    showToast('No se pudo copiar el enlace');
-  } finally {
-    button.disabled = false;
-  }
 }
 
 async function restoreProfile(button) {
@@ -979,7 +1030,7 @@ async function restoreProfile(button) {
     showToast('Historial incorporado al perfil de Hugo');
     location.hash = '#/progreso';
   } catch {
-    showToast('No se pudo completar la importación. Inténtalo más tarde.')
+    showToast('No se pudo completar la importación. Inténtalo más tarde.');
   } finally {
     button.disabled = false;
   }
@@ -988,7 +1039,7 @@ async function restoreProfile(button) {
 function newRound(mode = route.mode, reviewItems) {
   pauseRound();
   englishAudio.pause();
-  const table = mode === 'mixed' || isEnglishMode(mode) ? null : route.table;
+  const table = mode === 'mixed' || isTextMode(mode) ? null : route.table;
   const config = configFor(table, mode);
   if (mode === 'mixed' && !config.tables.length) {
     location.hash = mathPath;
@@ -1052,6 +1103,13 @@ document.addEventListener('click', async event => {
     renderSidebar();
     document.querySelector(`[data-action="toggle-subject"][data-subject="${subject}"]`)?.focus({ preventScroll: true });
   }
+  if (action === 'toggle-lesson' || action === 'toggle-exercise') {
+    const group = action === 'toggle-lesson' ? expandedLessons : expandedExercises;
+    if (group.has(value)) group.delete(value);
+    else group.add(value);
+    renderSidebar();
+    document.querySelector(`[data-action="${action}"][data-value="${value}"]`)?.focus({ preventScroll: true });
+  }
   if (action === 'profile') showProfile();
   if (action === 'settings') showSettings(mode);
   if (action === 'close-dialog') selectors.dialog.close();
@@ -1072,7 +1130,6 @@ document.addEventListener('click', async event => {
   }
   if (action === 'sync-now') await syncHistory({ pull: true });
   if (action === 'retry-cloud') await openCloud();
-  if (action === 'copy-device-link') await copyDeviceLink(control);
   if (action === 'import-progress') await restoreProfile(control);
   if (action === 'period') {
     filters.period = value;
@@ -1109,13 +1166,17 @@ document.addEventListener('submit', event => {
   }
   if (form.id !== 'settings-form') return;
   const { mode } = form.dataset;
-  const english = isEnglishMode(mode);
+  const english = isTextMode(mode);
   const table = mode === 'mixed' || english ? null : route.table;
   const values = new FormData(form);
   const config = {
     ...configFor(table, mode),
     count: Number(values.get('count')), order: values.get('order'), timer: values.has('timer')
   };
+  if (english) Object.assign(config, {
+    hints: values.has('hints'), explanations: values.has('explanations'), difficulty: values.get('difficulty'),
+    shuffleChoices: values.has('shuffleChoices'), ...(isEnglishMode(mode) ? { audioRate: Number(values.get('audioRate')) } : {})
+  });
   if (!english) {
     Object.assign(config, { min: Number(values.get('min')), max: Number(values.get('max')), swap: values.has('swap') });
     if (config.min > config.max) {
@@ -1154,6 +1215,7 @@ document.addEventListener('change', event => {
     filters.table = 'all';
     filters.mode = 'all';
   }
+  if (filter === 'table') filters.mode = 'all';
   if (filter !== 'metric') {
     filters.historyPage = 0;
     chartOffset = 0;
@@ -1178,10 +1240,7 @@ document.addEventListener('keydown', event => {
     document.querySelector('#open-menu')?.focus();
   }
 });
-window.addEventListener('hashchange', () => {
-  if (location.hash.startsWith(linkHash)) openCloud();
-  else navigate();
-});
+window.addEventListener('hashchange', navigate);
 window.addEventListener('online', () => syncHistory({ pull: true }));
 window.addEventListener('offline', () => updateSync('local'));
 window.addEventListener('pagehide', () => {
@@ -1202,4 +1261,5 @@ setInterval(() => {
   const elapsed = document.querySelector('#elapsed');
   if (elapsed && round?.status === 'question') elapsed.textContent = duration(activeTime(round));
 }, 250);
+renderSignIn();
 openCloud();
