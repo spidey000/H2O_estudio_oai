@@ -403,31 +403,6 @@ select {
     linear-gradient(90deg,#ff986215 1px,transparent 1px) 0 0 / 2.2rem 2.2rem;
   mask-image: radial-gradient(ellipse,#000 27%,transparent 78%);
 }
-.game-eyebrow { justify-content: center; margin: .2rem 0 .48rem; }
-.equation { font-family: var(--heading); font-size: clamp(3.35rem, 14vw, 6.35rem); line-height: .98; font-variant-numeric: tabular-nums; }
-.equation span { color: var(--gold); font-size: .8em; }
-.answer-form { margin-top: .85rem; }
-#answer {
-  display: block; width: min(8.25rem, 100%); height: 4rem; margin: 0 auto;
-  text-align: center; border-radius: .55rem; border: 1px solid #976251;
-  background: #180e15; color: var(--text); caret-color: var(--gold);
-  font-family: var(--heading); font-size: 2.58rem; line-height: 1; font-variant-numeric: tabular-nums;
-}
-#answer::placeholder { color: #ad8188; }
-#answer[aria-disabled="true"] { border-color: currentColor; outline: 0; }
-.game-panel[data-feedback="correct"] #answer { color: #b6f5ce; background: #143427; }
-.game-panel[data-feedback="wrong"] #answer { color: #ffc0c3; background: #391722; }
-.game-action { margin-top: .65rem; }
-.game-action .button, .next-button { min-width: min(100%, 10rem); }
-.answer-help {
-  display: flex; justify-content: center; align-items: center; gap: .35rem;
-  margin-top: .65rem; font-size: .75rem; color: var(--muted);
-}
-.feedback { display: flex; justify-content: center; align-items: center; gap: .45rem; margin-top: .64rem; font-weight: 700; }
-.feedback:empty { display: none; }
-[data-feedback="correct"] .feedback { color: #c6f7d8; }
-[data-feedback="wrong"] .feedback { color: #ffe2e2; }
-.next-button { margin-top: .63rem; background: #831e36; }
 .return-link { display: block; width: fit-content; margin: .55rem auto 0; padding: .5rem; }
 .round-complete { padding: 1.3rem .85rem; }
 .round-complete h2 { font-family: var(--heading); font-size: clamp(2rem, 8vw, 4rem); line-height: 1; }
@@ -746,8 +721,6 @@ body { background: radial-gradient(ellipse at 70% 0, #182635, transparent 47rem)
 .exercise-card p { margin-bottom: .35rem; }
 .exercise-card .exercise-card-bottom { margin-top: .35rem; }
 .game-panel, .round-complete { border-color: #3d5868; background: radial-gradient(ellipse at 50% 20%, #243d51, #141f2b 75%); }
-.math-panel { background: radial-gradient(ellipse at 50% 20%, #24433e, #141f2b 75%); }
-.math-scenario { max-width: 32rem; margin: .35rem auto; color: #d6e8e4; }
 .mission-speaker { color: var(--cyan); font-size: .85rem; font-weight: 650; }
 .english-clue { background: #162330; border-color: #415f70; font-size: .94rem; }
 .english-choice, .word-token { background: #1d3040; border-color: #54758a; }
@@ -808,15 +781,6 @@ body { background: radial-gradient(ellipse at 70% 0, #182635, transparent 47rem)
 }
 
 .subject-matematicas { --accent: var(--mint); --art: url('/assets/robots.webp'); }
-.math-panel[data-feedback="correct"] {
-  background: linear-gradient(155deg, #1d5e40, #153d2d);
-  border-color: #69d69a;
-}
-.math-panel[data-feedback="wrong"] {
-  background: linear-gradient(155deg, #812b3c, #481d29);
-  border-color: #ff8290;
-}
-
 .unit-heading { margin-bottom: .45rem; font: 800 2rem/1.1 'Barlow Condensed', sans-serif; }
 .unit-animals { --accent: var(--mint); --art: url('/assets/ingles-animals.webp'); }
 .unit-bedroom { --accent: var(--gold); --art: url('/assets/ingles-bedroom.webp'); }
@@ -866,16 +830,6 @@ body { background: radial-gradient(ellipse at 70% 0, #182635, transparent 47rem)
 .exam-corrections li { padding: .45rem .3rem; border-bottom: 1px solid var(--line); }
 .exam-corrections li p { margin: .25rem 0 0; color: var(--muted); }
 
-.math-countdown {
-  display: inline-flex; align-items: center; justify-content: flex-end; gap: .45rem;
-  min-width: 6rem; padding: .18rem .55rem; border: 1px solid #426d63; border-radius: .6rem;
-  background: #172f2c; color: #b6f3d9; transform-origin: right center;
-}
-.math-countdown[data-urgent="true"] { border-color: #b76a74; background: #49232d; color: #ffd1d6; }
-.countdown-digits { white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1; }
-.math-countdown .countdown-seconds { color: inherit; font: 800 2.15rem/1 var(--heading); }
-.countdown-decimal { font-size: 1.16rem; font-weight: 750; }
-.countdown-unit { font-size: .79rem; }
 .math-time-setting input[type="number"] {
   width: 5.2rem; height: auto; min-height: 2.75rem; padding: .35rem .45rem;
   color: var(--text); background: #101923; border: 1px solid var(--line); border-radius: .45rem;

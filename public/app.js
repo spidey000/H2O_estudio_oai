@@ -4,6 +4,7 @@ import { LESSONS, STUDY_DEFAULTS, studyActivity, textItem } from './curriculum.j
 import { renderEnglishIntro, renderEnglishQuestion } from './english-view.js';
 import { EXAMS, examPath, examProgress } from './exams.js';
 import { renderExamCard, renderExamPath, renderSimulationAnswers } from './exam-view.js';
+import { renderPracticeHeader, renderMathPractice, updateMathProgress, updateMathCard, updateMathEntry } from './practice-view.js';
 
 const icons = {
   bolt: '<path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/>',
@@ -21,6 +22,8 @@ const icons = {
   play: '<path d="m8 5 12 7-12 7Z" fill="currentColor"/>',
   check: '<path d="m5 12 4 4L19 6"/>',
   cross: '<path d="m6 6 12 12M18 6 6 18"/>',
+  gear: '<path d="M10 3h4l.5 2.4 2 .9 2.1-1.3 2.8 2.8-1.3 2.1.9 2 2.4.5v4l-2.4.5-.9 2 1.3 2.1-2.8 2.8-2.1-1.3-2 .9-.5 2.4h-4l-.5-2.4-2-.9-2.1 1.3-2.8-2.8 1.3-2.1-.9-2L1 16.4v-4l2.4-.5.9-2L3 7.8 5.8 5l2.1 1.3 2-.9z" transform="translate(2 0) scale(.83)"/><circle cx="12" cy="12" r="3"/>',
+  backspace: '<path d="M8 5h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-6-7zM11 9l6 6m0-6-6 6"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   cloud: '<path d="M7.5 18H17a4 4 0 0 0 0-8h-.5a6 6 0 0 0-11.6 1.8A3.5 3.5 0 0 0 7.5 18Z"/>',
   key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8 2 2-2 2 1 1-2 2-1-1-4 4"/>',
@@ -109,6 +112,11 @@ const exercisePath = (table, mode) => {
   return mode === 'mixed' ? mixedPath : `${lessonPath(table)}/${mode}`;
 };
 const currentRound = () => route.page === 'exercise' ? rounds[exerciseKey(route.table, route.mode)] : null;
+const mathPractice = () => {
+  const round = currentRound();
+  return round && !isTextMode(round.mode) && round.status !== 'complete';
+};
+const maxAnswerDigits = String(TABLES.at(-1) ** 2).length;
 const configFor = (table, mode) => {
   const saved = settings[exerciseKey(table, mode)]?.config;
   if (saved) return saved;
@@ -120,8 +128,8 @@ const englishHistory = '#/progreso?asignatura=ingles&leccion=to-be';
 const mixedCount = config => config.tables.length ? `${config.tables.length} ${config.tables.length === 1 ? 'tabla' : 'tablas'} · ${Math.max(config.count, config.tables.length)} preguntas` : 'Elige al menos una tabla';
 const recent = () => [...attempts].sort((a, b) => b.at - a.at);
 const lessonLink = (table, content, className = '') => `<a class="${className}" href="${lessonPath(table)}">${content}</a>`;
-const statusText = () => ({
-  loading: 'Conectando', synced: 'En la nube', local: 'Sin conexión',
+const statusText = (practice = false) => ({
+  loading: 'Conectando', synced: practice ? 'Guardado' : 'En la nube', local: 'Sin conexión',
   pending: 'Guardando…', error: 'Fallo de guardado'
 })[syncState];
 
@@ -132,7 +140,7 @@ function mergeAttempts(...lists) {
 function updateSync(status) {
   syncState = status;
   for (const badge of document.querySelectorAll('[data-sync-label]')) {
-    badge.textContent = statusText();
+    badge.textContent = statusText(badge.dataset.syncLabel === 'practice');
     badge.parentElement.dataset.sync = status;
   }
 }
@@ -345,6 +353,10 @@ function renderSidebar() {
 }
 
 function renderTopbar() {
+  if (mathPractice()) {
+    selectors.topbar.innerHTML = renderPracticeHeader(route.mode, menuOpen, syncState, statusText(true), icon);
+    return;
+  }
   const segments = {
     home: ['Panel de control'],
     math: ['Matemáticas'],
@@ -731,7 +743,7 @@ function activeTime(round) {
 
 function paintMathCountdown(round) {
   const timer = document.querySelector('#math-countdown');
-  if (!timer) return;
+  if (!timer || timer.hidden) return;
   const remaining = mathTimeLimit(round.settings) - activeTime(round);
   const tenths = Math.ceil(remaining / 100);
   if (timer.dataset.tenths === String(tenths)) return;
@@ -792,7 +804,7 @@ function ensureRound() {
   const key = exerciseKey(route.table, route.mode);
   if (!rounds[key]) saveRound(createRound(route.table, route.mode, configFor(route.table, route.mode), undefined, attempts));
   const round = rounds[key];
-  if (round.status === 'correct' && round.advanceAt && Date.now() >= round.advanceAt) nextQuestion(false);
+  if (round.status === 'correct' && round.advanceAt && Date.now() >= round.advanceAt) advanceRound(round);
   return currentRound();
 }
 
@@ -837,41 +849,19 @@ function renderExercise() {
       <a class="text-link return-link" href="${backPath}">${backLabel}</a>
     </section>`;
   }
-  return `<section class="game-layout">${header}
-    <div id="game-progress" class="game-progress"></div>
-    <div id="game-panel" class="game-panel math-panel">
-      <div class="game-deco" aria-hidden="true"></div>
-      <p class="eyebrow game-eyebrow">ENCARGO DEL TALLER</p>
-      <p class="math-scenario" id="math-scenario"></p>
-      <div class="equation" id="equation"></div>
-      <form class="answer-form" id="answer-form" autocomplete="off">
-        <label class="sr-only" for="answer">Tu respuesta</label>
-        <input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done" maxlength="3" ${round.status === 'question' ? 'autofocus' : ''} id="answer" name="answer" placeholder="?" aria-describedby="answer-help" spellcheck="false">
-        <div class="game-action" id="game-action"><button type="submit" class="button primary">${icon('check', 19)} Comprobar</button></div>
-        <p id="answer-help" class="answer-help">${icon('keyboard', 16)} Escribe el resultado y pulsa Intro o Comprobar</p>
-      </form>
-      <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
-      <button class="button primary next-button" type="button" data-action="next" hidden>Siguiente</button>
-    </div>
-    <a class="text-link return-link" href="${backPath}">${backLabel}</a>
-  </section>`;
+  return renderMathPractice({ title: mode.label, tables: roundLabel, backPath, backLabel }, icon);
 }
 
 function drawQuestion({ focus = false } = {}) {
   const round = currentRound();
-  const panel = document.querySelector('#game-panel');
-  if (!panel || !round || round.status === 'complete') return;
-  const isQuestion = round.status === 'question';
-  panel.dataset.feedback = isQuestion ? '' : round.status;
-  const text = isTextMode(round.mode);
-  const clock = !round.settings.timer ? '' : text
-    ? `<span class="game-timer" role="timer" aria-label="Tiempo transcurrido">${icon('clock', 17)} <strong id="elapsed">${duration(activeTime(round))}</strong></span>`
-    : `<span class="math-countdown" id="math-countdown" role="timer" aria-label="Tiempo restante">
-        ${icon('clock', 19)}<span class="countdown-digits"><strong class="countdown-seconds"></strong><span class="countdown-decimal"></span><span class="countdown-unit"> s</span></span>
-      </span>`;
-  document.querySelector('#game-progress').innerHTML = `<div><span>Pregunta <strong>${round.index + 1} de ${round.questions.length}</strong></span>${clock}</div><div class="progress-track"><span style="width:${round.attempts.length * 100 / round.questions.length}%"></span></div>`;
-  if (!text) paintMathCountdown(round);
-  if (text) {
+  if (!round || round.status === 'complete') return;
+  if (isTextMode(round.mode)) {
+    const panel = document.querySelector('#game-panel');
+    if (!panel) return;
+    const isQuestion = round.status === 'question';
+    panel.dataset.feedback = isQuestion ? '' : round.status;
+    const clock = round.settings.timer ? `<span class="game-timer" role="timer" aria-label="Tiempo transcurrido">${icon('clock', 17)} <strong id="elapsed">${duration(activeTime(round))}</strong></span>` : '';
+    document.querySelector('#game-progress').innerHTML = `<div><span>Pregunta <strong>${round.index + 1} de ${round.questions.length}</strong></span>${clock}</div><div class="progress-track"><span style="width:${round.attempts.length * 100 / round.questions.length}%"></span></div>`;
     const item = textItem(round.mode, round.questions[round.index]);
     const transcriptOpen = panel.dataset.item === item.id && panel.querySelector('.english-transcript')?.open;
     panel.innerHTML = renderEnglishQuestion(item, round, icon, LESSONS[round.lesson], studyActivity(round.mode));
@@ -881,49 +871,47 @@ function drawQuestion({ focus = false } = {}) {
     if (focus) panel.querySelector(isQuestion ? '#english-prompt' : '[data-action="next"]')?.focus({ preventScroll: true });
     return;
   }
-  const { factor, flipped, table = round.table } = round.questions[round.index];
+  if (!document.querySelector('#math-console')) return;
+  const { factor, flipped, table = round.table, level = round.level } = round.questions[round.index];
   const [left, right] = flipped ? [factor, table] : [table, factor];
-  const level = round.questions[round.index].level ?? round.level ?? 1;
   const [speaker, noun, group] = mathMission(table, factor, round.index);
-  document.querySelector('#math-scenario').textContent = level === 3
-    ? `${speaker} tiene ${left} ${left === 1 ? group[0] : group[1]} con ${right === 1 ? noun[0] : `${right} ${noun[1]}`} en cada una. ¿Cuántas piezas hay en total?`
-    : `${speaker} necesita contar ${noun[1]} antes de probar la armadura.`;
-  const equation = document.querySelector('#equation');
-  equation.hidden = level === 3 && isQuestion;
-  equation.innerHTML = `${left} <span>×</span> ${right}`;
-  const input = document.querySelector('#answer');
-  input.value = round.draft;
-  input.setAttribute('aria-disabled', String(!isQuestion));
-  input.form.hidden = round.status === 'wrong';
-  const action = document.querySelector('#game-action');
-  action.hidden = !isQuestion;
-  action.querySelector('button').disabled = !isQuestion;
-  document.querySelector('#answer-help').hidden = !isQuestion;
-  const feedback = document.querySelector('#feedback');
-  feedback.innerHTML = isQuestion ? '' : round.status === 'correct'
-    ? `${icon('check', 24)} <span>¡Correcto, Hugo!</span>`
-    : `${icon('cross', 24)} <span>${round.elapsed === mathTimeLimit(round.settings) ? 'Tiempo agotado. ' : ''}Solución: <strong>${left} × ${right} = ${table * factor}</strong></span>`;
-  const next = panel.querySelector('[data-action="next"]');
-  next.hidden = round.status !== 'wrong';
-  if (round.status === 'wrong' && focus) next.focus({ preventScroll: true });
-  else if (isQuestion && focus) focusMathAnswer();
+  const prompt = level === 3
+    ? `${speaker} tiene ${left} ${left === 1 ? group[0] : group[1]} con ${right === 1 ? noun[0] : `${right} ${noun[1]}`} en cada una. ¿Cuántas piezas hay?`
+    : '¡Carguemos el reactor!';
+  updateMathProgress(round, icon);
+  paintMathCountdown(round);
+  updateMathCard({ round, prompt, left, right, timedOut: round.elapsed === mathTimeLimit(round.settings) }, icon);
+  if (focus) {
+    if (round.status === 'wrong' && !menuOpen && !selectors.dialog.open && !document.hidden) {
+      document.querySelector('#stark-action').focus({ preventScroll: true });
+    } else {
+      focusMathAnswer();
+    }
+  }
   clearTimeout(advanceTimer);
   if (round.status === 'correct') {
-    advanceTimer = setTimeout(() => nextQuestion(), Math.max(0, round.advanceAt - Date.now()));
+    const index = round.index;
+    advanceTimer = setTimeout(() => {
+      if (currentRound() === round && round.index === index) nextQuestion();
+    }, Math.max(0, round.advanceAt - Date.now()));
   }
 }
 
-function nextQuestion(focus = true) {
-  const round = currentRound();
-  if (!round || !['correct', 'wrong'].includes(round.status)) return;
+function advanceRound(round) {
   clearTimeout(advanceTimer);
-  englishAudio.pause();
   round.index++;
   round.draft = isTextMode(round.mode) ? null : '';
   round.elapsed = 0;
   delete round.advanceAt;
   round.status = round.index === round.questions.length ? 'complete' : 'question';
   saveRound(round);
+}
+
+function nextQuestion(focus = true) {
+  const round = currentRound();
+  if (!round || !['correct', 'wrong'].includes(round.status)) return;
+  englishAudio.pause();
+  advanceRound(round);
   if (round.status === 'complete') {
     renderView();
     if (focus) document.querySelector('.complete-actions button')?.focus({ preventScroll: true });
@@ -933,28 +921,38 @@ function nextQuestion(focus = true) {
   }
 }
 
-function submitAnswer(input) {
+function updateMathDraft(key) {
+  if (!mathPractice() || selectors.dialog.open || menuOpen) return;
   const round = currentRound();
-  if (round?.status !== 'question') return;
+  if (round.status !== 'question') return;
   const limit = mathTimeLimit(round.settings);
   if (limit !== null && activeTime(round) >= limit) {
     gradeMathAnswer(round, round.draft);
     return;
   }
-  const value = input.value.replace(/\D/g, '').slice(0, 3);
-  if (!value) {
-    focusMathAnswer();
-    return;
+  const draft = key === 'Backspace' ? round.draft.slice(0, -1) : (round.draft + key).slice(0, maxAnswerDigits);
+  if (draft === round.draft) return;
+  round.draft = draft;
+  updateMathEntry(round);
+  saveRound(round);
+}
+
+function commitMathAnswer() {
+  if (!mathPractice() || selectors.dialog.open || menuOpen) return;
+  const round = currentRound();
+  if (round.status === 'wrong') {
+    // Comprobar and Siguiente share a button. A rapid second tap must not dismiss the correction.
+    if (Date.now() - round.attempts.at(-1)?.at >= 240) nextQuestion();
+  } else if (round.status === 'question') {
+    const limit = mathTimeLimit(round.settings);
+    if (round.draft !== '' || (limit !== null && activeTime(round) >= limit)) gradeMathAnswer(round, round.draft);
   }
-  // Focus during the submit gesture so a correct answer keeps the mobile keyboard open.
-  focusMathAnswer();
-  gradeMathAnswer(round, value);
 }
 
 function gradeMathAnswer(round, value) {
   const question = round.questions[round.index];
   const { table = round.table, factor, flipped } = question;
-  const answer = value ? Number(value) : null;
+  const answer = value === '' ? null : Number(value);
   const correct = answer === table * factor;
   round.draft = value;
   saveAttempt(round, { table, factor, flipped, level: question.level ?? round.level ?? 1, answer, correct });
@@ -1021,6 +1019,11 @@ function playEnglishAudio(clip) {
 
 function renderView() {
   const renderer = { home: renderHome, math: renderMath, lesson: renderLesson, english: renderEnglishLesson, subject: renderSubject, topic: renderTopic, exams: renderExams, exam: () => renderExamPath(route.exam, attempts, rounds, icon), exercise: renderExercise, stats: renderStats }[route.page];
+  const showConsole = Boolean(mathPractice());
+  if (document.body.classList.contains('math-training') !== showConsole) {
+    document.body.classList.toggle('math-training', showConsole);
+    renderTopbar();
+  }
   selectors.view.innerHTML = renderer();
   if (route.page === 'exercise') {
     resumeRound();
@@ -1292,6 +1295,11 @@ document.addEventListener('click', async event => {
   }
   if (action === 'restart') newRound();
   if (action === 'next') nextQuestion();
+  if (action === 'math-digit' || action === 'math-delete') {
+    updateMathDraft(action === 'math-delete' ? 'Backspace' : value);
+    if (event.detail > 0) focusMathAnswer();
+  }
+  if (action === 'math-commit') commitMathAnswer();
   if (action === 'english-choice' || action === 'english-word' || action === 'english-remove') updateEnglishAnswer(action, value);
   if (action === 'english-check') submitEnglishAnswer();
   if (action === 'english-audio') playEnglishAudio(value);
@@ -1338,7 +1346,6 @@ document.addEventListener('click', async event => {
 document.addEventListener('submit', event => {
   event.preventDefault();
   const form = event.target;
-  if (form.id === 'answer-form') submitAnswer(form.elements.answer);
   if (form.id === 'mixed-form') {
     updateMixedSelection(form);
     newRound('mixed');
@@ -1376,27 +1383,6 @@ document.addEventListener('submit', event => {
   showToast('Ajustes guardados');
 });
 
-document.addEventListener('beforeinput', event => {
-  if (event.target.id !== 'answer') return;
-  if (currentRound()?.status !== 'question' || (event.data && /[^0-9]/.test(event.data) && event.inputType === 'insertText')) event.preventDefault();
-});
-document.addEventListener('input', event => {
-  if (event.target.id !== 'answer') return;
-  const round = currentRound();
-  if (!round) return;
-  if (round.status !== 'question') {
-    event.target.value = round.draft;
-    return;
-  }
-  const limit = mathTimeLimit(round.settings);
-  if (limit !== null && activeTime(round) >= limit) {
-    gradeMathAnswer(round, round.draft);
-    return;
-  }
-  event.target.value = event.target.value.replace(/\D/g, '').slice(0, 3);
-  round.draft = event.target.value;
-  saveRound(round);
-});
 document.addEventListener('change', event => {
   const { form, name, checked } = event.target;
   const seconds = form?.id === 'settings-form' && form.elements.timeoutSeconds;
@@ -1438,6 +1424,21 @@ document.addEventListener('keydown', event => {
     setMenu(false);
     resumeRound();
     if (!focusMathAnswer()) document.querySelector('#open-menu')?.focus();
+    return;
+  }
+  if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+      selectors.dialog.open || menuOpen || !mathPractice()) return;
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  const inside = target.closest('#math-console');
+  if (!inside && target !== document.body && target !== document.documentElement) return;
+  if (target.closest('textarea, select, [contenteditable], input:not(#answer)')) return;
+  if (event.key === 'Enter' && !target.closest('button, a')) {
+    event.preventDefault();
+    if (!event.repeat) commitMathAnswer();
+  } else if (/^[0-9]$/.test(event.key) || event.key === 'Backspace') {
+    event.preventDefault();
+    updateMathDraft(event.key);
   }
 });
 window.addEventListener('hashchange', navigate);
