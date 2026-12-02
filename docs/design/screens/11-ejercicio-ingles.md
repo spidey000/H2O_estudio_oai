@@ -92,3 +92,7 @@ Place one full-width "Comprobar" button below the options, in muted crimson to r
 ```
 
 </details>
+
+## Verificación en Vercel
+
+[Captura del rediseño a 390 px CSS](../captures/deploy-f32408a/11-escucha.jpg) con datos de prueba.

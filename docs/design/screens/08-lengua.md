@@ -97,3 +97,7 @@ At the bottom place a quiet small J.A.R.V.I.S. tip panel reading "Elige una lecc
 ```
 
 </details>
+
+## Verificación en Vercel
+
+[Captura del rediseño a 390 px CSS](../captures/deploy-f32408a/08-lengua.jpg) con datos de prueba.

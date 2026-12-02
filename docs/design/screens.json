@@ -19,7 +19,8 @@
       "fixture_only": true,
       "image": "references/01-inicio.png",
       "spec": "screens/01-inicio.md",
-      "original_capture": "captures/01-inicio.jpg"
+      "original_capture": "captures/01-inicio.jpg",
+      "deployment_capture": "captures/deploy-f32408a/01-inicio.jpg"
     },
     {
       "id": "02",
@@ -30,7 +31,8 @@
       "fixture_only": true,
       "image": "references/02-matematicas.png",
       "spec": "screens/02-matematicas.md",
-      "original_capture": "captures/02-matematicas.jpg"
+      "original_capture": "captures/02-matematicas.jpg",
+      "deployment_capture": "captures/deploy-f32408a/02-matematicas.jpg"
     },
     {
       "id": "03",
@@ -42,7 +44,8 @@
       "image": "references/03-ajustes-ejercicio.png",
       "spec": "screens/03-ajustes-ejercicio.md",
       "context": "Diálogo Ajustes del ejercicio abierto desde los ajustes de Práctica combinada; no tiene una ruta web independiente.",
-      "original_capture": "captures/03-ajustes-ejercicio.jpg"
+      "original_capture": "captures/03-ajustes-ejercicio.jpg",
+      "deployment_capture": "captures/deploy-f32408a/03-ajustes.jpg"
     },
     {
       "id": "04",
@@ -53,7 +56,8 @@
       "fixture_only": true,
       "image": "references/04-leccion-tabla6.png",
       "spec": "screens/04-leccion-tabla6.md",
-      "original_capture": "captures/04-leccion-tabla6.jpg"
+      "original_capture": "captures/04-leccion-tabla6.jpg",
+      "deployment_capture": "captures/deploy-f32408a/04-tabla-6.jpg"
     },
     {
       "id": "05",
@@ -64,7 +68,8 @@
       "fixture_only": true,
       "image": "references/05-ciencias.png",
       "spec": "screens/05-ciencias.md",
-      "original_capture": "captures/05-ciencias.jpg"
+      "original_capture": "captures/05-ciencias.jpg",
+      "deployment_capture": "captures/deploy-f32408a/05-ciencias.jpg"
     },
     {
       "id": "06",
@@ -75,7 +80,8 @@
       "fixture_only": true,
       "image": "references/06-leccion-ciencias.png",
       "spec": "screens/06-leccion-ciencias.md",
-      "original_capture": "captures/06-leccion-ciencias.jpg"
+      "original_capture": "captures/06-leccion-ciencias.jpg",
+      "deployment_capture": "captures/deploy-f32408a/06-agua.jpg"
     },
     {
       "id": "07",
@@ -86,7 +92,8 @@
       "fixture_only": true,
       "image": "references/07-ejercicio-ciencias.png",
       "spec": "screens/07-ejercicio-ciencias.md",
-      "original_capture": "captures/07-ejercicio-ciencias.jpg"
+      "original_capture": "captures/07-ejercicio-ciencias.jpg",
+      "deployment_capture": "captures/deploy-f32408a/07-pregunta-ciencias.jpg"
     },
     {
       "id": "08",
@@ -97,7 +104,8 @@
       "fixture_only": true,
       "image": "references/08-lengua.png",
       "spec": "screens/08-lengua.md",
-      "original_capture": "captures/08-lengua.jpg"
+      "original_capture": "captures/08-lengua.jpg",
+      "deployment_capture": "captures/deploy-f32408a/08-lengua.jpg"
     },
     {
       "id": "09",
@@ -108,7 +116,8 @@
       "fixture_only": true,
       "image": "references/09-ingles.png",
       "spec": "screens/09-ingles.md",
-      "original_capture": "captures/09-ingles.jpg"
+      "original_capture": "captures/09-ingles.jpg",
+      "deployment_capture": "captures/deploy-f32408a/09-ingles.jpg"
     },
     {
       "id": "10",
@@ -119,7 +128,8 @@
       "fixture_only": true,
       "image": "references/10-leccion-ingles.png",
       "spec": "screens/10-leccion-ingles.md",
-      "original_capture": "captures/10-leccion-ingles.jpg"
+      "original_capture": "captures/10-leccion-ingles.jpg",
+      "deployment_capture": "captures/deploy-f32408a/10-bedroom.jpg"
     },
     {
       "id": "11",
@@ -130,7 +140,8 @@
       "fixture_only": true,
       "image": "references/11-ejercicio-ingles.png",
       "spec": "screens/11-ejercicio-ingles.md",
-      "original_capture": "captures/11-ejercicio-ingles.jpg"
+      "original_capture": "captures/11-ejercicio-ingles.jpg",
+      "deployment_capture": "captures/deploy-f32408a/11-escucha.jpg"
     },
     {
       "id": "12",
@@ -141,7 +152,8 @@
       "fixture_only": true,
       "image": "references/12-examenes.png",
       "spec": "screens/12-examenes.md",
-      "original_capture": "captures/12-examenes.jpg"
+      "original_capture": "captures/12-examenes.jpg",
+      "deployment_capture": "captures/deploy-f32408a/12-examenes.jpg"
     },
     {
       "id": "13",
@@ -152,7 +164,8 @@
       "fixture_only": true,
       "image": "references/13-preparacion-examen.png",
       "spec": "screens/13-preparacion-examen.md",
-      "original_capture": "captures/13-preparacion-examen.jpg"
+      "original_capture": "captures/13-preparacion-examen.jpg",
+      "deployment_capture": "captures/deploy-f32408a/13-recorrido.jpg"
     },
     {
       "id": "14",
@@ -163,7 +176,8 @@
       "fixture_only": true,
       "image": "references/14-progreso.png",
       "spec": "screens/14-progreso.md",
-      "original_capture": "captures/14-progreso.jpg"
+      "original_capture": "captures/14-progreso.jpg",
+      "deployment_capture": "captures/deploy-f32408a/14-progreso.jpg"
     },
     {
       "id": "15",
@@ -175,7 +189,8 @@
       "image": "references/15-perfil.png",
       "spec": "screens/15-perfil.md",
       "context": "Diálogo de perfil abierto sobre Inicio; no tiene una ruta web independiente.",
-      "original_capture": "captures/15-perfil.jpg"
+      "original_capture": "captures/15-perfil.jpg",
+      "deployment_capture": "captures/deploy-f32408a/15-perfil.jpg"
     },
     {
       "id": "16",
@@ -186,7 +201,8 @@
       "fixture_only": true,
       "image": "references/16-practica-matematicas.png",
       "spec": "screens/16-practica-matematicas.md",
-      "original_capture": "captures/16-practica-matematicas.jpg"
+      "original_capture": "captures/16-practica-matematicas.jpg",
+      "deployment_capture": "captures/deploy-f32408a/16-multiplicar.jpg"
     }
   ],
   "style_master": "references/00-style-master.png",

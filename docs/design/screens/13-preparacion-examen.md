@@ -91,3 +91,7 @@ Conclude with one small, reassuring line: "Supera una etapa para abrir la siguie
 ```
 
 </details>
+
+## Verificación en Vercel
+
+[Captura del rediseño a 390 px CSS](../captures/deploy-f32408a/13-recorrido.jpg) con datos de prueba.

@@ -107,6 +107,7 @@ function main() {
     safeFile(screen.image);
     safeFile(screen.spec);
     if (screen.original_capture !== undefined) safeFile(screen.original_capture);
+    if (screen.deployment_capture !== undefined) safeFile(screen.deployment_capture);
   }
   safeFile(master);
   const discovered = [...scanImages('references'), ...scanImages('captures')];
@@ -143,7 +144,7 @@ function main() {
   });
   const available = new Set(nextAssets.map(asset => asset.path));
   for (const screen of manifest.screens) {
-    for (const file of [screen.image, screen.original_capture].filter(Boolean))
+    for (const file of [screen.image, screen.original_capture, screen.deployment_capture].filter(Boolean))
       assert(available.has(file), `Referencia sin asset: ${file}`);
   }
   assert(available.has(master), 'El master debe figurar en assets.json.');

@@ -10,6 +10,17 @@ Las imágenes de esta galería son propuestas visuales. La guía y los tokens no
 - [Primera dirección visual aprobada por el usuario](references/00-approved-direction.png).
 - [Captura original aportada por el usuario](captures/00-user-original.png).
 
+## Comparación con el rediseño desplegado
+
+Capturas de Vercel del código de la revisión `f32408a`, a 390 × 844 px CSS. Las rondas, los ajustes y los resultados de las imágenes proceden de una sesión de prueba. En cada lámina se ve arriba la referencia y abajo la pantalla implementada.
+
+- [Inicio, selección de tablas, ajustes y Tabla del 6](captures/deploy-f32408a/comparacion-1.jpg)
+- [Ciencias, ciclo del agua, ejercicio y Lengua](captures/deploy-f32408a/comparacion-2.jpg)
+- [Inglés, Bedroom, escucha y exámenes](captures/deploy-f32408a/comparacion-3.jpg)
+- [Recorrido de examen, progreso, perfil y práctica matemática](captures/deploy-f32408a/comparacion-4.jpg)
+
+Cada ficha enlaza la captura individual del despliegue.
+
 ## Las 16 propuestas
 
 |  |  |  |  |

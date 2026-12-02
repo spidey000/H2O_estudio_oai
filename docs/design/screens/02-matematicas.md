@@ -89,3 +89,7 @@ A small footer within the panel may say ‘Tablas 6, 7 y 8’ to confirm the sel
 ```
 
 </details>
+
+## Verificación en Vercel
+
+[Captura del rediseño a 390 px CSS](../captures/deploy-f32408a/02-matematicas.jpg) con datos de prueba.

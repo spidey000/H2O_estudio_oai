@@ -90,3 +90,7 @@ Use strong hierarchy and economical spacing so the learning material is readable
 ```
 
 </details>
+
+## Verificación en Vercel
+
+[Captura del rediseño a 390 px CSS](../captures/deploy-f32408a/06-agua.jpg) con datos de prueba.

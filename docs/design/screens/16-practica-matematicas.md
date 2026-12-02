@@ -91,3 +91,7 @@ Below place a full-width crimson and gold "Comprobar" button, slightly muted bec
 ```
 
 </details>
+
+## Verificación en Vercel
+
+[Captura del rediseño a 390 px CSS](../captures/deploy-f32408a/16-multiplicar.jpg) con datos de prueba.

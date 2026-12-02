@@ -93,3 +93,7 @@ The screen must feel like a coherent learning journey: lesson identity, selected
 ```
 
 </details>
+
+## Verificación en Vercel
+
+[Captura del rediseño a 390 px CSS](../captures/deploy-f32408a/04-tabla-6.jpg) con datos de prueba.

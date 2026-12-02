@@ -90,3 +90,7 @@ Keep navigation inside the shared menu and remove the redundant ‘Panel de cont
 ```
 
 </details>
+
+## Verificación en Vercel
+
+[Captura del rediseño a 390 px CSS](../captures/deploy-f32408a/01-inicio.jpg) con datos de prueba.

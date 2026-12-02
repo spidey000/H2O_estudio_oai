@@ -93,3 +93,7 @@ At the bottom, show the existing pending listening session as "Reconoce el inven
 ```
 
 </details>
+
+## Verificación en Vercel
+
+[Captura del rediseño a 390 px CSS](../captures/deploy-f32408a/10-bedroom.jpg) con datos de prueba.

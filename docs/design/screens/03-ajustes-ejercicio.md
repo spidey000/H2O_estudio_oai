@@ -93,3 +93,7 @@ Use generous vertical grouping, crisp Spanish typography, and touch targets of a
 ```
 
 </details>
+
+## Verificación en Vercel
+
+[Captura del rediseño a 390 px CSS](../captures/deploy-f32408a/03-ajustes.jpg) con datos de prueba.

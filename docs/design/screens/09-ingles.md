@@ -95,3 +95,7 @@ Finish with a compact helper line "Abre un módulo y elige tu misión." No extra
 ```
 
 </details>
+
+## Verificación en Vercel
+
+[Captura del rediseño a 390 px CSS](../captures/deploy-f32408a/09-ingles.jpg) con datos de prueba.

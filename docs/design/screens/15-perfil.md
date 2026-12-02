@@ -92,3 +92,7 @@ Use large touch targets, generous whitespace, subtle material layering and crisp
 ```
 
 </details>
+
+## Verificación en Vercel
+
+[Captura del rediseño a 390 px CSS](../captures/deploy-f32408a/15-perfil.jpg) con datos de prueba.

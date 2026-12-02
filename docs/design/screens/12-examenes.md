@@ -88,3 +88,7 @@ Below the exam card, add a small J.A.R.V.I.S. guidance panel that explains the e
 ```
 
 </details>
+
+## Verificación en Vercel
+
+[Captura del rediseño a 390 px CSS](../captures/deploy-f32408a/12-examenes.jpg) con datos de prueba.

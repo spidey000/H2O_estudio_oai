@@ -86,3 +86,7 @@ Anchor one full-width "Comprobar" button below the choices, in visibly muted cri
 ```
 
 </details>
+
+## Verificación en Vercel
+
+[Captura del rediseño a 390 px CSS](../captures/deploy-f32408a/07-pregunta-ciencias.jpg) con datos de prueba.

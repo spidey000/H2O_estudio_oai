@@ -94,3 +94,7 @@ Finish with a compact "Niveles por lección" panel containing the real examples 
 ```
 
 </details>
+
+## Verificación en Vercel
+
+[Captura del rediseño a 390 px CSS](../captures/deploy-f32408a/14-progreso.jpg) con datos de prueba.
