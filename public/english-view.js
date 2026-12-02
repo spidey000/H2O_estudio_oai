@@ -1,4 +1,8 @@
 import { validEnglishAnswer } from './english.js';
+import { artwork, briefing, lessonArtwork } from './mission-ui.js';
+import { reactor } from './stark-ui.js';
+
+const objects = { '🛏️': 'bed', '⏰': 'alarm', '🎸': 'guitar', '🔊': 'speaker', '🖼️': 'photos', '🟧': 'cushions', '🟪': 'rug', '💡': 'lights' };
 
 export function renderEnglishIntro() {
   return `<section class="hero english-hero">
@@ -35,7 +39,7 @@ function choiceControls(item, draft, status, language, round) {
     const { label, symbol, lang } = item.choices[index];
     const feedback = status !== 'question' && index === item.correct ? ' right-choice' : status === 'wrong' && draft === index ? ' wrong-choice' : '';
     return `<button class="english-choice${label.length > 22 && symbol ? ' long-choice' : ''}${feedback}" type="button" data-action="english-choice" data-value="${index}" aria-pressed="${draft === index}" ${status === 'question' ? '' : 'disabled'}>
-      ${symbol ? `<span class="english-picture" aria-hidden="true">${symbol}</span>` : ''}<span lang="${lang ?? (symbol ? 'es' : language)}">${label}</span>
+      ${symbol ? `<span class="english-picture" aria-hidden="true">${objects[symbol] ? artwork(objects[symbol]) : symbol}</span>` : ''}<span lang="${lang ?? (symbol ? 'es' : language)}">${label}</span><span class="choice-ring" aria-hidden="true"></span>
     </button>`;
   }).join('')}</div>`;
 }
@@ -70,17 +74,18 @@ export function renderEnglishQuestion(item, round, icon, lesson, activity) {
     dialogue: 'Contesta por radio'
   }[mode] ?? (activity?.exam ? listening ? 'Escucha y elige' : item.words ? 'Ordena la frase' : 'Completa la etiqueta' :
     activity?.label ?? 'Resuelve la misión');
-  const audio = item.audio ? `<button type="button" class="button secondary english-audio" data-action="english-audio" data-value="${item.audio}">${icon('volume', 19)} ${listening ? 'Escuchar mensaje' : 'Escuchar pregunta'}</button>` : '';
-  return `<div class="game-deco" aria-hidden="true"></div>
-    <p class="mission-speaker">${language === 'es' ? lesson.label : `${item.speaker} · ${lesson?.unit ?? item.scene ?? 'Canal del laboratorio'}`}</p>
-    <h2 class="english-prompt-title" id="english-prompt" tabindex="-1">${title}</h2>
-    ${item.clue ? `<div class="english-clue">${item.symbol ? `<span aria-hidden="true">${item.symbol}</span>` : ''}<p>${item.clue}</p></div>` : ''}
-    ${activity?.instructions ? `<p class="english-instructions">${activity.instructions}</p>` : ''}
+  const audio = item.audio ? `<button type="button" class="mission-audio" data-action="english-audio" data-value="${item.audio}"><span>${icon('volume', listening ? 46 : 24)}</span>${listening ? 'Escuchar mensaje' : 'Escuchar pregunta'}</button>` : '';
+  const art = lesson?.subject === 'ciencias' ? (lesson.id === 'agua' && /hielo|congel/.test(item.prompt) ? 'ice' : lessonArtwork[lesson.id]) : null;
+  const prompt = `${reactor()}<h2 class="english-prompt-title" id="english-prompt" tabindex="-1">${listening ? lesson?.id === 'bedroom' ? 'Escucha y elige el objeto.' : title : language === 'es' ? item.prompt : title}</h2>
+    ${art ? artwork(art, 'question-art') : ''}
+    ${item.clue && !listening ? `<div class="english-clue">${item.symbol ? `<span aria-hidden="true">${item.symbol}</span>` : ''}<p>${item.clue}</p></div>` : ''}
+    ${activity?.instructions && lesson?.id !== 'bedroom' ? `<p class="english-instructions">${activity.instructions}</p>` : ''}
     ${item.passage ? `<blockquote class="english-passage" lang="en">${item.passage}</blockquote>` : ''}
-    ${item.prompt && !listening ? `<p class="english-sentence" lang="${language}">${item.prompt.replace('___', '<span class="english-blank">___</span>')}</p>` : ''}
+    ${item.prompt && !listening && language !== 'es' ? `<p class="english-sentence" lang="${language}">${item.prompt.replace('___', '<span class="english-blank">___</span>')}</p>` : ''}
     ${audio}
-    ${listening && !simulation ? `<details class="english-transcript"><summary>Leer la transcripción en inglés</summary><p lang="en">${item.prompt}</p></details>` : ''}
-    ${status === 'question' && settings?.hints !== false && !listening && !simulation ? `<details class="english-transcript study-hint"><summary>Ver ayuda</summary><p>${lesson?.guide[0] ?? (mode === 'order' ? 'En las preguntas de sí o no, coloca am, is o are delante del sujeto.' : 'Con I usa am. Con he, she o it, usa is. Con you, we o they, usa are.')}</p>${workedAudio}</details>` : ''}
+    ${listening && !simulation ? `<details class="english-transcript"><summary>${icon('list',21)} Leer la transcripción en inglés ${icon('down',18)}</summary><p lang="en">${item.prompt}</p></details>` : ''}
+    ${status === 'question' && settings?.hints !== false && !listening && !simulation ? `<details class="english-transcript study-hint"><summary>${icon('bulb',19)} Ver ayuda</summary><p>${lesson?.guide[0] ?? (mode === 'order' ? 'En las preguntas de sí o no, coloca am, is o are delante del sujeto.' : 'Con I usa am. Con he, she o it, usa is. Con you, we o they, usa are.')}</p>${workedAudio}</details>` : ''}`;
+  return `${briefing(`<div class="mission-prompt${listening ? ' listening-prompt' : ''}">${prompt}</div>`)}
     ${item.words ? wordControls(item, draft, status) : choiceControls(item, draft, status, language, round)}
     ${status === 'question' ? `<button type="button" class="button primary english-check" data-action="english-check" ${checkable ? '' : 'disabled'}>${icon('check', 18)} ${simulation ? 'Guardar respuesta' : 'Comprobar'}</button>` : `
       <div class="english-feedback" role="status">
