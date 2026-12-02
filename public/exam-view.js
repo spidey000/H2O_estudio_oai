@@ -63,7 +63,7 @@ export function renderExamPath(exam, attempts, rounds, icon) {
       const action = active ? 'Continuar' : stage.passed ? 'Volver a practicar' : stage.best !== null ? 'Reintentar' : 'Empezar';
       return `<li class="exam-stage" data-state="${stage.passed ? 'passed' : stage.unlocked ? 'ready' : 'locked'}" ${stage === current ? 'aria-current="step"' : ''}>
         <span class="exam-node">${index + 1}${stage.passed ? icon('check',15) : stage.unlocked ? '' : icon('lock',14)}</span>
-        <article class="exam-stage-card ${stage === current ? 'armor' : 'blue-panel'}">${stage === current ? reactor() : ''}<h2>${stage.label}</h2><p>${stage.detail}</p>
+        <article class="exam-stage-card ${stage === current ? 'armor' : 'blue-panel'}">${stage === current ? reactor() : ''}<h2>${stage.label}</h2><p>${({ 'singular-plural': 'this is · these are', posesivos: 'my · our', escucha: 'Escucha a JARVIS', frases: 'Ordena las palabras', simulacro: `${stage.count} preguntas` })[stage.id] ?? stage.detail}</p>
           <p class="exam-target">${stage.best === null ? '' : `Mejor marca ${stage.best}/${stage.count} · `}Objetivo ${stage.goal}/${stage.count} aciertos</p>
           ${stage.unlocked ? `<button class="button ${stage === current ? 'primary' : 'secondary'} compact" type="button" data-action="exam-stage" data-mode="${stage.mode}" aria-label="${action}: ${stage.label}">${action}</button>`
             : `<span class="exam-lock">${icon('lock',14)} Bloqueada</span>`}

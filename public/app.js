@@ -545,7 +545,7 @@ function renderLevelOverview(subject, table, compact = false) {
 }
 
 function renderReviewRow({ label, path, misses }) {
-  return `<div class="review-row blue-panel"><strong>${label}</strong><span>${misses} ${misses === 1 ? 'error' : 'errores'}</span><a class="button primary compact" href="${path}" data-exercise-link aria-label="Repasar: ${label}">${icon('play',15)} Repasar</a></div>`;
+  return `<div class="review-row blue-panel"><strong>${label}</strong><span>${misses} ${misses === 1 ? 'error' : 'errores'}</span><a class="button primary compact" href="${path}" data-exercise-link>${icon('play',15)} Repasar<span class="sr-only">: ${label}</span></a></div>`;
 }
 
 function renderCareer() {
@@ -599,6 +599,7 @@ function renderSubject() {
 
 function renderTopic() {
   const lesson = route.lesson;
+  const selectedTab = document.querySelector(`[data-lesson-tabs=${lesson.id}] [aria-pressed=true]`)?.dataset.value ?? 'learn';
   const exams = EXAMS.filter(exam => exam.lesson === lesson.id);
   const bedroom = lesson.id === 'bedroom';
   const english = lesson.subject === 'ingles';
@@ -622,14 +623,14 @@ function renderTopic() {
     <h1>${title}</h1>${bedroom ? '<p class="eyebrow mission-rule">Vocabulario</p>' : `<p>${lesson.scene}</p>${lessonArtwork[lesson.id] && lesson.subject === 'ciencias' ? artwork(lessonArtwork[lesson.id]) : ''}`}
   </section>
   ${renderLevels(lessonProgress(attempts, lesson.id), true)}
-  <div class="lesson-tabs" data-lesson-tabs>
+  <div class="lesson-tabs" data-lesson-tabs="${lesson.id}">
     <div class="mission-tabs" role="group" aria-label="Contenido de la lección">
       ${(bedroom ? [['learn','Aprender','book'],['exercises',`Ejercicios · ${lesson.modes.length}`,'list'],['progress','Progreso','chart']]
-        : [['learn','Aprende','book'],['example','Ejemplo','list'],['mission','Tu misión','target']]).map(([id,label,mark]) => `<button type="button" data-action="lesson-tab" data-value="${id}" aria-pressed="${id === 'learn'}">${bedroom ? icon(mark,18) : ''}${label}</button>`).join('')}
+        : [['learn','Aprende','book'],['example','Ejemplo','list'],['mission','Tu misión','target']]).map(([id,label,mark]) => `<button type="button" data-action="lesson-tab" data-value="${id}" aria-pressed="${id === selectedTab}">${bedroom ? icon(mark,18) : ''}${label}</button>`).join('')}
     </div>
-    <div data-lesson-panel="learn">${briefing(guide, bedroom ? 'Aprende con J.A.R.V.I.S.' : 'J.A.R.V.I.S.')}</div>
-    ${bedroom ? `<div data-lesson-panel="exercises" hidden>${cards}</div><div data-lesson-panel="progress" hidden>${renderLevelOverview(lesson.subject, lesson.id)}<a class="button secondary" href="${statsPath}">Ver progreso de Bedroom</a></div>`
-      : `<div data-lesson-panel="example" hidden>${briefing(example)}</div><div data-lesson-panel="mission" hidden>${briefing(`<h2>Tu misión</h2><p>${lesson.mission}</p>`)}</div>`}
+    <div data-lesson-panel="learn" ${selectedTab === 'learn' ? '' : 'hidden'}>${briefing(guide, bedroom ? 'Aprende con JARVIS' : 'JARVIS')}</div>
+    ${bedroom ? `<div data-lesson-panel="exercises" ${selectedTab === 'exercises' ? '' : 'hidden'}>${cards}</div><div data-lesson-panel="progress" ${selectedTab === 'progress' ? '' : 'hidden'}>${renderLevelOverview(lesson.subject, lesson.id)}<a class="button secondary" href="${statsPath}">Ver progreso de Bedroom</a></div>`
+      : `<div data-lesson-panel="example" ${selectedTab === 'example' ? '' : 'hidden'}>${briefing(example)}</div><div data-lesson-panel="mission" ${selectedTab === 'mission' ? '' : 'hidden'}>${briefing(`<h2>Tu misión</h2><p>${lesson.mission}</p>`)}</div>`}
   </div>
   ${exams.map(exam => renderExamCard(exam, attempts, rounds, icon)).join('')}
   ${bedroom ? `<section class="lesson-continue blue-panel"><strong>${icon('headphones')} ${activityFor(lead).label}${leadRound && leadRound.status !== 'complete' ? ` · ${leadRound.attempts.length}/${leadRound.questions.length}` : ''}</strong>
@@ -666,7 +667,7 @@ function renderLesson() {
     <details class="reference-panel armor"><summary>${icon('book', 23)} <span><strong>Tabla de referencia</strong><small>Ver las 10 multiplicaciones</small></span>${icon('down', 19)}</summary>
       <div class="reference-grid">${TABLES.map(factor => `<div><span>${table} × ${factor}</span><strong>${table * factor}</strong></div>`).join('')}</div>
     </details>
-    <section class="section-block"><div class="section-heading"><div class="section-title"><span class="section-icon">${icon('chart')}</span><h2>PROGRESO DE ESTA TABLA</h2></div><a class="text-link" href="#/progreso?tabla=${table}">Ver historial</a></div>
+    <section class="section-block"><div class="section-heading"><div class="section-title"><span class="section-icon">${icon('chart')}</span><h2>PROGRESO DE ESTA TABLA</h2></div><a class="text-link" href="#/progreso?tabla=${table}&vista=historial">Ver historial</a></div>
       <div class="stat-grid mini">${statCard('check', 'Aciertos', totals.correct, 'accent-green')}${statCard('cross', 'Errores', totals.wrong, 'accent-red')}${statCard('target', 'Precisión', totals.accuracy === null ? '—' : `${totals.accuracy}%`)}${statCard('clock', 'Tiempo medio', seconds(totals.average))}</div>
     </section>`;
 }
@@ -1167,8 +1168,8 @@ function navigate() {
     route = { page: curriculumLesson.id === ENGLISH_LESSON.id ? 'english' : 'topic', subject: subject.id, lesson: curriculumLesson };
   } else if (pathname === '/progreso') {
     route = { page: 'stats' };
-    statsTab = new URLSearchParams(query).has('ejercicio') ? 'historial' : 'resumen';
     const params = new URLSearchParams(query);
+    statsTab = params.has('ejercicio') || params.get('vista') === 'historial' ? 'historial' : 'resumen';
     const mode = params.get('ejercicio');
     const selectedLesson = params.get('leccion');
     const selectedSubject = params.get('asignatura');

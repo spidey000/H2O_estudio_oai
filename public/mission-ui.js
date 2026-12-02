@@ -18,7 +18,7 @@ export function backLink(path, label, icon) {
   return `<a class="mission-back" href="${path}">${icon('chevron', 17)}${label}</a>`;
 }
 
-export function briefing(content, label = 'J.A.R.V.I.S.') {
+export function briefing(content, label = 'JARVIS') {
   return `<section class="armor briefing"><span class="stark-plate">${label}</span>${content}</section>`;
 }
 
