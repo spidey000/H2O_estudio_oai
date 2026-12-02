@@ -38,7 +38,8 @@ function exerciseFor(key) {
   const [lesson, mode, extra] = key.split(':');
   if (extra !== undefined) return null;
   if (lesson === 'to-be' && Object.hasOwn(ENGLISH_ACTIVITIES, mode)) return { mode, table: null, lesson, english: true };
-  if (studyActivity(mode)?.lesson === lesson) return { mode, table: null, lesson };
+  const activity = studyActivity(mode);
+  if (activity?.lesson === lesson) return { mode, table: null, lesson, english: activity.subject === 'ingles', unit: true };
   if (lesson === 'mixed' && mode === 'mixed') return { mode, table: null };
   const table = Number(lesson);
   return TABLES.includes(table) && String(table) === lesson && ['practice', 'rapid'].includes(mode) ? { table, mode } : null;
@@ -49,7 +50,7 @@ function cleanConfig(value, exercise) {
   const { count, order, timer } = value;
   if (exercise.lesson) {
     const { hints = true, explanations = true, difficulty = 'auto', shuffleChoices = true, audioRate = 1 } = value;
-    const counts = exercise.english ? [4, 6, 8] : [2, 3];
+    const counts = exercise.english && !exercise.unit ? [4, 6, 8] : [2, 3];
     return counts.includes(count) && typeof hints === 'boolean' && typeof explanations === 'boolean' &&
       ['auto', '1', '2', '3'].includes(difficulty) && typeof shuffleChoices === 'boolean' &&
       (!exercise.english || [0.75, 1, 1.15].includes(audioRate))

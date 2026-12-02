@@ -139,5 +139,5 @@ export function correctEnglishAnswer(item, answer) {
 
 export function describeEnglishAnswer(item, answer) {
   if (!validEnglishAnswer(item, answer)) return '';
-  return item.words ? `${answer.map(index => item.words[index]).join(' ')}?` : item.choices[answer].label;
+  return item.words ? `${answer.map(index => item.words[index]).join(' ')}${item.punctuation ?? '?'}` : item.choices[answer].label;
 }

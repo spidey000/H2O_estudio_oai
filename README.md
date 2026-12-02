@@ -7,7 +7,7 @@ El laboratorio de Iron Man tiene cuatro asignaturas para Hugo. El menú permite 
 - **Matemáticas** incluye las tablas del 1 al 10, práctica por tabla y una ronda combinada con las tablas que elija Hugo. Un acierto activa el fondo verde y avanza tras un segundo. Un error muestra la solución sobre fondo rojo hasta pulsar **Siguiente**.
 - **Ciencias** incluye el ciclo del agua, plantas y su entorno, materiales y propiedades, y el cuerpo en movimiento.
 - **Lengua** incluye B, V y H, acentos y tildes, lectura y comprensión, y construcción y análisis de frases.
-- **Inglés** incluye el verbo *to be* con cuatro actividades, 100 ejercicios y 150 clips. Las voces se interpretan con Piper ([Northern English male](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/northern_english_male/medium) y [Joe](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/joe/medium)).
+- **Inglés** incluye el verbo *to be* con cuatro actividades, 100 ejercicios y 150 clips. Las unidades **Animals** y **Bedroom** añaden 13 lecciones, 42 actividades, 378 ejercicios y 292 grabaciones originales. Cada unidad tiene escucha con transcripción, práctica guiada, frases para construir y un desafío oral o creativo. Las voces se interpretan con Piper ([Northern English male](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/northern_english_male/medium) y [Joe](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/joe/medium)).
 
 Las ocho lecciones de Ciencias y Lengua contienen explicaciones, ejemplos, una mini misión y dos ejercicios con 144 preguntas en total. Cada ejercicio guarda su número de preguntas, orden, nivel, mezclado de opciones, cronómetro, ayudas y explicaciones. Inglés permite también ajustar la velocidad del audio.
 
@@ -19,12 +19,14 @@ Los audios de JARVIS usan la voz del conjunto [OpenSLR 83](https://www.openslr.o
 
 ## Cómo se diseñó la lección de inglés
 
-La enseñanza comunicativa mediante tareas da a Hugo un objetivo concreto en cada actividad, como entender un aviso o responder a JARVIS. La lección combina ese contexto con un modelo breve, ayudas, práctica de la forma y corrección inmediata. Empieza con *am, is, are* y oraciones cortas, introduce negaciones y preguntas, y termina con contracciones, preguntas abiertas y respuestas completas. El repaso intercala ejemplos nuevos y ya vistos entre sesiones.
+La práctica combina tareas comunicativas y repaso espaciado. Las unidades abren con un ejemplo breve y conectan la gramática con una misión, como interpretar un mensaje desde Laguna o seguir las pistas de un visitante de la torre. Los relatos breves tienen el mismo texto que el audio. Hugo puede escuchar, leer, responder, ordenar frases y usar el inglés en una mini misión oral o escrita.
 
-- Yuko Goto Butler (2026), revisión de la enseñanza de lenguas mediante tareas con alumnado de 5 a 12 años. [Cambridge University Press](https://doi.org/10.1017/S026144482610113X)
-- Haemin Kim y colaboradores (2026), estudio de intervención con aprendices jóvenes principiantes. [International Journal of Applied Linguistics](https://doi.org/10.1111/ijal.70332)
+Cada ejercicio ofrece corrección tras responder y permite repasar errores. Las rondas de Inglés tienen el cronómetro visual apagado por defecto. El historial programa repasos al cabo de 1, 3, 7 y 14 días. Los errores vuelven al primer intervalo y los aciertos adelantados no saltan etapas. Estos intervalos son una elección de diseño de la web. El metaanálisis respalda espaciar la práctica y encuentra resultados equivalentes, en promedio, para intervalos iguales y crecientes.
+
+- Yuko Goto Butler (2026), revisión de la enseñanza de lenguas mediante tareas con alumnado de 5 a 12 años. [Cambridge University Press](https://www.cambridge.org/core/journals/language-teaching/article/teaching-additional-languages-to-young-learners-through-tasks/BEA4427F6A7A16D3EB971D37B2CEE6FE)
 - Su Kyung Kim y Stuart Webb (2022), metaanálisis de la práctica espaciada en segundas lenguas. [Language Learning](https://doi.org/10.1111/lang.12479)
-- Formas del verbo *to be* para niños. [British Council, LearnEnglish Kids](https://learnenglishkids.britishcouncil.org/grammar-vocabulary/grammar-practice/present-simple-verb-be)
+- Revisión sistemática y metaanálisis de intervenciones con narración oral en segundas lenguas (2025). [System](https://doi.org/10.1016/j.system.2025.103835)
+- Recomendaciones sobre práctica y evaluación con tecnología en Primaria y Secundaria. [Education Endowment Foundation](https://educationendowmentfoundation.org.uk/education-evidence/guidance-reports/digital)
 
 ## Perfil y progreso
 

@@ -32,10 +32,10 @@ function choiceControls(item, draft, status, language, round) {
   const offset = round.settings?.shuffleChoices === false ? 0 : (parseInt(round.id.slice(0, 6), 16) + round.index) % count;
   const order = item.choices.map((_, index) => (index + offset) % count);
   return `<div class="english-choices${item.choices[0].symbol ? ' picture-choices' : ''}">${order.map(index => {
-    const { label, symbol } = item.choices[index];
+    const { label, symbol, lang } = item.choices[index];
     const feedback = status !== 'question' && index === item.correct ? ' right-choice' : status === 'wrong' && draft === index ? ' wrong-choice' : '';
     return `<button class="english-choice${label.length > 22 && symbol ? ' long-choice' : ''}${feedback}" type="button" data-action="english-choice" data-value="${index}" aria-pressed="${draft === index}" ${status === 'question' ? '' : 'disabled'}>
-      ${symbol ? `<span class="english-picture" aria-hidden="true">${symbol}</span>` : ''}<span lang="${symbol ? 'es' : language}">${label}</span>
+      ${symbol ? `<span class="english-picture" aria-hidden="true">${symbol}</span>` : ''}<span lang="${lang ?? (symbol ? 'es' : language)}">${label}</span>
     </button>`;
   }).join('')}</div>`;
 }
@@ -43,47 +43,51 @@ function choiceControls(item, draft, status, language, round) {
 function wordControls(item, draft, status) {
   const picked = Array.isArray(draft) ? draft : [];
   const locked = status !== 'question';
-  return `<div class="word-answer" aria-label="Tu pregunta" lang="en">
+  return `<div class="word-answer" aria-label="Tu frase" lang="en">
       ${item.words.map((_, position) => picked[position] === undefined
         ? '<span class="word-slot" aria-hidden="true"></span>'
         : `<button class="word-token placed" type="button" data-action="english-remove" data-value="${picked[position]}" ${locked ? 'disabled' : ''}>${item.words[picked[position]]}</button>`).join('')}
-      <span class="word-mark" aria-hidden="true">?</span>
+      <span class="word-mark" aria-hidden="true">${item.punctuation ?? '?'}</span>
     </div>
     <div class="word-bank" aria-label="Palabras para ordenar" lang="en">
       ${item.words.map((word, index) => `<button class="word-token" type="button" data-action="english-word" data-value="${index}" ${locked || picked.includes(index) ? 'disabled' : ''}>${word}</button>`).join('')}
     </div>`;
 }
 
-export function renderEnglishQuestion(item, round, icon, lesson) {
+export function renderEnglishQuestion(item, round, icon, lesson, activity) {
   const { mode, status, draft, settings } = round;
-  const language = lesson ? 'es' : 'en';
-  const listening = mode === 'listen';
-  const dialogue = mode === 'dialogue';
+  const language = lesson && lesson.subject !== 'ingles' ? 'es' : 'en';
+  const listening = mode === 'listen' || activity?.kind === 'listen';
+  const say = mode === 'dialogue' || item.say;
   const checkable = validEnglishAnswer(item, draft);
+  const workedAudio = activity?.kind === 'order' && item.reply
+    ? `<button class="button secondary compact" type="button" data-action="english-audio" data-value="${item.reply}">${icon('volume', 17)} Escuchar el modelo</button>` : '';
   const title = {
     listen: '¿Qué has oído?',
     complete: 'Completa el mensaje',
     order: 'Construye la pregunta',
     dialogue: 'Contesta por radio'
-  }[mode] ?? 'Resuelve la misión';
+  }[mode] ?? activity?.label ?? 'Resuelve la misión';
   const audio = item.audio ? `<button type="button" class="button secondary english-audio" data-action="english-audio" data-value="${item.audio}">${icon('volume', 19)} ${listening ? 'Escuchar mensaje' : 'Escuchar pregunta'}</button>` : '';
   return `<div class="game-deco" aria-hidden="true"></div>
-    <p class="mission-speaker">${lesson ? lesson.label : `${item.speaker} · ${item.scene ?? 'Canal del laboratorio'}`}</p>
+    <p class="mission-speaker">${language === 'es' ? lesson.label : `${item.speaker} · ${lesson?.unit ?? item.scene ?? 'Canal del laboratorio'}`}</p>
     <h2 class="english-prompt-title" id="english-prompt" tabindex="-1">${title}</h2>
     ${item.clue ? `<div class="english-clue">${item.symbol ? `<span aria-hidden="true">${item.symbol}</span>` : ''}<p>${item.clue}</p></div>` : ''}
+    ${activity?.instructions ? `<p class="english-instructions">${activity.instructions}</p>` : ''}
+    ${item.passage ? `<blockquote class="english-passage" lang="en">${item.passage}</blockquote>` : ''}
     ${item.prompt && !listening ? `<p class="english-sentence" lang="${language}">${item.prompt.replace('___', '<span class="english-blank">___</span>')}</p>` : ''}
     ${audio}
     ${listening ? `<details class="english-transcript"><summary>Leer la transcripción en inglés</summary><p lang="en">${item.prompt}</p></details>` : ''}
-    ${status === 'question' && settings?.hints !== false && !listening ? `<details class="english-transcript study-hint"><summary>Ver ayuda</summary><p>${lesson?.guide[0] ?? (mode === 'order' ? 'En las preguntas de sí o no, coloca am, is o are delante del sujeto.' : 'Con I usa am. Con he, she o it, usa is. Con you, we o they, usa are.')}</p></details>` : ''}
+    ${status === 'question' && settings?.hints !== false && !listening ? `<details class="english-transcript study-hint"><summary>Ver ayuda</summary><p>${lesson?.guide[0] ?? (mode === 'order' ? 'En las preguntas de sí o no, coloca am, is o are delante del sujeto.' : 'Con I usa am. Con he, she o it, usa is. Con you, we o they, usa are.')}</p>${workedAudio}</details>` : ''}
     ${item.words ? wordControls(item, draft, status) : choiceControls(item, draft, status, language, round)}
     ${status === 'question' ? `<button type="button" class="button primary english-check" data-action="english-check" ${checkable ? '' : 'disabled'}>${icon('check', 18)} Comprobar</button>` : `
       <div class="english-feedback" role="status">
-        <strong class="${status === 'correct' ? 'correct' : 'wrong'}">${status === 'correct' ? '¡Correcto, Hugo!' : 'Prueba esta respuesta'}</strong>
+        <strong class="${status === 'correct' ? 'correct' : 'wrong'}">${status === 'correct' ? '¡Correcto, Hugo!' : 'Revisa este modelo'}</strong>
         <p class="english-solution" lang="${language}">${item.solution}</p>
         ${item.translation ? `<p>En español: ${item.translation}</p>` : ''}
         ${settings?.explanations !== false && item.tip ? `<p>${item.tip}</p>` : ''}
         ${item.reply ? `<button class="button secondary compact" type="button" data-action="english-audio" data-value="${listening ? item.audio : item.reply}">${icon('volume', 17)} ${listening ? 'Volver a escuchar el mensaje' : 'Escuchar respuesta'}</button>` : ''}
-        ${dialogue ? '<p class="english-say">Ahora responde en voz alta como si hablaras por radio.</p>' : ''}
+        ${say ? '<p class="english-say">Repite la frase en voz alta como si hablaras por radio.</p>' : ''}
       </div>
       <button class="button primary english-check" type="button" data-action="next">Siguiente</button>`}
   `;

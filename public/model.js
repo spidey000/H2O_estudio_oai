@@ -68,7 +68,8 @@ export function createRound(table, mode, settings, reviewItems, history = []) {
     }
     const items = questionGroup(pool, settings.order === 'random')
       .sort((a, b) => (lastSeen.get(a) ?? 0) - (lastSeen.get(b) ?? 0));
-    const questions = reviewItems ?? items.slice(0, settings.count);
+    const due = english || activity?.subject === 'ingles' ? englishReview(history, mode).due.filter(id => pool.includes(id)) : [];
+    const questions = reviewItems ?? [...due, ...items.filter(id => !due.includes(id))].slice(0, settings.count);
     return { ...round, lesson, level: reviewItems ? textItem(mode, questions[0])?.level ?? level : level, questions, draft: null };
   }
   const mixed = mode === 'mixed';
@@ -93,6 +94,24 @@ export function createRound(table, mode, settings, reviewItems, history = []) {
     return { table: value, factor, level: deck.level, flipped: (settings.swap || deck.level > 1) && Math.random() < 0.5 };
   });
   return { ...round, questions, ...(mixed ? { tables } : {}) };
+}
+
+const reviewIntervals = [1, 3, 7, 14];
+const dayInMs = 86400000;
+
+export function englishReview(history, mode, now = Date.now()) {
+  const schedule = new Map();
+  const answered = history.filter(entry => entry.subject === 'ingles' && entry.mode === mode && textItem(mode, entry.item))
+    .sort((a, b) => a.at - b.at);
+  for (const entry of answered) {
+    const previous = schedule.get(entry.item);
+    if (!entry.correct || !previous || entry.at >= previous.due) {
+      const interval = entry.correct && previous ? Math.min(previous.interval + 1, reviewIntervals.length - 1) : 0;
+      schedule.set(entry.item, { id: entry.item, interval, due: entry.at + reviewIntervals[interval] * dayInMs });
+    }
+  }
+  const ordered = [...schedule.values()].sort((a, b) => a.due - b.due);
+  return { due: ordered.filter(item => item.due <= now).map(item => item.id), next: ordered.find(item => item.due > now)?.due };
 }
 
 export function summarize(attempts) {
@@ -144,8 +163,8 @@ export function validAttempt(attempt) {
     Number.isInteger(attempt.ms) && attempt.ms >= 0 && attempt.ms <= 3600000 &&
     Number.isSafeInteger(attempt.at) && attempt.at > 0 && attempt.at <= 8640000000000000;
   if (!validCommon) return false;
-  if (attempt.subject === 'ingles') {
-    return attempt.lesson === ENGLISH_LESSON.id && Object.hasOwn(ENGLISH_ACTIVITIES, attempt.mode) &&
+  if (Object.hasOwn(ENGLISH_ACTIVITIES, attempt.mode)) {
+    return attempt.subject === 'ingles' && attempt.lesson === ENGLISH_LESSON.id && Object.hasOwn(ENGLISH_ACTIVITIES, attempt.mode) &&
       validEnglishAnswer(englishItem(attempt.mode, attempt.item), attempt.answer);
   }
   const activity = studyActivity(attempt.mode);

@@ -816,3 +816,20 @@ body { background: radial-gradient(ellipse at 70% 0, #182635, transparent 47rem)
   background: linear-gradient(155deg, #812b3c, #481d29);
   border-color: #ff8290;
 }
+
+.unit-heading { margin-bottom: .45rem; font: 800 2rem/1.1 'Barlow Condensed', sans-serif; }
+.unit-animals { --accent: var(--mint); --art: url('/assets/ingles-animals.webp'); }
+.unit-bedroom { --accent: var(--gold); --art: url('/assets/ingles-bedroom.webp'); }
+.unit-play { margin-top: .55rem; }
+.english-passage {
+  max-width: 39rem; margin: .4rem auto .7rem; padding: .6rem .8rem; text-align: left;
+  border-left: 3px solid var(--cyan); border-radius: .22rem; background: #101923; color: var(--text);
+  font-size: 1.02rem; line-height: 1.45;
+}
+.english-instructions { margin: .2rem auto .45rem; max-width: 37ch; color: var(--muted); }
+.activity-progress { color: var(--muted); font-size: .82rem; }
+.spaced-review { align-self: flex-start; margin-top: .5rem; }
+.exercise-card .review-date { margin-top: .45rem; color: var(--muted); font-size: .82rem; }
+.nav-unit { font-weight: 750; color: var(--gold); }
+.nav-unit-lessons { padding-inline-start: .45rem; border-inline-start: 1px solid var(--line); }
+.unit-guidance { margin-top: .5rem; color: var(--muted); font-size: .88rem; }
