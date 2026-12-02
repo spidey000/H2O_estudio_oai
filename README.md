@@ -28,6 +28,12 @@ Cada ejercicio ofrece corrección tras responder y permite repasar errores. Las 
 - Revisión sistemática y metaanálisis de intervenciones con narración oral en segundas lenguas (2025). [System](https://doi.org/10.1016/j.system.2025.103835)
 - Recomendaciones sobre práctica y evaluación con tecnología en Primaria y Secundaria. [Education Endowment Foundation](https://educationendowmentfoundation.org.uk/education-evidence/guidance-reports/digital)
 
+## Exámenes
+
+El recorrido de **Bedroom, lección 2** prepara el examen del miércoles 9 de diciembre de 2026. Practica primero el singular y plural, después `my` y `our`, escucha el inventario de la torre y ordena frases. Cada etapa se abre con al menos 4 de 5 aciertos en la anterior. Para superar el simulacro se necesitan 8 de 10 y la corrección aparece al terminar.
+
+El progreso se calcula con las rondas guardadas en Vercel. Los recorridos se definen en `public/exams.js` y cada etapa tiene un identificador de ejercicio propio, de modo que varios exámenes pueden trabajar partes de la misma lección.
+
 ## Perfil y progreso
 
 El perfil de Hugo se carga automáticamente en todos los dispositivos, sin códigos ni enlaces de activación. La función de Vercel firma una cookie con el secreto del servidor y usa un único perfil en Vercel Blob. Al ser público el dominio, todas las personas que lo visiten pueden consultar y continuar el mismo progreso.

@@ -833,3 +833,35 @@ body { background: radial-gradient(ellipse at 70% 0, #182635, transparent 47rem)
 .nav-unit { font-weight: 750; color: var(--gold); }
 .nav-unit-lessons { padding-inline-start: .45rem; border-inline-start: 1px solid var(--line); }
 .unit-guidance { margin-top: .5rem; color: var(--muted); font-size: .88rem; }
+
+.exam-card {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem;
+  padding: .8rem; border: 1px solid #6f563c; border-radius: .65rem;
+  background: linear-gradient(90deg, #261d19, #17212a); color: var(--text);
+}
+.exam-card:hover { border-color: var(--gold); }
+.exam-card-icon, .exam-node {
+  display: grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 50%;
+  border: 1px solid #a17248; background: #422e21; color: var(--gold);
+}
+.exam-card h2, .exam-stage h2 { font: 800 1.43rem/1.1 'Barlow Condensed', sans-serif; }
+.exam-card p, .exam-stage p { color: var(--muted); font-size: .9rem; }
+.exam-heading .text-link { width: fit-content; }
+.exam-heading h1 { font-size: clamp(2.6rem, 9vw, 4.6rem); }
+.exam-progress { max-width: 39rem; }
+.exam-guide { margin-top: .65rem; max-width: 39rem; }
+.exam-track { list-style: none; position: relative; display: grid; gap: .65rem; max-width: 39rem; margin: 1rem 0 0; padding: 0; }
+.exam-track::before { content: ''; position: absolute; inset: 1.4rem auto 1.4rem 1.37rem; width: 2px; background: #4a4650; }
+.exam-stage { position: relative; display: grid; grid-template-columns: 2.8rem minmax(0, 1fr); align-items: start; gap: .55rem; }
+.exam-node { margin-top: .12rem; }
+.exam-stage-card { min-width: 0; padding: .7rem .75rem; border: 1px solid var(--line); background: var(--surface); border-radius: .6rem; }
+.exam-stage-card > * + * { margin-top: .3rem; }
+.exam-stage[data-state="locked"] .exam-node { color: #b6c4ce; border-color: #536271; background: #222b33; }
+.exam-stage[data-state="passed"] .exam-node { color: #bef5d9; border-color: #5da282; background: #1d4738; }
+.exam-stage[aria-current="step"] .exam-stage-card { border-color: #b88855; }
+.exam-stage .exam-target { color: #c8d4e0; font-size: .8rem; }
+.exam-stage .button { margin-top: .5rem; }
+.exam-corrections { padding: .8rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--surface); }
+.exam-corrections ol { padding-left: 1.5rem; }
+.exam-corrections li { padding: .45rem .3rem; border-bottom: 1px solid var(--line); }
+.exam-corrections li p { margin: .25rem 0 0; color: var(--muted); }

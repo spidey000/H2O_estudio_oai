@@ -54,8 +54,8 @@ export function createRound(table, mode, settings, reviewItems, history = []) {
   const english = Object.hasOwn(ENGLISH_ACTIVITIES, mode);
   const activity = studyActivity(mode);
   const lesson = english ? ENGLISH_LESSON.id : activity?.lesson;
-  const unlocked = mode === 'mixed' ? 1 : lessonProgress(history, lesson ?? table).level;
-  const level = settings.difficulty === 'auto' || !settings.difficulty ? unlocked : Math.min(unlocked, Number(settings.difficulty));
+  const unlocked = activity?.exam ? activity.level : mode === 'mixed' ? 1 : lessonProgress(history, lesson ?? table).level;
+  const level = activity?.exam || settings.difficulty === 'auto' || !settings.difficulty ? unlocked : Math.min(unlocked, Number(settings.difficulty));
   const round = {
     id: crypto.randomUUID(), table, mode, level, review: Boolean(reviewItems), settings: { ...settings },
     index: 0, status: 'question', elapsed: 0, draft: '', attempts: []
@@ -189,7 +189,9 @@ export function cleanAttempt(attempt) {
 export const LEVELS = ['Inicial', 'Avanzado', 'Experto'];
 
 export function lessonProgress(attempts, lesson) {
-  const relevant = attempts.filter(entry => typeof lesson === 'string' ? entry.lesson === lesson : entry.table === lesson);
+  const relevant = attempts.filter(entry => typeof lesson === 'string'
+    ? entry.lesson === lesson && !studyActivity(entry.mode)?.exam
+    : entry.table === lesson);
   const target = level => LESSONS[lesson] ? 6 : lesson === ENGLISH_LESSON.id || level === 1 ? 8 : 10;
   const complete = new Map();
   for (const entry of attempts) {

@@ -1,4 +1,5 @@
 import { ENGLISH_ACTIVITIES, ENGLISH_LESSON, englishItem } from './english.js';
+import { EXAM_ACTIVITIES } from './exams.js';
 import { UNIT_LESSONS, UNIT_ACTIVITIES } from './english-units.js';
 
 export const STUDY_DEFAULTS = { count: 3, order: 'random', timer: false, hints: true, explanations: true, difficulty: 'auto', shuffleChoices: true };
@@ -222,7 +223,7 @@ const miniMissions = {
 
 const topics = [['ciencias', 'Ciencias', 'target', science], ['lengua', 'Lengua', 'book', language]];
 export const LESSONS = { ...UNIT_LESSONS };
-export const STUDY_ACTIVITIES = { ...UNIT_ACTIVITIES };
+export const STUDY_ACTIVITIES = { ...UNIT_ACTIVITIES, ...EXAM_ACTIVITIES };
 for (const [subject, , , lessons] of topics) for (const [id, label, scene, guide, first, second] of lessons) {
   const modes = [`${id}-identificar`, `${id}-aplicar`];
   LESSONS[id] = { id, label, scene, guide, mission: miniMissions[id], subject, modes };

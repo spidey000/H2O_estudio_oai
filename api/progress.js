@@ -39,7 +39,7 @@ function exerciseFor(key) {
   if (extra !== undefined) return null;
   if (lesson === 'to-be' && Object.hasOwn(ENGLISH_ACTIVITIES, mode)) return { mode, table: null, lesson, english: true };
   const activity = studyActivity(mode);
-  if (activity?.lesson === lesson) return { mode, table: null, lesson, english: activity.subject === 'ingles', unit: true };
+  if (activity?.lesson === lesson) return { mode, table: null, lesson, english: activity.subject === 'ingles', unit: true, examCount: activity.exam ? activity.count : null };
   if (lesson === 'mixed' && mode === 'mixed') return { mode, table: null };
   const table = Number(lesson);
   return TABLES.includes(table) && String(table) === lesson && ['practice', 'rapid'].includes(mode) ? { table, mode } : null;
@@ -50,7 +50,7 @@ function cleanConfig(value, exercise) {
   const { count, order, timer } = value;
   if (exercise.lesson) {
     const { hints = true, explanations = true, difficulty = 'auto', shuffleChoices = true, audioRate = 1 } = value;
-    const counts = exercise.english && !exercise.unit ? [4, 6, 8] : [2, 3];
+    const counts = exercise.examCount ? [exercise.examCount] : exercise.english && !exercise.unit ? [4, 6, 8] : [2, 3];
     return counts.includes(count) && typeof hints === 'boolean' && typeof explanations === 'boolean' &&
       ['auto', '1', '2', '3'].includes(difficulty) && typeof shuffleChoices === 'boolean' &&
       (!exercise.english || [0.75, 1, 1.15].includes(audioRate))
@@ -78,6 +78,7 @@ function cleanRound(value, exercise, key) {
   let questions;
   if (exercise.lesson) {
     if (!value.questions.every(item => textItem(mode, item))) return null;
+    if (exercise.examCount && (value.questions.length !== exercise.examCount || new Set(value.questions).size !== exercise.examCount)) return null;
     const item = textItem(mode, value.questions[index]);
     if (draft !== null && !validEnglishAnswer(item, draft) && !(item?.words && Array.isArray(draft) &&
       draft.length < item.words.length && new Set(draft).size === draft.length &&

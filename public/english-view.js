@@ -57,7 +57,8 @@ function wordControls(item, draft, status) {
 export function renderEnglishQuestion(item, round, icon, lesson, activity) {
   const { mode, status, draft, settings } = round;
   const language = lesson && lesson.subject !== 'ingles' ? 'es' : 'en';
-  const listening = mode === 'listen' || activity?.kind === 'listen';
+  const listening = mode === 'listen' || activity?.kind === 'listen' || item.listening;
+  const simulation = activity?.kind === 'simulation';
   const say = mode === 'dialogue' || item.say;
   const checkable = validEnglishAnswer(item, draft);
   const workedAudio = activity?.kind === 'order' && item.reply
@@ -67,7 +68,8 @@ export function renderEnglishQuestion(item, round, icon, lesson, activity) {
     complete: 'Completa el mensaje',
     order: 'Construye la pregunta',
     dialogue: 'Contesta por radio'
-  }[mode] ?? activity?.label ?? 'Resuelve la misión';
+  }[mode] ?? (activity?.exam ? listening ? 'Escucha y elige' : item.words ? 'Ordena la frase' : 'Completa la etiqueta' :
+    activity?.label ?? 'Resuelve la misión');
   const audio = item.audio ? `<button type="button" class="button secondary english-audio" data-action="english-audio" data-value="${item.audio}">${icon('volume', 19)} ${listening ? 'Escuchar mensaje' : 'Escuchar pregunta'}</button>` : '';
   return `<div class="game-deco" aria-hidden="true"></div>
     <p class="mission-speaker">${language === 'es' ? lesson.label : `${item.speaker} · ${lesson?.unit ?? item.scene ?? 'Canal del laboratorio'}`}</p>
@@ -77,10 +79,10 @@ export function renderEnglishQuestion(item, round, icon, lesson, activity) {
     ${item.passage ? `<blockquote class="english-passage" lang="en">${item.passage}</blockquote>` : ''}
     ${item.prompt && !listening ? `<p class="english-sentence" lang="${language}">${item.prompt.replace('___', '<span class="english-blank">___</span>')}</p>` : ''}
     ${audio}
-    ${listening ? `<details class="english-transcript"><summary>Leer la transcripción en inglés</summary><p lang="en">${item.prompt}</p></details>` : ''}
-    ${status === 'question' && settings?.hints !== false && !listening ? `<details class="english-transcript study-hint"><summary>Ver ayuda</summary><p>${lesson?.guide[0] ?? (mode === 'order' ? 'En las preguntas de sí o no, coloca am, is o are delante del sujeto.' : 'Con I usa am. Con he, she o it, usa is. Con you, we o they, usa are.')}</p>${workedAudio}</details>` : ''}
+    ${listening && !simulation ? `<details class="english-transcript"><summary>Leer la transcripción en inglés</summary><p lang="en">${item.prompt}</p></details>` : ''}
+    ${status === 'question' && settings?.hints !== false && !listening && !simulation ? `<details class="english-transcript study-hint"><summary>Ver ayuda</summary><p>${lesson?.guide[0] ?? (mode === 'order' ? 'En las preguntas de sí o no, coloca am, is o are delante del sujeto.' : 'Con I usa am. Con he, she o it, usa is. Con you, we o they, usa are.')}</p>${workedAudio}</details>` : ''}
     ${item.words ? wordControls(item, draft, status) : choiceControls(item, draft, status, language, round)}
-    ${status === 'question' ? `<button type="button" class="button primary english-check" data-action="english-check" ${checkable ? '' : 'disabled'}>${icon('check', 18)} Comprobar</button>` : `
+    ${status === 'question' ? `<button type="button" class="button primary english-check" data-action="english-check" ${checkable ? '' : 'disabled'}>${icon('check', 18)} ${simulation ? 'Guardar respuesta' : 'Comprobar'}</button>` : `
       <div class="english-feedback" role="status">
         <strong class="${status === 'correct' ? 'correct' : 'wrong'}">${status === 'correct' ? '¡Correcto, Hugo!' : 'Revisa este modelo'}</strong>
         <p class="english-solution" lang="${language}">${item.solution}</p>
