@@ -2,8 +2,9 @@
 
 **Web de Hugo en Vercel** · [h2oestudiooai.vercel.app](https://h2oestudiooai.vercel.app/)
 
-El laboratorio de Iron Man tiene tres asignaturas para Hugo. El menú permite desplegar cada asignatura, lección y ejercicio.
+El laboratorio de Iron Man tiene cuatro asignaturas para Hugo. El menú permite desplegar cada asignatura, lección y ejercicio.
 
+- **Matemáticas** incluye las tablas del 1 al 10, práctica por tabla y una ronda combinada con las tablas que elija Hugo. Un acierto activa el fondo verde y avanza tras un segundo. Un error muestra la solución sobre fondo rojo hasta pulsar **Siguiente**.
 - **Ciencias** incluye el ciclo del agua, plantas y su entorno, materiales y propiedades, y el cuerpo en movimiento.
 - **Lengua** incluye B, V y H, acentos y tildes, lectura y comprensión, y construcción y análisis de frases.
 - **Inglés** incluye el verbo *to be* con cuatro actividades, 100 ejercicios y 150 clips. Las voces se interpretan con Piper ([Northern English male](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/northern_english_male/medium) y [Joe](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/joe/medium)).
@@ -12,7 +13,7 @@ Las ocho lecciones de Ciencias y Lengua contienen explicaciones, ejemplos, una m
 
 Cada lección mantiene sus niveles Inicial, Avanzado y Experto. El **nivel global** se basa en los puntos acumulados por aciertos. Un acierto aporta 10, 15 o 20 puntos según el nivel del ejercicio. Las estadísticas incluyen precisión, aciertos, errores, puntos, rachas, días de práctica, mediana, mejor tiempo de un acierto y tiempo activo.
 
-El historial anterior de Matemáticas se conserva. Las instrucciones para ampliar el contenido están en [AGENTS.md](AGENTS.md) y en el [skill de ejercicios Stark](.agents/skills/ejercicios-stark/SKILL.md).
+Las instrucciones para ampliar el contenido están en [AGENTS.md](AGENTS.md) y en el [skill de ejercicios Stark](.agents/skills/ejercicios-stark/SKILL.md).
 
 Los audios de JARVIS usan la voz del conjunto [OpenSLR 83](https://www.openslr.org/83/), de Google y Demirsahin y colaboradores, bajo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 

@@ -1,9 +1,16 @@
 import { ENGLISH_ACTIVITIES, ENGLISH_BANK, ENGLISH_LESSON, englishItem, validEnglishAnswer, correctEnglishAnswer } from './english.js';
-import { LESSONS, studyActivity, textItem } from './curriculum.js';
+import { SUBJECTS as TEXT_SUBJECTS, LESSONS, studyActivity, textItem } from './curriculum.js';
 
 export const TABLES = Array.from({ length: 10 }, (_, index) => index + 1);
 
-export { SUBJECTS } from './curriculum.js';
+export const MATH_SUBJECT = {
+  id: 'matematicas', label: 'Matemáticas', icon: 'calculator',
+  lessons: TABLES.map(table => ({
+    id: `tabla-${table}`, subject: 'matematicas', table, label: `Tabla del ${table}`, modes: ['practice', 'rapid']
+  }))
+};
+
+export const SUBJECTS = [MATH_SUBJECT, ...TEXT_SUBJECTS];
 
 export const EXERCISES = {
   practice: {
@@ -68,24 +75,18 @@ export function createRound(table, mode, settings, reviewItems, history = []) {
   const tables = mixed ? TABLES.filter(value => settings.tables.includes(value)) : [table];
   if (!tables.length) throw new RangeError('Elige al menos una tabla.');
   const count = Math.max(settings.count, tables.length);
-  const random = settings.order === 'random';
   const factors = TABLES.filter(value => value >= settings.min && value <= settings.max);
   const tableOrder = [];
   while (tableOrder.length < count) {
-    tableOrder.push(...questionGroup(tables, random, tableOrder.at(-1)));
+    tableOrder.push(...questionGroup(tables, true, tableOrder.at(-1)));
   }
-  const decks = new Map(tables.map(value => {
-    const seen = new Map();
-    for (const entry of history) {
-      if (entry.table === value) seen.set(entry.factor, Math.max(entry.at, seen.get(entry.factor) ?? 0));
-    }
-    return [value, { factors: [], previous: undefined, seen, level: mixed ? lessonProgress(history, value).level : level }];
-  }));
+  const decks = new Map(tables.map(value => [value, {
+    factors: [], previous: undefined, level: mixed ? lessonProgress(history, value).level : level
+  }]));
   const questions = tableOrder.slice(0, count).map(value => {
     const deck = decks.get(value);
     if (!deck.factors.length) {
-      deck.factors = questionGroup(factors, random, deck.previous)
-        .sort((a, b) => (deck.seen.get(a) ?? 0) - (deck.seen.get(b) ?? 0));
+      deck.factors = questionGroup(factors, true, deck.previous);
     }
     const factor = deck.factors.shift();
     deck.previous = factor;

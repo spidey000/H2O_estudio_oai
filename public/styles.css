@@ -781,7 +781,6 @@ body { background: radial-gradient(ellipse at 70% 0, #182635, transparent 47rem)
 .subject-ciencias { --accent: var(--mint); --art: url('/assets/holograma.webp'); }
 .subject-lengua { --accent: var(--gold); --art: url('/assets/archivo.webp'); }
 .subject-ingles { --accent: var(--cyan); --art: url('/assets/jarvis.webp'); }
-.subject-deck { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .subject-tile strong { overflow-wrap: anywhere; }
 .topic-grid { display: grid; gap: .55rem; }
 .topic-card { min-height: 6rem; }
@@ -805,4 +804,15 @@ body { background: radial-gradient(ellipse at 70% 0, #182635, transparent 47rem)
 .history-time { white-space: normal; }
 @media (min-width: 42rem) {
   .topic-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .subject-deck { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.subject-matematicas { --accent: var(--mint); --art: url('/assets/robots.webp'); }
+.math-panel[data-feedback="correct"] {
+  background: linear-gradient(155deg, #1d5e40, #153d2d);
+  border-color: #69d69a;
+}
+.math-panel[data-feedback="wrong"] {
+  background: linear-gradient(155deg, #812b3c, #481d29);
+  border-color: #ff8290;
 }

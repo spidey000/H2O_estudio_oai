@@ -1,4 +1,4 @@
-import { TABLES, SUBJECTS, EXERCISES, exerciseKey, createRound, summarize, dateKey, streak, validAttempt, lessonProgress, LEVELS, earnedPoints, career } from './model.js';
+import { TABLES, SUBJECTS, MATH_SUBJECT, EXERCISES, exerciseKey, createRound, summarize, dateKey, streak, validAttempt, lessonProgress, LEVELS, earnedPoints, career } from './model.js';
 import { ENGLISH_ACTIVITIES, ENGLISH_DEFAULTS, ENGLISH_LESSON, validEnglishAnswer, correctEnglishAnswer, describeEnglishAnswer } from './english.js';
 import { LESSONS, STUDY_DEFAULTS, studyActivity, textItem } from './curriculum.js';
 import { renderEnglishIntro, renderEnglishQuestion } from './english-view.js';
@@ -90,6 +90,9 @@ const isTextMode = mode => isEnglishMode(mode) || Boolean(studyActivity(mode));
 const activityFor = mode => studyActivity(mode) ?? (isEnglishMode(mode) ? ENGLISH_ACTIVITIES[mode] : EXERCISES[mode]);
 const subjectFor = id => SUBJECTS.find(subject => subject.id === id);
 const topicPath = lesson => `#/${lesson.subject}/${lesson.id}`;
+const lessonFilterValue = lesson => lesson.table ? String(lesson.table) : lesson.id;
+const sidebarExerciseId = (table, mode) => table ? `${table}-${mode}` : mode;
+const isCurrentExercise = (table, mode) => route.page === 'exercise' && route.mode === mode && (route.table ?? null) === (table ?? null);
 const lessonPath = table => `#/matematicas/tabla-${table}`;
 const exercisePath = (table, mode) => {
   if (isEnglishMode(mode)) return `${englishPath}/${mode}`;
@@ -279,21 +282,25 @@ function renderSidebar() {
       ${SUBJECTS.map(subject => `
         <button class="nav-item subject${route.subject === subject.id ? ' subject-active' : ''}" type="button" data-action="toggle-subject" data-subject="${subject.id}" aria-expanded="${expanded.has(subject.id)}" aria-controls="subject-${subject.id}">${icon(subject.icon, 19)}<span>${subject.label}</span>${icon(expanded.has(subject.id) ? 'down' : 'chevron', 15)}</button>
         <div class="nav-lessons" id="subject-${subject.id}" ${expanded.has(subject.id) ? '' : 'hidden'}>
-          <a class="nav-lesson section-link" href="#/${subject.id}">Ver asignatura</a>
+          <a class="nav-lesson section-link" href="#/${subject.id}">${subject.id === MATH_SUBJECT.id ? 'Elegir tablas para practicar' : 'Ver asignatura'}</a>
           ${subject.lessons.map(lesson => `<div class="nav-lesson-group">
             <button type="button" class="nav-lesson lesson-toggle" data-action="toggle-lesson" data-value="${lesson.id}" aria-expanded="${expandedLessons.has(lesson.id)}" aria-controls="exercises-${lesson.id}">
               <span>${lesson.label}</span>${icon(expandedLessons.has(lesson.id) ? 'down' : 'chevron', 15)}
             </button>
             <div class="nav-exercises" id="exercises-${lesson.id}" ${expandedLessons.has(lesson.id) ? '' : 'hidden'}>
               <a class="nav-lesson section-link" href="${topicPath(lesson)}">Ver lección</a>
-              ${lesson.modes.map(mode => `<div class="nav-exercise">
-                <button class="nav-lesson lesson-toggle${route.mode === mode ? ' active' : ''}" type="button" data-action="toggle-exercise" data-value="${mode}" aria-expanded="${expandedExercises.has(mode)}" aria-controls="exercise-${mode}">
-                  <span>${activityFor(mode).label}</span>${icon(expandedExercises.has(mode) ? 'down' : 'chevron', 14)}
-                </button>
-                <div class="nav-exercise-actions" id="exercise-${mode}" ${expandedExercises.has(mode) ? '' : 'hidden'}>
-                  <a class="nav-lesson" href="${exercisePath(null, mode)}" data-exercise-link ${route.mode === mode ? 'aria-current="page"' : ''}>Practicar</a>
-                  <button class="nav-lesson lesson-toggle" type="button" data-action="settings" data-mode="${mode}">Ajustes</button>
-                </div></div>`).join('')}
+              ${lesson.modes.map(mode => {
+                const exerciseId = sidebarExerciseId(lesson.table, mode);
+                const currentExercise = isCurrentExercise(lesson.table, mode);
+                return `<div class="nav-exercise">
+                  <button class="nav-lesson lesson-toggle${currentExercise ? ' active' : ''}" type="button" data-action="toggle-exercise" data-value="${exerciseId}" aria-expanded="${expandedExercises.has(exerciseId)}" aria-controls="exercise-${exerciseId}">
+                    <span>${activityFor(mode).label}</span>${icon(expandedExercises.has(exerciseId) ? 'down' : 'chevron', 14)}
+                  </button>
+                  <div class="nav-exercise-actions" id="exercise-${exerciseId}" ${expandedExercises.has(exerciseId) ? '' : 'hidden'}>
+                    <a class="nav-lesson" href="${exercisePath(lesson.table ?? null, mode)}" data-exercise-link ${currentExercise ? 'aria-current="page"' : ''}>Practicar</a>
+                    <button class="nav-lesson lesson-toggle" type="button" data-action="settings" data-mode="${mode}" ${lesson.table ? `data-table="${lesson.table}"` : ''}>Ajustes</button>
+                  </div></div>`;
+              }).join('')}
             </div></div>`).join('')}
         </div>`).join('')}
 
@@ -323,7 +330,7 @@ function renderTopbar() {
       <button class="icon-btn mobile-only" type="button" id="open-menu" aria-label="Abrir menú" aria-expanded="${menuOpen}" aria-controls="sidebar">${icon('menu')}</button>
       ${segments.map((label, index) => {
         if (index === segments.length - 1) return `<span class="crumb-current">${label}</span>`;
-        const path = subjectFor(route.subject) ? (index === 0 ? `#/${route.subject}` : topicPath(route.lesson)) : index === 0 ? mathPath : lessonPath(route.table);
+        const path = index === 0 ? `#/${route.subject}` : topicPath(route.lesson);
         return `<a class="crumb-parent" href="${path}">${label}</a><span class="crumb-chevron">${icon('chevron', 13)}</span>`;
       }).join('')}
     </div>
@@ -344,14 +351,14 @@ function tableGrid() {
 
 function renderHome() {
   const totals = summarize(attempts);
-  const resumed = Object.values(rounds).filter(round => isTextMode(round.mode) && round.status !== 'complete').sort((a, b) => (b.updated ?? 0) - (a.updated ?? 0))[0];
+  const resumed = Object.values(rounds).filter(round => round.status !== 'complete').sort((a, b) => (b.updated ?? 0) - (a.updated ?? 0))[0];
   return `
     <section class="hero">
       <div class="hero-art" aria-hidden="true"></div>
       <div class="hero-content">
         <p class="eyebrow"><span class="signal-line"></span> LABORATORIO STARK</p>
         <h1>¡HOLA, <span>HUGO!</span></h1>
-        <p>Elige una misión de Ciencias, Lengua o Inglés.</p>
+        <p>Elige tu próxima misión en el laboratorio.</p>
         <a class="button primary" href="${resumed ? exercisePath(resumed.table, resumed.mode) : '#/ciencias'}"${resumed ? ' data-exercise-link' : ''}>${icon(resumed ? 'play' : 'bolt', 19)} ${resumed ? 'Continuar misión' : 'Empezar misión'}</a>
       </div>
       <div class="hero-corners" aria-hidden="true"></div>
@@ -363,7 +370,7 @@ function renderHome() {
       ${statCard('flame', 'Racha de estudio', `${streak(attempts)} d`, 'accent-red')}
     </section>
     <section class="subject-deck" aria-label="Asignaturas">
-      ${SUBJECTS.map(subject => `<a class="subject-tile subject-${subject.id}" href="#/${subject.id}">${icon(subject.icon, 20)}<div><strong>${subject.label}</strong><span>${subject.lessons.length} ${subject.lessons.length === 1 ? 'lección' : 'lecciones'}</span></div></a>`).join('')}
+      ${SUBJECTS.map(subject => `<a class="subject-tile subject-${subject.id}" href="#/${subject.id}">${icon(subject.icon, 20)}<div><strong>${subject.label}</strong><span>${subject.lessons.length} ${subject.id === MATH_SUBJECT.id ? 'tablas' : subject.lessons.length === 1 ? 'lección' : 'lecciones'}</span></div></a>`).join('')}
     </section>
     ${renderCareer()}
     <section class="section-block home-history">
@@ -443,10 +450,10 @@ function renderLevels(progress, english = false) {
 
 function renderLevelOverview(subject, table) {
   const lessons = SUBJECTS.filter(info => subject === 'all' || info.id === subject).flatMap(info => info.lessons)
-    .filter(lesson => table === 'all' || lesson.id === table);
+    .filter(lesson => table === 'all' || lessonFilterValue(lesson) === table);
   if (!lessons.length) return '';
   return `<section class="section-block level-overview"><h2>Niveles por lección</h2><ul>${lessons.map(lesson => {
-    const progress = lessonProgress(attempts, lesson.id);
+    const progress = lessonProgress(attempts, lesson.table ?? lesson.id);
     return `<li><a href="${topicPath(lesson)}">${lesson.label}<strong data-level="${progress.level}">${progress.label}${progress.stages.every(stage => stage.passed) ? ' ✓' : ''}</strong></a></li>`;
   }).join('')}</ul></section>`;
 }
@@ -537,7 +544,6 @@ function renderHistory(entries) {
 }
 
 let chartOffset = 0;
-const tableOptions = selected => TABLES.map(table => `<option value="${table}" ${String(table) === selected ? 'selected' : ''}>Tabla del ${table}</option>`).join('');
 
 function chartWindow(entries) {
   const monthly = filters.period === 'month';
@@ -599,10 +605,10 @@ function renderStats() {
   const lastPage = Math.max(0, Math.ceil(entries.length / perPage) - 1);
   filters.historyPage = Math.min(filters.historyPage, lastPage);
   const availableLessons = SUBJECTS.filter(info => filters.subject === 'all' || info.id === filters.subject).flatMap(info => info.lessons);
-  const legacy = attempts.some(entry => !entry.subject);
-  const topicOptions = availableLessons.filter(lesson => filters.table === 'all' || filters.table === lesson.id);
-  const activityOptions = topicOptions.flatMap(lesson => lesson.modes).map(mode => [mode, activityFor(mode)]);
-  if (legacy && (filters.subject === 'matematicas' || (filters.subject === 'all' && filters.table === 'all'))) activityOptions.push(...Object.entries(EXERCISES));
+  const topicOptions = availableLessons.filter(lesson => filters.table === 'all' || filters.table === lessonFilterValue(lesson));
+  const activityModes = new Set(topicOptions.flatMap(lesson => lesson.modes));
+  if (topicOptions.some(lesson => lesson.subject === MATH_SUBJECT.id)) activityModes.add('mixed');
+  const activityOptions = [...activityModes].map(mode => [mode, activityFor(mode)]);
   const drills = new Map();
   for (const entry of entries.filter(entry => !entry.correct)) {
     const item = entry.item ? textItem(entry.mode, entry.item) : null;
@@ -616,8 +622,8 @@ function renderStats() {
   const missed = [...drills.values()].sort((a, b) => b.misses - a.misses).slice(0, 5);
   return `<section class="page-intro lesson-intro stats-art"><p class="eyebrow">REGISTRO DE JARVIS</p><h1>MI <span>PROGRESO</span></h1><p>Consulta tus resultados por asignatura, lección o ejercicio.</p></section>
   <div class="filters">
-  <label>Asignatura<select data-filter="subject"><option value="all">Todas</option>${[...SUBJECTS, ...(legacy ? [{ id: 'matematicas', label: 'Matemáticas (historial)' }] : [])].map(subject => `<option value="${subject.id}" ${filters.subject === subject.id ? 'selected' : ''}>${subject.label}</option>`).join('')}</select></label>
-  <label>Lección<select data-filter="table"><option value="all">Todas las lecciones</option>${availableLessons.map(lesson => `<option value="${lesson.id}" ${filters.table === lesson.id ? 'selected' : ''}>${lesson.label}</option>`).join('')}${legacy && ['all', 'matematicas'].includes(filters.subject) ? tableOptions(filters.table) : ''}</select></label>
+  <label>Asignatura<select data-filter="subject"><option value="all">Todas</option>${SUBJECTS.map(subject => `<option value="${subject.id}" ${filters.subject === subject.id ? 'selected' : ''}>${subject.label}</option>`).join('')}</select></label>
+  <label>Lección<select data-filter="table"><option value="all">Todas las lecciones</option>${availableLessons.map(lesson => `<option value="${lessonFilterValue(lesson)}" ${filters.table === lessonFilterValue(lesson) ? 'selected' : ''}>${lesson.label}</option>`).join('')}</select></label>
   <label>Ejercicio<select data-filter="mode"><option value="all">Todos los ejercicios</option>${activityOptions.map(([value, info]) => `<option value="${value}" ${filters.mode === value ? 'selected' : ''}>${info.label}</option>`).join('')}</select></label>
   <label>Nivel<select data-filter="level"><option value="all">Todos los niveles</option>${LEVELS.map((label, index) => `<option value="${index + 1}" ${filters.level === String(index + 1) ? 'selected' : ''}>${label}</option>`).join('')}</select></label></div>
   <section class="stat-grid" aria-label="Resumen del historial">
@@ -690,7 +696,7 @@ function renderExercise() {
   const roundLabel = lesson ? lesson.label : english ? 'INGLÉS · VERBO TO BE' : mixed && round.tables.length > 1 ? `TABLAS ${tableList.format(round.tables.map(String)).toUpperCase()}` : `TABLA DEL ${mixed ? round.tables[0] : round.table}`;
   const backPath = lesson ? topicPath(lesson) : english ? englishPath : mixed ? mathPath : lessonPath(round.table);
   const backLabel = mixed ? 'Elegir tablas' : 'Volver a la lección';
-  const historyPath = lesson ? `#/progreso?asignatura=${lesson.subject}&leccion=${lesson.id}&ejercicio=${round.mode}` : english ? `${englishHistory}&ejercicio=${round.mode}` : `#/progreso?ejercicio=${round.mode}${mixed ? '' : `&tabla=${round.table}`}`;
+  const historyPath = lesson ? `#/progreso?asignatura=${lesson.subject}&leccion=${lesson.id}&ejercicio=${round.mode}` : english ? `${englishHistory}&ejercicio=${round.mode}` : `#/progreso?asignatura=matematicas&ejercicio=${round.mode}${mixed ? '' : `&tabla=${round.table}`}`;
   const header = `<div class="game-heading"><div><p class="eyebrow">${roundLabel}${mixed ? '' : ` · ${LEVELS[(round.level ?? 1) - 1]}`}</p><h1>${mode.label}</h1></div><button class="icon-btn" data-action="settings" data-mode="${route.mode}" type="button" aria-label="Ajustes de ${mode.label}">${icon('sliders')}</button></div>`;
   if (round.status === 'complete') {
     const nextLevel = mixed ? 0 : lessonProgress(attempts, round.lesson ?? round.table).level;
@@ -769,7 +775,7 @@ function drawQuestion({ focus = false } = {}) {
   const feedback = document.querySelector('#feedback');
   feedback.innerHTML = isQuestion ? '' : round.status === 'correct'
     ? `${icon('check', 24)} <span>¡Correcto, Hugo!</span>`
-    : `${icon('cross', 24)} <span>El resultado correcto es <strong>${table * factor}</strong></span>`;
+    : `${icon('cross', 24)} <span>Solución: <strong>${left} × ${right} = ${table * factor}</strong></span>`;
   const next = panel.querySelector('[data-action="next"]');
   next.hidden = round.status !== 'wrong';
   if (round.status === 'wrong' && focus) next.focus({ preventScroll: true });
@@ -893,20 +899,22 @@ function navigate() {
   const subject = subjectFor(subjectId);
   const curriculumLesson = subject?.lessons.find(lesson => lesson.id === lessonId);
   const match = /^\/matematicas\/tabla-(10|[1-9])(?:\/(practice|rapid))?$/.exec(pathname);
-  if (subject && !lessonId) {
-    route = { page: 'subject', subject: subject.id };
-  } else if (curriculumLesson?.modes.includes(activityId)) {
-    route = { page: 'exercise', subject: subject.id, lesson: curriculumLesson, table: null, mode: activityId };
-  } else if (curriculumLesson && !activityId) {
-    route = { page: subject.id === 'ingles' ? 'english' : 'topic', subject: subject.id, lesson: curriculumLesson };
+  if (hash === mathPath) {
+    route = { page: 'math', subject: MATH_SUBJECT.id };
   } else if (hash === mixedPath) {
     if (!rounds[exerciseKey(null, 'mixed')] && !configFor(null, 'mixed').tables.length) {
       location.replace(mathPath);
       return;
     }
-    route = { page: 'exercise', subject: 'matematicas', table: null, mode: 'mixed' };
+    route = { page: 'exercise', subject: MATH_SUBJECT.id, table: null, mode: 'mixed' };
   } else if (match) {
-    route = { page: match[2] ? 'exercise' : 'lesson', subject: 'matematicas', table: Number(match[1]), mode: match[2] ?? 'practice' };
+    route = { page: match[2] ? 'exercise' : 'lesson', subject: MATH_SUBJECT.id, lesson: curriculumLesson, table: Number(match[1]), mode: match[2] ?? 'practice' };
+  } else if (subject && !lessonId) {
+    route = { page: 'subject', subject: subject.id };
+  } else if (curriculumLesson?.modes.includes(activityId)) {
+    route = { page: 'exercise', subject: subject.id, lesson: curriculumLesson, table: null, mode: activityId };
+  } else if (curriculumLesson && !activityId) {
+    route = { page: subject.id === 'ingles' ? 'english' : 'topic', subject: subject.id, lesson: curriculumLesson };
   } else if (pathname === '/progreso') {
     route = { page: 'stats' };
     const params = new URLSearchParams(query);
@@ -915,15 +923,14 @@ function navigate() {
     const selectedSubject = params.get('asignatura');
     const selectedTable = params.get('tabla');
     filters.subject = subjectFor(selectedSubject)?.id ?? studyActivity(mode)?.subject ??
-      (selectedLesson === ENGLISH_LESSON.id || isEnglishMode(mode) ? 'ingles' : TABLES.includes(Number(selectedTable)) ? 'matematicas' : 'all');
-    filters.table = SUBJECTS.some(info => info.lessons.some(lesson => lesson.id === selectedLesson)) ? selectedLesson :
+      (selectedLesson === ENGLISH_LESSON.id || isEnglishMode(mode) ? 'ingles' : TABLES.includes(Number(selectedTable)) || Object.hasOwn(EXERCISES, mode) ? MATH_SUBJECT.id : 'all');
+    const historyLesson = SUBJECTS.flatMap(info => info.lessons).find(lesson => lesson.id === selectedLesson);
+    filters.table = historyLesson ? lessonFilterValue(historyLesson) :
       TABLES.includes(Number(selectedTable)) ? selectedTable : studyActivity(mode)?.lesson ?? 'all';
     filters.mode = isTextMode(mode) || Object.hasOwn(EXERCISES, mode) ? mode : 'all';
     filters.level = 'all';
     filters.historyPage = 0;
     chartOffset = 0;
-  } else if (hash === mathPath) {
-    route = { page: 'math', subject: 'matematicas' };
   } else {
     route = { page: 'home' };
   }
@@ -933,7 +940,7 @@ function navigate() {
   }
   if (route.lesson) expandedLessons.add(route.lesson.id);
   if (route.page === 'exercise') {
-    expandedExercises.add(route.mode);
+    expandedExercises.add(sidebarExerciseId(route.table, route.mode));
     ensureRound();
   }
   if (selectors.dialog.open) selectors.dialog.close();
@@ -959,10 +966,10 @@ function openDialog(title, body) {
   dialog.showModal();
 }
 
-function showSettings(mode) {
+function showSettings(mode, selectedTable) {
   const mixed = mode === 'mixed';
   const english = isTextMode(mode);
-  const table = mixed || english ? null : route.table;
+  const table = mixed || english ? null : selectedTable ?? route.table;
   const config = configFor(table, mode);
   const active = rounds[exerciseKey(table, mode)];
   const canRestart = active && active.status !== 'complete' && (english || route.page !== 'math');
@@ -970,10 +977,10 @@ function showSettings(mode) {
   const label = activityFor(mode).label;
   const context = english ? `${LESSONS[studyActivity(mode)?.lesson]?.label ?? ENGLISH_LESSON.label} · ${label}` : mixed ? label : `Tabla del ${table} · ${label}`;
   openDialog('Ajustes del ejercicio', `<p class="dialog-caption">${context}</p>
-    <form id="settings-form" data-mode="${mode}">
+    <form id="settings-form" data-mode="${mode}" ${table ? `data-table="${table}"` : ''}>
       <div class="form-grid">
         <label>Número de preguntas<select name="count">${opts(english ? (isEnglishMode(mode) ? [4, 6, 8] : [2, 3]) : [5, 10, 15, 20, 25, 30], config.count)}</select></label>
-        <label>Orden de preguntas<select name="order"><option value="random" ${config.order === 'random' ? 'selected' : ''}>Al azar</option><option value="ordered" ${config.order === 'ordered' ? 'selected' : ''}>En orden</option></select></label>
+        ${english ? `<label>Orden de preguntas<select name="order"><option value="random" ${config.order === 'random' ? 'selected' : ''}>Al azar</option><option value="ordered" ${config.order === 'ordered' ? 'selected' : ''}>En orden</option></select></label>` : ''}
         ${isEnglishMode(mode) ? `<label>Velocidad del audio<select name="audioRate">
           ${[[.75, 'Lenta'], [1, 'Normal'], [1.15, 'Rápida']].map(([value, name]) => `<option value="${value}" ${(config.audioRate ?? 1) === value ? 'selected' : ''}>${name}</option>`).join('')}
         </select></label>` : ''}
@@ -1036,17 +1043,17 @@ async function restoreProfile(button) {
   }
 }
 
-function newRound(mode = route.mode, reviewItems) {
+function newRound(mode = route.mode, reviewItems, selectedTable = route.table) {
   pauseRound();
   englishAudio.pause();
-  const table = mode === 'mixed' || isTextMode(mode) ? null : route.table;
+  const table = mode === 'mixed' || isTextMode(mode) ? null : selectedTable;
   const config = configFor(table, mode);
   if (mode === 'mixed' && !config.tables.length) {
     location.hash = mathPath;
     return;
   }
   saveRound(createRound(table, mode, config, reviewItems, attempts));
-  if (route.page !== 'exercise' || mode !== route.mode) {
+  if (!isCurrentExercise(table, mode)) {
     enterExercise(exercisePath(table, mode));
   } else {
     renderView();
@@ -1111,7 +1118,7 @@ document.addEventListener('click', async event => {
     document.querySelector(`[data-action="${action}"][data-value="${value}"]`)?.focus({ preventScroll: true });
   }
   if (action === 'profile') showProfile();
-  if (action === 'settings') showSettings(mode);
+  if (action === 'settings') showSettings(mode, control.dataset.table ? Number(control.dataset.table) : undefined);
   if (action === 'close-dialog') selectors.dialog.close();
   if (action === 'mixed-all' || action === 'mixed-clear') {
     const form = control.form;
@@ -1167,11 +1174,11 @@ document.addEventListener('submit', event => {
   if (form.id !== 'settings-form') return;
   const { mode } = form.dataset;
   const english = isTextMode(mode);
-  const table = mode === 'mixed' || english ? null : route.table;
+  const table = mode === 'mixed' || english ? null : Number(form.dataset.table);
   const values = new FormData(form);
   const config = {
     ...configFor(table, mode),
-    count: Number(values.get('count')), order: values.get('order'), timer: values.has('timer')
+    count: Number(values.get('count')), order: english ? values.get('order') : 'random', timer: values.has('timer')
   };
   if (english) Object.assign(config, {
     hints: values.has('hints'), explanations: values.has('explanations'), difficulty: values.get('difficulty'),
@@ -1186,7 +1193,7 @@ document.addEventListener('submit', event => {
   }
   saveSettings(table, mode, config);
   selectors.dialog.close();
-  if (event.submitter?.name === 'restart') newRound(mode);
+  if (event.submitter?.name === 'restart') newRound(mode, undefined, table);
   else if (route.page !== 'exercise') renderView();
   showToast('Ajustes guardados');
 });
