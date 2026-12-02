@@ -1,7 +1,16 @@
 import { ENGLISH_ACTIVITIES, ENGLISH_BANK, ENGLISH_LESSON, englishItem, validEnglishAnswer, correctEnglishAnswer } from './english.js';
 import { SUBJECTS as TEXT_SUBJECTS, LESSONS, studyActivity, textItem } from './curriculum.js';
 
-export const MATH_TIME_LIMIT = 7000;
+export const DEFAULT_MATH_SECONDS = 7;
+export const MAX_MATH_SECONDS = 120;
+
+export function validMathSeconds(seconds) {
+  return Number.isInteger(seconds) && seconds >= 1 && seconds <= MAX_MATH_SECONDS;
+}
+
+export function mathTimeLimit(settings) {
+  return settings.timer ? (settings.timeoutSeconds ?? DEFAULT_MATH_SECONDS) * 1000 : null;
+}
 export const TABLES = Array.from({ length: 10 }, (_, index) => index + 1);
 
 export const MATH_SUBJECT = {
@@ -174,7 +183,7 @@ export function validAttempt(attempt) {
   return attempt.subject === undefined &&
     TABLES.includes(attempt.table) && Object.hasOwn(EXERCISES, attempt.mode) &&
     TABLES.includes(attempt.factor) && typeof attempt.flipped === 'boolean' &&
-    (attempt.answer === null ? attempt.ms === MATH_TIME_LIMIT :
+    (attempt.answer === null ? validMathSeconds(attempt.ms / 1000) :
       Number.isInteger(attempt.answer) && attempt.answer >= 0 && attempt.answer <= 999);
 }
 

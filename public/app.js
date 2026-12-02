@@ -1,4 +1,4 @@
-import { MATH_TIME_LIMIT, TABLES, SUBJECTS, MATH_SUBJECT, EXERCISES, exerciseKey, createRound, summarize, dateKey, streak, validAttempt, lessonProgress, LEVELS, earnedPoints, career, englishReview } from './model.js';
+import { DEFAULT_MATH_SECONDS, MAX_MATH_SECONDS, mathTimeLimit, validMathSeconds, TABLES, SUBJECTS, MATH_SUBJECT, EXERCISES, exerciseKey, createRound, summarize, dateKey, streak, validAttempt, lessonProgress, LEVELS, earnedPoints, career, englishReview } from './model.js';
 import { ENGLISH_ACTIVITIES, ENGLISH_DEFAULTS, ENGLISH_LESSON, validEnglishAnswer, correctEnglishAnswer, describeEnglishAnswer } from './english.js';
 import { LESSONS, STUDY_DEFAULTS, studyActivity, textItem } from './curriculum.js';
 import { renderEnglishIntro, renderEnglishQuestion } from './english-view.js';
@@ -423,7 +423,7 @@ function renderMath() {
       <div class="section-title"><span class="section-icon">${icon('grid')}</span><h2 id="mixed-title">PRÁCTICA COMBINADA</h2></div>
       <button class="icon-btn" type="button" data-action="settings" data-mode="mixed" aria-label="Ajustes de Práctica combinada">${icon('sliders', 19)}</button>
     </div>
-    <p class="mixed-caption">Elige las tablas para la ronda. Tendrás siete segundos por pregunta.</p>
+    <p class="mixed-caption">Elige las tablas para la ronda. ${config.timer ? `${config.timeoutSeconds ?? DEFAULT_MATH_SECONDS} s por pregunta.` : 'Sin límite de tiempo.'}</p>
     <form id="mixed-form">
       <fieldset class="mixed-tables">
         <legend class="sr-only">Tablas para practicar</legend>
@@ -568,7 +568,7 @@ function renderLesson() {
   const totals = summarize(attempts.filter(attempt => attempt.table === table));
   return `
     <section class="page-intro lesson-intro math-art">
-      <div><p class="eyebrow">LECCIÓN · MATEMÁTICAS</p><h1>TABLA DEL <span>${table}</span></h1><p>Ayuda a los robots de Stark a organizar las piezas del taller. Tienes siete segundos por pregunta.</p></div>
+      <div><p class="eyebrow">LECCIÓN · MATEMÁTICAS</p><h1>TABLA DEL <span>${table}</span></h1><p>Ayuda a los robots de Stark a organizar las piezas del taller.</p></div>
       <div class="lesson-watermark" aria-hidden="true">×${table}</div>
     </section>
     ${renderLevels(lessonProgress(attempts, table))}
@@ -725,14 +725,14 @@ function saveRound(round) {
 }
 
 function activeTime(round) {
-  const max = isTextMode(round.mode) ? 3600000 : MATH_TIME_LIMIT;
+  const max = (isTextMode(round.mode) ? null : mathTimeLimit(round.settings)) ?? 3600000;
   return Math.min(max, round.elapsed + (pauseSince === null ? 0 : Math.max(0, performance.now() - pauseSince)));
 }
 
 function paintMathCountdown(round) {
   const timer = document.querySelector('#math-countdown');
   if (!timer) return;
-  const remaining = MATH_TIME_LIMIT - activeTime(round);
+  const remaining = mathTimeLimit(round.settings) - activeTime(round);
   const tenths = Math.ceil(remaining / 100);
   if (timer.dataset.tenths === String(tenths)) return;
   const beat = String(Math.ceil(remaining / 1000));
@@ -769,7 +769,7 @@ function pauseRound() {
 
 function checkMathDeadline(round) {
   if (currentRound() !== round || round.status !== 'question' || pauseSince === null) return;
-  const remaining = MATH_TIME_LIMIT - activeTime(round);
+  const remaining = mathTimeLimit(round.settings) - activeTime(round);
   if (remaining > 0) {
     deadlineTimer = setTimeout(() => checkMathDeadline(round), remaining);
   } else {
@@ -781,8 +781,9 @@ function resumeRound() {
   const round = currentRound();
   if (round?.status !== 'question' || document.hidden || selectors.dialog.open || menuOpen || pauseSince !== null) return;
   pauseSince = performance.now();
-  if (!isTextMode(round.mode)) {
-    deadlineTimer = setTimeout(() => checkMathDeadline(round), MATH_TIME_LIMIT - activeTime(round));
+  const limit = isTextMode(round.mode) ? null : mathTimeLimit(round.settings);
+  if (limit !== null) {
+    deadlineTimer = setTimeout(() => checkMathDeadline(round), limit - activeTime(round));
     countdownTicker = setInterval(() => paintMathCountdown(round), 50);
   }
 }
@@ -863,8 +864,8 @@ function drawQuestion({ focus = false } = {}) {
   const isQuestion = round.status === 'question';
   panel.dataset.feedback = isQuestion ? '' : round.status;
   const text = isTextMode(round.mode);
-  const clock = text
-    ? round.settings.timer ? `<span class="game-timer" role="timer" aria-label="Tiempo transcurrido">${icon('clock', 17)} <strong id="elapsed">${duration(activeTime(round))}</strong></span>` : ''
+  const clock = !round.settings.timer ? '' : text
+    ? `<span class="game-timer" role="timer" aria-label="Tiempo transcurrido">${icon('clock', 17)} <strong id="elapsed">${duration(activeTime(round))}</strong></span>`
     : `<span class="math-countdown" id="math-countdown" role="timer" aria-label="Tiempo restante">
         ${icon('clock', 19)}<span class="countdown-digits"><strong class="countdown-seconds"></strong><span class="countdown-decimal"></span><span class="countdown-unit"> s</span></span>
       </span>`;
@@ -901,7 +902,7 @@ function drawQuestion({ focus = false } = {}) {
   const feedback = document.querySelector('#feedback');
   feedback.innerHTML = isQuestion ? '' : round.status === 'correct'
     ? `${icon('check', 24)} <span>¡Correcto, Hugo!</span>`
-    : `${icon('cross', 24)} <span>${round.elapsed === MATH_TIME_LIMIT ? 'Tiempo agotado. ' : ''}Solución: <strong>${left} × ${right} = ${table * factor}</strong></span>`;
+    : `${icon('cross', 24)} <span>${round.elapsed === mathTimeLimit(round.settings) ? 'Tiempo agotado. ' : ''}Solución: <strong>${left} × ${right} = ${table * factor}</strong></span>`;
   const next = panel.querySelector('[data-action="next"]');
   next.hidden = round.status !== 'wrong';
   if (round.status === 'wrong' && focus) next.focus({ preventScroll: true });
@@ -935,7 +936,8 @@ function nextQuestion(focus = true) {
 function submitAnswer(input) {
   const round = currentRound();
   if (round?.status !== 'question') return;
-  if (activeTime(round) >= MATH_TIME_LIMIT) {
+  const limit = mathTimeLimit(round.settings);
+  if (limit !== null && activeTime(round) >= limit) {
     gradeMathAnswer(round, round.draft);
     return;
   }
@@ -1148,7 +1150,8 @@ function showSettings(mode, selectedTable) {
       <label class="switch-label"><span>Mezclar las opciones</span><input type="checkbox" name="shuffleChoices" ${config.shuffleChoices !== false ? 'checked' : ''}></label>
       <label class="switch-label"><span>Explicar la respuesta</span><input type="checkbox" name="explanations" ${config.explanations !== false ? 'checked' : ''}></label>` : ''}
       ${english ? `<label class="switch-label"><span>Mostrar el cronómetro</span><input type="checkbox" name="timer" ${config.timer ? 'checked' : ''}></label>` :
-        '<p class="form-note">Cada operación tiene un límite de siete segundos.</p>'}
+        `<label class="switch-label"><span>Activar temporizador</span><input type="checkbox" name="timer" ${config.timer ? 'checked' : ''}></label>
+        <label class="switch-label math-time-setting"><span>Segundos por pregunta</span><input type="number" inputmode="numeric" name="timeoutSeconds" min="1" max="${MAX_MATH_SECONDS}" step="1" required value="${config.timeoutSeconds ?? DEFAULT_MATH_SECONDS}" ${config.timer ? '' : 'disabled'}></label>`}
       ${mixed ? '<p class="form-note">Cada tabla elegida aparece al menos una vez por ronda.</p>' : ''}
       ${active && active.status !== 'complete' ? '<p class="form-note">Estos ajustes se aplicarán al comenzar una ronda nueva.</p>' : ''}
       <p class="form-error" id="settings-error" role="alert"></p>
@@ -1347,14 +1350,20 @@ document.addEventListener('submit', event => {
   const values = new FormData(form);
   const config = {
     ...configFor(table, mode),
-    count: Number(values.get('count')), order: english ? values.get('order') : 'random', timer: !english || values.has('timer')
+    count: Number(values.get('count')), order: english ? values.get('order') : 'random', timer: values.has('timer')
   };
   if (english) Object.assign(config, {
     hints: values.has('hints'), explanations: values.has('explanations'), difficulty: values.get('difficulty') ?? 'auto',
     shuffleChoices: values.has('shuffleChoices'), ...(isEnglishMode(mode) ? { audioRate: Number(values.get('audioRate')) } : {})
   });
   if (!english) {
-    Object.assign(config, { min: Number(values.get('min')), max: Number(values.get('max')), swap: values.has('swap') });
+    const seconds = Number(form.elements.timeoutSeconds.value);
+    if (config.timer && !validMathSeconds(seconds)) {
+      document.querySelector('#settings-error').textContent = `Escribe un número entero entre 1 y ${MAX_MATH_SECONDS} segundos.`;
+      return;
+    }
+    Object.assign(config, { min: Number(values.get('min')), max: Number(values.get('max')), swap: values.has('swap'),
+      timeoutSeconds: validMathSeconds(seconds) ? seconds : config.timeoutSeconds ?? DEFAULT_MATH_SECONDS });
     if (config.min > config.max) {
       document.querySelector('#settings-error').textContent = 'El primer factor debe ser menor o igual que el último.';
       return;
@@ -1379,7 +1388,8 @@ document.addEventListener('input', event => {
     event.target.value = round.draft;
     return;
   }
-  if (activeTime(round) >= MATH_TIME_LIMIT) {
+  const limit = mathTimeLimit(round.settings);
+  if (limit !== null && activeTime(round) >= limit) {
     gradeMathAnswer(round, round.draft);
     return;
   }
@@ -1388,6 +1398,9 @@ document.addEventListener('input', event => {
   saveRound(round);
 });
 document.addEventListener('change', event => {
+  const { form, name, checked } = event.target;
+  const seconds = form?.id === 'settings-form' && form.elements.timeoutSeconds;
+  if (name === 'timer' && seconds) seconds.disabled = !checked;
   if (event.target.form?.id === 'mixed-form') {
     updateMixedSelection(event.target.form);
     return;

@@ -1,6 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { get, put, BlobError, BlobPreconditionFailedError } from '@vercel/blob';
-import { cleanAttempt, validAttempt, exerciseKey, TABLES } from '../public/model.js';
+import { cleanAttempt, validAttempt, exerciseKey, TABLES, DEFAULT_MATH_SECONDS, validMathSeconds } from '../public/model.js';
 import { ENGLISH_ACTIVITIES, validEnglishAnswer } from '../public/english.js';
 import { STUDY_ACTIVITIES, studyActivity, textItem } from '../public/curriculum.js';
 
@@ -56,10 +56,10 @@ function cleanConfig(value, exercise) {
       (!exercise.english || [0.75, 1, 1.15].includes(audioRate))
       ? { count, order, timer, hints, explanations, difficulty, shuffleChoices, ...(exercise.english ? { audioRate } : {}) } : null;
   }
-  const { min, max, swap, tables } = value;
-  if (![5, 10, 15, 20, 25, 30].includes(count) || !TABLES.includes(min) || !TABLES.includes(max) || min > max || typeof swap !== 'boolean') return null;
+  const { min, max, swap, tables, timeoutSeconds = DEFAULT_MATH_SECONDS } = value;
+  if (![5, 10, 15, 20, 25, 30].includes(count) || !TABLES.includes(min) || !TABLES.includes(max) || min > max || !validMathSeconds(timeoutSeconds) || typeof swap !== 'boolean') return null;
   if (exercise.mode === 'mixed' && (!Array.isArray(tables) || tables.length > 10 || !tables.every(table => TABLES.includes(table)))) return null;
-  return { count, order, timer, min, max, swap, ...(exercise.mode === 'mixed' ? { tables: [...new Set(tables)] } : {}) };
+  return { count, order, timer, timeoutSeconds, min, max, swap, ...(exercise.mode === 'mixed' ? { tables: [...new Set(tables)] } : {}) };
 }
 
 function cleanRound(value, exercise, key) {
