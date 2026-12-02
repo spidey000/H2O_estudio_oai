@@ -4,7 +4,8 @@ import { LESSONS, STUDY_DEFAULTS, studyActivity, textItem } from './curriculum.j
 import { renderEnglishIntro, renderEnglishQuestion } from './english-view.js';
 import { EXAMS, examPath, examProgress } from './exams.js';
 import { renderExamCard, renderExamPath, renderSimulationAnswers } from './exam-view.js';
-import { renderPracticeHeader, renderMathPractice, updateMathProgress, updateMathCard, updateMathEntry } from './practice-view.js';
+import { renderMathPractice, updateMathProgress, updateMathCard, updateMathEntry } from './practice-view.js';
+import { renderSettingsButton, renderStarkHeader } from './stark-ui.js';
 
 const icons = {
   bolt: '<path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/>',
@@ -128,8 +129,8 @@ const englishHistory = '#/progreso?asignatura=ingles&leccion=to-be';
 const mixedCount = config => config.tables.length ? `${config.tables.length} ${config.tables.length === 1 ? 'tabla' : 'tablas'} · ${Math.max(config.count, config.tables.length)} preguntas` : 'Elige al menos una tabla';
 const recent = () => [...attempts].sort((a, b) => b.at - a.at);
 const lessonLink = (table, content, className = '') => `<a class="${className}" href="${lessonPath(table)}">${content}</a>`;
-const statusText = (practice = false) => ({
-  loading: 'Conectando', synced: practice ? 'Guardado' : 'En la nube', local: 'Sin conexión',
+const statusText = (banner = false) => ({
+  loading: 'Conectando', synced: banner ? 'Guardado' : 'En la nube', local: 'Sin conexión',
   pending: 'Guardando…', error: 'Fallo de guardado'
 })[syncState];
 
@@ -140,7 +141,7 @@ function mergeAttempts(...lists) {
 function updateSync(status) {
   syncState = status;
   for (const badge of document.querySelectorAll('[data-sync-label]')) {
-    badge.textContent = statusText(badge.dataset.syncLabel === 'practice');
+    badge.textContent = statusText(badge.dataset.syncLabel === 'banner');
     badge.parentElement.dataset.sync = status;
   }
 }
@@ -306,7 +307,7 @@ function renderSidebar() {
   selectors.sidebar.innerHTML = `
     <div class="brand-row">
       <a class="brand" href="#/" aria-label="H2O Estudio, inicio"><img src="/mark.svg" alt="" width="42" height="42"><span><strong>H2O<span class="gold">.</span> ESTUDIO</strong><small>LABORATORIO STARK</small></span></a>
-      <button class="icon-btn mobile-only" id="close-menu" type="button" aria-label="Cerrar menú">${icon('cross')}</button>
+      <button class="stark-control mobile-only" id="close-menu" type="button" aria-label="Cerrar menú">${icon('cross')}</button>
     </div>
     <nav class="navigation">
 
@@ -335,7 +336,7 @@ function renderSidebar() {
                   </button>
                   <div class="nav-exercise-actions" id="exercise-${exerciseId}" ${expandedExercises.has(exerciseId) ? '' : 'hidden'}>
                     <a class="nav-lesson" href="${exercisePath(lesson.table ?? null, mode)}" data-exercise-link ${currentExercise ? 'aria-current="page"' : ''}>Practicar</a>
-                    <button class="nav-lesson lesson-toggle" type="button" data-action="settings" data-mode="${mode}" ${lesson.table ? `data-table="${lesson.table}"` : ''}>Ajustes</button>
+                    ${renderSettingsButton({ mode, table: lesson.table, label: `Ajustes de ${activityFor(mode).label}`, text: 'Ajustes' }, icon)}
                   </div></div>`;
               }).join('')}
             </div></div>`).join('')}${unit ? '</div>' : ''}`;
@@ -353,10 +354,6 @@ function renderSidebar() {
 }
 
 function renderTopbar() {
-  if (mathPractice()) {
-    selectors.topbar.innerHTML = renderPracticeHeader(route.mode, menuOpen, syncState, statusText(true), icon);
-    return;
-  }
   const segments = {
     home: ['Panel de control'],
     math: ['Matemáticas'],
@@ -370,16 +367,14 @@ function renderTopbar() {
     stats: ['Mi progreso']
   }[route.page];
   if (route.page === 'exercise') segments.push(activityFor(route.mode).label);
-  selectors.topbar.innerHTML = `
-    <div class="breadcrumbs">
-      <button class="icon-btn mobile-only" type="button" id="open-menu" aria-label="Abrir menú" aria-expanded="${menuOpen}" aria-controls="sidebar">${icon('menu')}</button>
-      ${segments.map((label, index) => {
-        if (index === segments.length - 1) return `<span class="crumb-current">${label}</span>`;
-        const path = route.exam ? (index === 0 ? '#/examenes' : examPath(route.exam)) : index === 0 ? `#/${route.subject}` : topicPath(route.lesson);
-        return `<a class="crumb-parent" href="${path}">${label}</a><span class="crumb-chevron">${icon('chevron', 13)}</span>`;
-      }).join('')}
-    </div>
-    <button class="sync-pill" type="button" data-action="profile" data-sync="${syncState}" title="Estado del guardado">${icon('cloud', 16)} <span data-sync-label>${statusText()}</span></button>`;
+  const breadcrumbs = segments.map((label, index) => {
+    if (index === segments.length - 1) return `<span aria-current="page">${label}</span>`;
+    const path = route.exam ? (index === 0 ? '#/examenes' : examPath(route.exam))
+      : index === 0 ? `#/${route.subject}` : topicPath(route.lesson);
+    return `<a href="${path}">${label}</a>${icon('chevron', 13)}`;
+  }).join('');
+  const mode = route.page === 'exercise' ? route.mode : undefined;
+  selectors.topbar.innerHTML = renderStarkHeader({ mode, menuOpen, syncState, syncLabel: statusText(true), breadcrumbs }, icon);
 }
 
 function statCard(symbol, label, value, style = '') {
@@ -433,7 +428,7 @@ function renderMath() {
   <section class="section-block mixed-card" aria-labelledby="mixed-title">
     <div class="section-heading">
       <div class="section-title"><span class="section-icon">${icon('grid')}</span><h2 id="mixed-title">PRÁCTICA COMBINADA</h2></div>
-      <button class="icon-btn" type="button" data-action="settings" data-mode="mixed" aria-label="Ajustes de Práctica combinada">${icon('sliders', 19)}</button>
+      ${renderSettingsButton({ mode: 'mixed', label: 'Ajustes de Práctica combinada' }, icon)}
     </div>
     <p class="mixed-caption">Elige las tablas para la ronda. ${config.timer ? `${config.timeoutSeconds ?? DEFAULT_MATH_SECONDS} s por pregunta.` : 'Sin límite de tiempo.'}</p>
     <form id="mixed-form">
@@ -476,7 +471,7 @@ function renderActivityCards(table, activities) {
     const completed = [...completeRounds.values()].some(round => round.count >= round.target);
     const questions = inProgress ? `${round.attempts.length}/${round.questions.length} respondidas` : `${config.count} preguntas`;
     return `<article class="exercise-card" data-activity="${mode}">
-      <div class="exercise-card-top"><span class="section-icon">${icon(info.icon, 24)}</span><button class="icon-btn" type="button" data-action="settings" data-mode="${mode}" aria-label="Ajustes de ${info.label}" title="Ajustes">${icon('sliders', 19)}</button></div>
+      <div class="exercise-card-top"><span class="section-icon">${icon(info.icon, 24)}</span>${renderSettingsButton({ mode, table: route.table, label: `Ajustes de ${info.label}` }, icon)}</div>
       ${info.skill ? `<p class="exercise-skill">${info.skill}</p>` : ''}
       <h3>${info.label}</h3><p>${info.description}</p>
       ${english ? `<span class="activity-progress">${completed ? 'Ronda completada' : 'Primera ronda pendiente'}</span>` : ''}
@@ -822,7 +817,7 @@ function renderExercise() {
   const backPath = exam ? examPath(exam) : lesson ? topicPath(lesson) : english ? englishPath : mixed ? mathPath : lessonPath(round.table);
   const backLabel = exam ? 'Volver al recorrido' : mixed ? 'Elegir tablas' : 'Volver a la lección';
   const historyPath = lesson ? `#/progreso?asignatura=${lesson.subject}&leccion=${lesson.id}&ejercicio=${round.mode}` : english ? `${englishHistory}&ejercicio=${round.mode}` : `#/progreso?asignatura=matematicas&ejercicio=${round.mode}${mixed ? '' : `&tabla=${round.table}`}`;
-  const header = `<div class="game-heading"><div><p class="eyebrow">${roundLabel}${mixed ? '' : round.review ? ' · Repaso' : ` · ${LEVELS[(round.level ?? 1) - 1]}`}</p><h1>${mode.label}</h1></div><button class="icon-btn" data-action="settings" data-mode="${route.mode}" type="button" aria-label="Ajustes de ${mode.label}">${icon('sliders')}</button></div>`;
+  const header = `<div class="game-heading"><div><p class="eyebrow">${roundLabel}${mixed ? '' : round.review ? ' · Repaso' : ` · ${LEVELS[(round.level ?? 1) - 1]}`}</p><h1>${mode.label}</h1></div></div>`;
   if (round.status === 'complete') {
     const nextLevel = mixed || exam ? 0 : lessonProgress(attempts, round.lesson ?? round.table).level;
     const examStages = exam ? examProgress(exam, attempts, rounds) : [];
@@ -1019,11 +1014,7 @@ function playEnglishAudio(clip) {
 
 function renderView() {
   const renderer = { home: renderHome, math: renderMath, lesson: renderLesson, english: renderEnglishLesson, subject: renderSubject, topic: renderTopic, exams: renderExams, exam: () => renderExamPath(route.exam, attempts, rounds, icon), exercise: renderExercise, stats: renderStats }[route.page];
-  const showConsole = Boolean(mathPractice());
-  if (document.body.classList.contains('math-training') !== showConsole) {
-    document.body.classList.toggle('math-training', showConsole);
-    renderTopbar();
-  }
+  document.body.classList.toggle('math-training', Boolean(mathPractice()));
   selectors.view.innerHTML = renderer();
   if (route.page === 'exercise') {
     resumeRound();
@@ -1118,7 +1109,32 @@ function openDialog(title, body) {
   const dialog = selectors.dialog;
   dialog.setAttribute('aria-labelledby', 'dialog-title');
   dialog.innerHTML = `<div class="dialog-inner"><div class="dialog-heading"><h2 id="dialog-title">${title}</h2><button class="icon-btn" data-action="close-dialog" type="button" aria-label="Cerrar">${icon('cross')}</button></div>${body}</div>`;
-  dialog.showModal();
+  if (dialog.open) dialog.querySelector('.dialog-heading button').focus();
+  else dialog.showModal();
+}
+
+function chooseSettings() {
+  const subject = subjectFor(route.subject);
+  const subjects = route.exam || route.page === 'exams' ? [] : subject ? [subject] : SUBJECTS;
+  const groups = subjects.map(({ id, label, lessons }) => {
+    const visibleLessons = route.lesson ? [route.lesson] : lessons;
+    const options = visibleLessons.flatMap(lesson => lesson.modes.map(mode =>
+      `<option value="${lesson.table ?? ''}:${mode}">${lesson.label} · ${activityFor(mode).label}</option>`));
+    if (id === MATH_SUBJECT.id && !route.lesson) options.unshift('<option value=":mixed">Práctica combinada</option>');
+    return `<optgroup label="${label}">${options.join('')}</optgroup>`;
+  });
+  const exams = route.exam ? [route.exam] : EXAMS;
+  if (!subject || route.exam) {
+    for (const exam of exams) {
+      const options = exam.stages.map(({ mode }) => `<option value=":${mode}">${activityFor(mode).label}</option>`);
+      groups.push(`<optgroup label="Examen · ${exam.title}">${options.join('')}</optgroup>`);
+    }
+  }
+  openDialog('Ajustes de ejercicios', `<form id="choose-settings-form">
+    <label for="settings-exercise">Ejercicio</label>
+    <select id="settings-exercise" name="exercise" autofocus>${groups.join('')}</select>
+    <div class="dialog-actions"><button class="button primary" type="submit">Abrir ajustes</button></div>
+  </form>`);
 }
 
 function showSettings(mode, selectedTable) {
@@ -1277,6 +1293,7 @@ document.addEventListener('click', async event => {
     document.querySelector(`[data-action="${action}"][data-value="${value}"]`)?.focus({ preventScroll: true });
   }
   if (action === 'profile') showProfile();
+  if (action === 'choose-settings') chooseSettings();
   if (action === 'settings') showSettings(mode, control.dataset.table ? Number(control.dataset.table) : undefined);
   if (action === 'close-dialog') selectors.dialog.close();
   if (action === 'mixed-all' || action === 'mixed-clear') {
@@ -1349,6 +1366,11 @@ document.addEventListener('submit', event => {
   if (form.id === 'mixed-form') {
     updateMixedSelection(form);
     newRound('mixed');
+  }
+  if (form.id === 'choose-settings-form') {
+    const [table, mode] = form.elements.exercise.value.split(':');
+    showSettings(mode, table ? Number(table) : undefined);
+    return;
   }
   if (form.id !== 'settings-form') return;
   const { mode } = form.dataset;
