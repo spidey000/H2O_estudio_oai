@@ -49,17 +49,17 @@ const pictures = {
 };
 
 const listen = [
-  ['happy', 'I am happy, Tony.', ['tired', 'happy', 'sad'], 'happy', 'Tony oye «Estoy alegre».'],
-  ['tired', 'Pepper is tired.', ['tired', 'hungry', 'cold'], 'tired', 'Pepper is tired significa «Pepper está cansada».'],
-  ['ready', 'We are ready, JARVIS.', ['scared', 'tired', 'ready'], 'ready', 'We are ready significa «Estamos listos».'],
-  ['sad', 'Peter is sad.', ['happy', 'sad', 'hungry'], 'sad', 'Peter is sad significa «Peter está triste».'],
-  ['hungry', 'The Avengers are hungry.', ['hungry', 'ready', 'tired'], 'hungry', 'The Avengers are hungry significa «Los Vengadores tienen hambre».'],
-  ['calm', 'I am not scared, Tony.', ['scared', 'sad', 'calm'], 'calm', 'Not le da la vuelta al mensaje. I am not scared significa «No tengo miedo».'],
-  ['cold', 'You are cold, Shuri.', ['happy', 'cold', 'hungry'], 'cold', 'You are cold significa «Tienes frío».'],
-  ['green', 'The robot is green.', ['green', 'red', 'blue'], 'green', 'The robot is green significa «El robot es verde».']
-].map(([id, prompt, choices, answer, tip]) => ({
+  ['happy', 'I am happy, Tony.', ['tired', 'happy', 'sad'], 'happy', 'Estoy alegre, Tony.'],
+  ['tired', 'Pepper is tired.', ['tired', 'hungry', 'cold'], 'tired', 'Pepper está cansada.'],
+  ['ready', 'We are ready, JARVIS.', ['scared', 'tired', 'ready'], 'ready', 'Estamos listos, JARVIS.'],
+  ['sad', 'Peter is sad.', ['happy', 'sad', 'hungry'], 'sad', 'Peter está triste.'],
+  ['hungry', 'The Avengers are hungry.', ['hungry', 'ready', 'tired'], 'hungry', 'Los Vengadores tienen hambre.'],
+  ['calm', 'I am not scared, Tony.', ['scared', 'sad', 'calm'], 'calm', 'No tengo miedo, Tony.', 'La palabra not indica una negación.'],
+  ['cold', 'You are cold, Shuri.', ['happy', 'cold', 'hungry'], 'cold', 'Tienes frío, Shuri.'],
+  ['green', 'The robot is green.', ['green', 'red', 'blue'], 'green', 'El robot es verde.']
+].map(([id, prompt, choices, answer, translation, tip]) => ({
   id, prompt, choices: choices.map(choice => pictures[choice]), correct: choices.indexOf(answer),
-  solution: prompt, tip, audio: `listen-${id}`
+  solution: prompt, translation, tip, audio: `listen-${id}`
 }));
 
 const forms = ['am', 'is', 'are'];
@@ -94,19 +94,19 @@ const order = [
 const dialogue = [
   ['ready', 'Are you ready, Avenger?', '🚀', 'Ya estás a punto de salir.', ['Yes, I am.', 'Yes, you are.', 'No, I’m not.'], 0,
     'Te preguntan a ti con you. Para responder sobre ti, cambia a I am.'],
-  ['tired', 'Are you tired after the suit test?', '⚡', 'Has descansado. Tienes mucha energía.', ['Yes, I am.', 'No, I’m not.', 'No, she isn’t.'], 1,
+  ['tired', 'Are you tired after the suit test?', '⚡', 'Acabas de probar la armadura y todavía tienes mucha energía.', ['Yes, I am.', 'No, I’m not.', 'No, she isn’t.'], 1,
     'Habla de ti con I. En la respuesta negativa puedes decir I’m not.'],
   ['pilot', 'Is she a Stark pilot?', '✈️', 'Pepper pilota la nave de Stark.', ['No, she isn’t.', 'Yes, I am.', 'Yes, she is.'], 2,
     'La pregunta habla de Pepper con she. En la respuesta mantén she is.'],
-  ['red', 'Is it red, Tony?', '🔵', 'El botón es azul.', ['No, it isn’t.', 'Yes, it is.', 'No, I’m not.'], 0,
+  ['red', 'Is it red, Tony?', '🔵', 'Tony está mirando el botón azul.', ['No, it isn’t.', 'Yes, it is.', 'No, I’m not.'], 0,
     'Para responder sobre el botón, usa it. Como es azul, puedes decir it isn’t.'],
-  ['here', 'Are they here in the workshop?', '👋', 'Pepper y Peter ya están a tu lado.', ['Yes, we are.', 'Yes, they are.', 'No, they aren’t.'], 1,
+  ['here', 'Are they here in the workshop?', '👋', 'Pepper y Peter ya están contigo en el taller.', ['Yes, we are.', 'Yes, they are.', 'No, they aren’t.'], 1,
     'La pregunta habla de dos personas con they. La respuesta usa they are.'],
-  ['late', 'Are we late for the Avengers meeting?', '⏰', 'Tu equipo ha llegado antes de la hora.', ['Yes, we are.', 'No, I’m not.', 'No, we aren’t.'], 2,
+  ['late', 'Are we late for the Avengers meeting?', '⏰', 'Tu equipo ha llegado antes de la reunión de los Vengadores.', ['Yes, we are.', 'No, I’m not.', 'No, we aren’t.'], 2,
     'Estás en el equipo, así que responde con we. Como habéis llegado pronto, usa we aren’t.'],
   ['hungry', 'Is he hungry, JARVIS?', '🍎', 'Peter quiere comer. Tiene hambre.', ['Yes, he is.', 'No, he isn’t.', 'Yes, they are.'], 0,
     'Habla de Peter con he. Para decir que sí, usa Yes, he is.'],
-  ['cold', 'Are they cold in Stark Tower?', '🧣', 'Pepper y Peter están calentitos.', ['Yes, they are.', 'No, they aren’t.', 'No, it isn’t.'], 1,
+  ['cold', 'Are they cold in Stark Tower?', '🧣', 'Pepper y Peter están calentitos en la torre Stark.', ['Yes, they are.', 'No, they aren’t.', 'No, it isn’t.'], 1,
     'Mantén they para hablar de los dos. They aren’t es la forma corta de they are not.']
 ].map(([id, prompt, symbol, clue, choices, correct, tip]) => ({
   id, prompt, symbol, clue, choices: choices.map(label => ({ label })), correct, solution: choices[correct],

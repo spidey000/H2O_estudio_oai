@@ -68,14 +68,15 @@ export function renderEnglishQuestion(item, round, icon) {
     ${item.clue ? `<div class="english-clue">${item.symbol ? `<span aria-hidden="true">${item.symbol}</span>` : ''}<p>${item.clue}</p></div>` : ''}
     ${item.prompt && !listening ? `<p class="english-sentence" lang="en">${item.prompt.replace('___', '<span class="english-blank">___</span>')}</p>` : ''}
     ${audio}
-    ${listening ? `<details class="english-transcript"><summary>Ver texto del audio</summary><p lang="en">${item.prompt}</p></details>` : ''}
+    ${listening ? `<details class="english-transcript"><summary>Leer la transcripción en inglés</summary><p lang="en">${item.prompt}</p></details>` : ''}
     ${item.words ? wordControls(item, draft, status) : choiceControls(item, draft, status)}
     ${status === 'question' ? `<button type="button" class="button primary english-check" data-action="english-check" ${checkable ? '' : 'disabled'}>${icon('check', 18)} Comprobar</button>` : `
       <div class="english-feedback" role="status">
         <strong class="${status === 'correct' ? 'correct' : 'wrong'}">${status === 'correct' ? '¡Correcto, Hugo!' : 'Prueba esta respuesta'}</strong>
         <p class="english-solution" lang="en">${item.solution}</p>
-        <p>${item.tip}</p>
-        <button class="button secondary compact" type="button" data-action="english-audio" data-value="${item.reply}">${icon('volume', 17)} Escuchar respuesta</button>
+        ${item.translation ? `<p>En español: ${item.translation}</p>` : ''}
+        ${item.tip ? `<p>${item.tip}</p>` : ''}
+        <button class="button secondary compact" type="button" data-action="english-audio" data-value="${listening ? item.audio : item.reply}">${icon('volume', 17)} ${listening ? 'Volver a escuchar el mensaje' : 'Escuchar respuesta'}</button>
         ${dialogue ? '<p class="english-say">Ahora responde en voz alta como si hablaras por radio.</p>' : ''}
       </div>
       <button class="button primary english-check" type="button" data-action="next">Siguiente</button>`}

@@ -12,12 +12,12 @@ const reports = [
   ['Shuri is the new engineer.', 'Shuri es la nueva ingeniera', 'Shuri es la nueva piloto', 'Shuri espera a la ingeniera', '⚙️'],
   ['I’m not afraid of the little robot.', 'No me da miedo el robot pequeño', 'Me da miedo el robot pequeño', 'Me da miedo el robot grande', '🤖'],
   ['The lights are blue, but the reactor is red.', 'Luces azules y reactor rojo', 'Luces rojas y reactor azul', 'Luces y reactor azules', '💡'],
-  ['Is the workshop open?', 'Pregunta si el taller está abierto', 'Dice que el taller está abierto', 'Pregunta dónde está el taller', '🚪'],
-  ['They aren’t broken. They’re new.', 'Son nuevos y funcionan', 'Son viejos y están rotos', 'Son nuevos y están rotos', '🦾'],
-  ['Pepper isn’t here, but her tablet is.', 'Está la tableta de Pepper', 'Pepper tiene su tableta', 'Están Pepper y su tableta', '📱'],
-  ['Are you and Peter ready for the test?', 'Pregunta si tú y Peter estáis listos', 'Pregunta si Peter ya pasó la prueba', 'Dice que la prueba está lista', '🧪'],
-  ['The gloves are too small for Hulk.', 'Los guantes son pequeños para Hulk', 'Los guantes son grandes para Hulk', 'Hulk tiene guantes de su talla', '🧤'],
-  ['I am not the pilot. Rhodey is.', 'Rhodey pilota', 'Tony pilota', 'Rhodey y Tony pilotan', '✈️']
+  ['Is the workshop open?', '¿Está abierto el taller?', 'Dice que el taller está abierto', 'Pregunta dónde está el taller', '🚪'],
+  ['They aren’t broken. They’re new.', 'No están rotos. Son nuevos', 'Son viejos y están rotos', 'Son nuevos y están rotos', '🦾'],
+  ['Pepper isn’t here, but her tablet is.', 'Pepper no está, pero su tableta sí', 'Pepper tiene su tableta', 'Están Pepper y su tableta', '📱'],
+  ['Are you and Peter ready for the test?', '¿Estáis tú y Peter listos para la prueba?', 'Pregunta si Peter ya pasó la prueba', 'Dice que la prueba está lista', '🧪'],
+  ['The gloves are too small for Hulk.', 'Los guantes son demasiado pequeños para Hulk', 'Los guantes son grandes para Hulk', 'Hulk tiene guantes de su talla', '🧤'],
+  ['I am not the pilot. Rhodey is.', 'Yo no soy el piloto. Rhodey sí', 'Tony pilota', 'Rhodey y Tony pilotan', '✈️']
 ];
 
 const messages = [
@@ -93,7 +93,7 @@ export const MISSIONS = {
   listen: reports.map(([prompt, answer, ...alternatives], index) => {
     const symbol = alternatives.pop();
     const card = mission(index, 'JARVIS');
-    return { ...card, prompt, ...choicesFor(index, [answer, ...alternatives], symbol), solution: prompt, tip: answer + '.', audio: `listen-${card.id}` };
+    return { ...card, prompt, ...choicesFor(index, [answer, ...alternatives], symbol), solution: prompt, translation: /[.?!]$/.test(answer) ? answer : answer + '.', audio: `listen-${card.id}` };
   }),
   complete: messages.map(([prompt, clue, answer], index) => ({
     ...mission(index, 'JARVIS'), prompt, clue, choices: forms.map(label => ({ label })), correct: forms.indexOf(answer),
