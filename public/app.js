@@ -1,4 +1,4 @@
-import { TABLES, SUBJECTS, EXERCISES, exerciseKey, createRound, summarize, dateKey, streak, validAttempt } from './model.js';
+import { TABLES, SUBJECTS, EXERCISES, exerciseKey, createRound, summarize, dateKey, streak, validAttempt, lessonProgress, LEVELS } from './model.js';
 import { ENGLISH_ACTIVITIES, ENGLISH_DEFAULTS, ENGLISH_LESSON, englishItem, validEnglishAnswer, correctEnglishAnswer, describeEnglishAnswer } from './english.js';
 import { renderEnglishIntro, renderEnglishQuestion } from './english-view.js';
 
@@ -41,37 +41,27 @@ const selectors = {
 };
 const prefix = 'h2o:v1:';
 const tokenPattern = /^[a-f0-9]{64}$/;
-let storageReady = true;
 
-function read(key, fallback) {
+function readLegacy(key, fallback) {
   try {
     return JSON.parse(localStorage.getItem(prefix + key)) ?? fallback;
   } catch {
     return fallback;
   }
 }
-function write(key, value) {
-  try {
-    localStorage.setItem(prefix + key, JSON.stringify(value));
-  } catch {
-    storageReady = false;
-  }
-}
-function makeToken() {
-  return Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
-}
-let token = read('token', '');
-if (!tokenPattern.test(token)) {
-  token = makeToken();
-  write('token', token);
-}
-let settings = read('settings', {});
-let rounds = read('rounds', {});
-let attempts = read(`history:${token}`, []);
-let outbox = read(`outbox:${token}`, {});
-let cursor = read(`cursor:v3:${token}`, null);
+
+let signedIn = false;
+let settings = {};
+let rounds = {};
+let attempts = [];
+let cursor = null;
+const pending = { entries: {}, rounds: {}, settings: {} };
+const hasPending = () => Object.values(pending).some(field => Object.keys(field).length);
+let authMessage = '';
+let lastUpdated = 0;
+const timestamp = () => (lastUpdated = Math.max(lastUpdated + 1, Date.now()));
 let route = { page: 'home', table: 1, mode: 'practice' };
-let filters = { period: 'day', subject: 'all', table: 'all', mode: 'all', metric: 'results', historyPage: 0 };
+let filters = { period: 'day', subject: 'all', table: 'all', mode: 'all', metric: 'results', level: 'all', historyPage: 0 };
 let syncState = 'loading';
 let syncTimer;
 let syncing = false;
@@ -81,7 +71,7 @@ let pauseSince = null;
 let advanceTimer;
 let toastTimer;
 let menuOpen = false;
-const expanded = new Set(SUBJECTS.map(subject => subject.id));
+const expanded = new Set();
 const englishAudio = new Audio();
 const seconds = ms => ms === null ? '—' : `${(ms / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 })} s`;
 const duration = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
@@ -100,14 +90,14 @@ const exercisePath = (table, mode) => {
   return mode === 'mixed' ? mixedPath : `${lessonPath(table)}/${mode}`;
 };
 const currentRound = () => route.page === 'exercise' ? rounds[exerciseKey(route.table, route.mode)] : null;
-const configFor = (table, mode) => settings[exerciseKey(table, mode)] ?? (isEnglishMode(mode) ? ENGLISH_DEFAULTS : EXERCISES[mode].defaults);
+const configFor = (table, mode) => settings[exerciseKey(table, mode)]?.config ?? (isEnglishMode(mode) ? ENGLISH_DEFAULTS : EXERCISES[mode].defaults);
 const englishHistory = '#/progreso?asignatura=ingles&leccion=to-be';
 const mixedCount = config => config.tables.length ? `${config.tables.length} ${config.tables.length === 1 ? 'tabla' : 'tablas'} · ${Math.max(config.count, config.tables.length)} preguntas` : 'Elige al menos una tabla';
 const recent = () => [...attempts].sort((a, b) => b.at - a.at);
 const lessonLink = (table, content, className = '') => `<a class="${className}" href="${lessonPath(table)}">${content}</a>`;
 const statusText = () => ({
-  loading: 'Conectando', synced: 'En la nube', local: 'Solo en este dispositivo',
-  pending: 'Pendiente de sincronizar'
+  loading: 'Conectando', synced: 'En la nube', local: 'Sin conexión',
+  pending: 'Guardando…', error: 'Fallo de guardado'
 })[syncState];
 
 function mergeAttempts(...lists) {
@@ -122,91 +112,149 @@ function updateSync(status) {
   }
 }
 
-function scheduleSync(delay = 3500) {
+function scheduleSync(delay = 1200) {
   clearTimeout(syncTimer);
   syncTimer = setTimeout(() => syncHistory(), delay);
 }
 
-async function requestHistory(profile, options = {}) {
-  const { after, entries, keepalive } = options;
-  return fetch(`/api/progress${after ? `?after=${encodeURIComponent(after)}` : ''}`, {
-    method: entries ? 'POST' : 'GET',
-    headers: {
-      Authorization: `Bearer ${profile}`,
-      ...(entries ? { 'Content-Type': 'application/json' } : {})
-    },
-    ...(entries ? { body: JSON.stringify({ entries }), keepalive } : {}),
+async function requestProgress({ after, page = false, body, keepalive } = {}) {
+  const params = new URLSearchParams();
+  if (after) params.set('after', after);
+  if (page) params.set('page', '1');
+  return fetch(`/api/progress${params.size ? `?${params}` : ''}`, {
+    ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive } : {}),
     signal: AbortSignal.timeout(15000)
   });
 }
 
+function applyState(state, initial = false) {
+  const activeKey = !initial && route.page === 'exercise' ? exerciseKey(route.table, route.mode) : null;
+  for (const [key, round] of Object.entries(state.rounds ?? {})) {
+    if (key !== activeKey && !pending.rounds[key]) rounds[key] = round;
+  }
+  for (const [key, value] of Object.entries(state.settings ?? {})) {
+    if (!pending.settings[key]) settings[key] = value;
+  }
+}
+
+async function pullProgress(initial = false) {
+  let after = cursor;
+  let page = false;
+  do {
+    const response = await requestProgress({ after, page });
+    if (!response.ok) return response.status;
+    const result = await response.json();
+    applyState(result, initial);
+    attempts = mergeAttempts(attempts, result.entries.filter(validAttempt));
+    cursor = result.entries.at(-1)?.id ?? cursor;
+    after = result.next;
+    page = true;
+  } while (after);
+  lastPull = Date.now();
+  return 200;
+}
+
+function changes() {
+  return { entries: Object.values(pending.entries).slice(0, 100), rounds: { ...pending.rounds }, settings: { ...pending.settings } };
+}
+
 async function syncHistory({ pull = false, closing = false } = {}) {
-  if (syncing) {
-    syncAgain = syncAgain || pull || !closing;
-    return;
-  }
+  if (!signedIn) return false;
   if (!navigator.onLine) {
-    updateSync(Object.keys(outbox).length ? 'pending' : 'local');
-    return;
+    updateSync('local');
+    return false;
   }
-  const profile = token;
+  if (closing) {
+    if (hasPending()) requestProgress({ body: changes(), keepalive: true }).catch(() => {});
+    return false;
+  }
+  if (syncing) {
+    syncAgain = true;
+    return false;
+  }
   const previousTotal = attempts.length;
   syncing = true;
   try {
-    outbox = { ...outbox, ...read(`outbox:${profile}`, {}) };
-    let entries = Object.values(outbox).slice(0, 100);
-    while (entries.length) {
-      const result = await requestHistory(profile, { entries, keepalive: closing });
+    while (hasPending()) {
+      const body = changes();
+      const result = await requestProgress({ body });
       if (!result.ok) throw new Error('upload');
-      if (profile !== token) return;
-      const saved = read(`outbox:${profile}`, {});
-      for (const entry of entries) {
-        delete outbox[entry.id];
-        delete saved[entry.id];
+      const saved = await result.json();
+      for (const entry of body.entries) delete pending.entries[entry.id];
+      for (const field of ['rounds', 'settings']) {
+        for (const [key, value] of Object.entries(body[field])) {
+          if (pending[field][key]?.updated === value.updated) delete pending[field][key];
+        }
       }
-      outbox = { ...saved, ...outbox };
-      write(`outbox:${profile}`, outbox);
-      if (closing) break;
-      entries = Object.values(outbox).slice(0, 100);
+      applyState(saved);
     }
-    if (pull && !closing) {
-      let after = cursor;
-      do {
-        const response = await requestHistory(profile, { after });
-        if (!response.ok) throw new Error('download');
-        const result = await response.json();
-        if (profile !== token) return;
-        attempts = mergeAttempts(read(`history:${profile}`, []), attempts, result.entries.filter(validAttempt));
-        write(`history:${profile}`, attempts);
-        cursor = result.entries.at(-1)?.id ?? cursor;
-        write(`cursor:v3:${profile}`, cursor);
-        after = result.next;
-      } while (after);
-      lastPull = Date.now();
-    }
-    updateSync(Object.keys(outbox).length ? 'pending' : 'synced');
-    if (previousTotal !== attempts.length && route.page !== 'exercise') renderView();
+    if (pull && await pullProgress() !== 200) throw new Error('download');
+    updateSync('synced');
+    if ((pull || previousTotal !== attempts.length) && route.page !== 'exercise' && !document.querySelector('#mixed-form :focus')) renderView();
+    return true;
   } catch {
-    if (profile === token) {
-      updateSync(Object.keys(outbox).length ? 'pending' : 'local');
-      if (!closing) scheduleSync(30000);
-    }
+    updateSync('error');
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => syncHistory({ pull: true }), 15000);
+    return false;
   } finally {
     syncing = false;
-    if (syncAgain || profile !== token) {
+    if (syncAgain) {
       syncAgain = false;
-      syncHistory({ pull: true });
+      if (syncState !== 'error') syncHistory({ pull: true });
     }
   }
 }
 
 function record(attempt) {
-  attempts = mergeAttempts(read(`history:${token}`, []), attempts, [attempt]);
-  outbox = { ...read(`outbox:${token}`, {}), ...outbox, [attempt.id]: attempt };
-  write(`history:${token}`, attempts);
-  write(`outbox:${token}`, outbox);
+  attempts = mergeAttempts(attempts, [attempt]);
+  pending.entries[attempt.id] = attempt;
   updateSync('pending');
-  scheduleSync();
+  scheduleSync(2200);
+}
+
+async function openCloud() {
+  let status = 503;
+  try {
+    status = await pullProgress(true);
+  } catch {
+    // The sign-in screen can retry temporary connection failures.
+  }
+  signedIn = status === 200;
+  document.body.classList.toggle('locked', !signedIn);
+  updateSync(signedIn ? 'synced' : status === 401 ? 'loading' : 'error');
+  authMessage = status === 401 || signedIn ? '' : 'La nube no está disponible. Vuelve a intentarlo en unos instantes.';
+  navigate();
+  if (signedIn && tokenPattern.test(readLegacy('token', ''))) {
+    showToast('Puedes importar tu historial anterior desde el perfil');
+  }
+}
+
+function renderSignIn() {
+  selectors.view.innerHTML = `<section class="hero sign-in"><div class="hero-art" aria-hidden="true"></div>
+    <div class="hero-content"><h1>Laboratorio <span>Stark</span></h1>
+    <p>Entra con el código de Hugo para continuar tus misiones en cualquier dispositivo.</p>
+    <form id="login-form"><label>Código de acceso<input name="code" type="password" autocomplete="current-password" maxlength="256" required></label>
+    <button class="button primary" type="submit">${icon('key', 18)} Entrar al laboratorio</button>
+    <p class="form-error" id="login-error" role="alert">${authMessage}</p></form></div></section>`;
+}
+
+async function login(form) {
+  const submit = form.querySelector('button');
+  const error = form.querySelector('#login-error');
+  submit.disabled = true;
+  try {
+    const response = await requestProgress({ body: { action: 'login', code: String(new FormData(form).get('code')).trim() } });
+    if (!response.ok) {
+      error.textContent = (await response.json()).error;
+      return;
+    }
+    await openCloud();
+  } catch {
+    error.textContent = 'No se pudo conectar. Inténtalo otra vez.';
+  } finally {
+    submit.disabled = false;
+  }
 }
 
 function showToast(message) {
@@ -231,20 +279,20 @@ function renderSidebar() {
   const nearEnglish = route.subject === 'ingles';
   selectors.sidebar.innerHTML = `
     <div class="brand-row">
-      <a class="brand" href="#/" aria-label="H2O Estudio, inicio"><img src="/mark.svg" alt="" width="42" height="42"><span><strong>H2O<span class="gold">.</span> ESTUDIO</strong><small>ACADEMIA DE HUGO</small></span></a>
+      <a class="brand" href="#/" aria-label="H2O Estudio, inicio"><img src="/mark.svg" alt="" width="42" height="42"><span><strong>H2O<span class="gold">.</span> ESTUDIO</strong><small>LABORATORIO STARK</small></span></a>
       <button class="icon-btn mobile-only" id="close-menu" type="button" aria-label="Cerrar menú">${icon('cross')}</button>
     </div>
     <nav class="navigation">
-      <p class="nav-label">ESPACIO DE ESTUDIO</p>
+
       <a class="nav-item${active('home')}" href="#/"${current('home')}>${icon('home', 19)}<span>Inicio</span></a>
       ${SUBJECTS.map(subject => `
         <button class="nav-item subject${route.subject === subject.id ? ' subject-active' : ''}" type="button" data-action="toggle-subject" data-subject="${subject.id}" aria-expanded="${expanded.has(subject.id)}" aria-controls="subject-${subject.id}">${icon(subject.icon, 19)}<span>${subject.label}</span>${icon(expanded.has(subject.id) ? 'down' : 'chevron', 15)}</button>
         <div class="nav-lessons" id="subject-${subject.id}" ${expanded.has(subject.id) ? '' : 'hidden'}>
           ${subject.id === 'ingles' ? subject.lessons.map(lesson => `<a class="nav-lesson section-link${nearEnglish ? ' active' : ''}" href="#/ingles/${lesson.id}"${current('english')}>${lesson.label}</a>`).join('') : `
             <a class="nav-lesson section-link${route.mode === 'mixed' ? ' active' : active('math')}" href="${mathPath}"${current('math')}>Tablas de multiplicar</a>
-            ${subject.lessons.map(table => `<a class="nav-lesson${route.table === table ? ' active' : ''}" href="${lessonPath(table)}"${route.table === table ? ' aria-current="page"' : ''}><span class="nav-times">×</span> Tabla del ${table}</a>`).join('')}`}
+            ${subject.lessons.map(table => `<a class="nav-lesson${route.subject === 'matematicas' && route.table === table ? ' active' : ''}" href="${lessonPath(table)}"${route.subject === 'matematicas' && route.table === table ? ' aria-current="page"' : ''}><span class="nav-times">×</span> Tabla del ${table}</a>`).join('')}`}
         </div>`).join('')}
-      <p class="nav-label nav-label-spaced">SEGUIMIENTO</p>
+
       <a class="nav-item${active('stats')}" href="#/progreso"${current('stats')}>${icon('chart', 19)}<span>Mi progreso</span></a>
     </nav>
     <div class="sidebar-bottom">
@@ -273,7 +321,7 @@ function renderTopbar() {
         return `<a class="crumb-parent" href="${path}">${label}</a><span class="crumb-chevron">${icon('chevron', 13)}</span>`;
       }).join('')}
     </div>
-    <button class="sync-pill" type="button" data-action="profile" data-sync="${syncState}" title="${storageReady ? 'Estado del guardado' : 'El navegador ha bloqueado el guardado local'}">${icon('cloud', 16)} <span data-sync-label>${statusText()}</span></button>`;
+    <button class="sync-pill" type="button" data-action="profile" data-sync="${syncState}" title="Estado del guardado">${icon('cloud', 16)} <span data-sync-label>${statusText()}</span></button>`;
 }
 
 function statCard(symbol, label, value, style = '') {
@@ -296,10 +344,10 @@ function renderHome() {
     <section class="hero">
       <div class="hero-art" aria-hidden="true"></div>
       <div class="hero-content">
-        <p class="eyebrow"><span class="signal-line"></span> CENTRO DE ENTRENAMIENTO</p>
+        <p class="eyebrow"><span class="signal-line"></span> LABORATORIO STARK</p>
         <h1>¡HOLA, <span>HUGO!</span></h1>
-        <p>Entrena tus tablas de multiplicar y supera tu propio récord.</p>
-        <a class="button primary" href="${resumed ? exercisePath(resumed.table, resumed.mode) : '#/matematicas'}"${resumed ? ' data-exercise-link' : ''}>${icon(resumed ? 'play' : 'bolt', 19)} ${resumed ? 'Continuar entrenamiento' : 'Empezar entrenamiento'}</a>
+        <p>JARVIS tiene dos misiones para ti. ¿Por cuál empezamos?</p>
+        <a class="button primary" href="${resumed ? exercisePath(resumed.table, resumed.mode) : '#/matematicas'}"${resumed ? ' data-exercise-link' : ''}>${icon(resumed ? 'play' : 'bolt', 19)} ${resumed ? 'Continuar misión' : 'Empezar misión'}</a>
       </div>
       <div class="hero-corners" aria-hidden="true"></div>
     </section>
@@ -309,16 +357,16 @@ function renderHome() {
       ${statCard('clock', 'Tiempo medio', seconds(totals.average))}
       ${statCard('flame', 'Racha de estudio', `${streak(attempts)} d`, 'accent-red')}
     </section>
+    <section class="subject-deck" aria-label="Asignaturas">
+      <a class="subject-tile subject-math" href="${mathPath}">${icon('calculator', 20)}<div><strong>Matemáticas</strong><span>10 tablas · robots de Stark</span></div></a>
+      <a class="subject-tile subject-english" href="${englishPath}">${icon('language', 20)}<div><strong>Inglés</strong><span><i lang="en">To be</i> · 4 actividades</span></div></a>
+    </section>
     <section class="section-block" aria-labelledby="tables-title">
       <div class="section-heading">
-        <div class="section-title"><span class="section-icon">${icon('grid', 19)}</span><div><p class="eyebrow">MATEMÁTICAS</p><h2 id="tables-title">TABLAS DE MULTIPLICAR</h2></div></div>
+        <div class="section-title"><span class="section-icon">${icon('grid', 19)}</span><div><h2 id="tables-title">TABLAS DE MULTIPLICAR</h2></div></div>
         <div class="section-meta"><a class="text-link" href="${mathPath}">Combinar tablas</a><span class="sub-label">${visited} de 10 practicadas</span></div>
       </div>
       ${tableGrid()}
-    </section>
-    <section class="section-block english-banner" aria-labelledby="home-english">
-      <div class="section-title"><span class="section-icon">${icon('language', 22)}</span><div><p class="eyebrow">INGLÉS</p><h2 id="home-english">VERBO <span lang="en">TO BE</span></h2></div></div>
-      <a class="button secondary compact" href="${englishPath}">Abrir lección</a>
     </section>
     <section class="section-block home-history">
       <div class="section-heading"><div class="section-title"><span class="section-icon">${icon('chart', 20)}</span><h2>ACTIVIDAD RECIENTE</h2></div><a class="text-link" href="#/progreso">Ver mi progreso</a></div>
@@ -330,7 +378,7 @@ function renderMath() {
   const config = configFor(null, 'mixed');
   const round = rounds[exerciseKey(null, 'mixed')];
   const active = round && round.status !== 'complete';
-  return `<section class="page-intro"><p class="eyebrow">ASIGNATURA · MATEMÁTICAS</p><h1>TABLAS DE <span>MULTIPLICAR</span></h1></section>
+  return `<section class="page-intro lesson-intro math-art"><p class="eyebrow">TALLER DE ROBÓTICA</p><h1>TABLAS DE <span>MULTIPLICAR</span></h1></section>
   <section class="section-block mixed-card" aria-labelledby="mixed-title">
     <div class="section-heading">
       <div class="section-title"><span class="section-icon">${icon('grid')}</span><h2 id="mixed-title">PRÁCTICA COMBINADA</h2></div>
@@ -365,7 +413,7 @@ function renderActivityCards(table, activities) {
     const round = rounds[exerciseKey(table, mode)];
     const inProgress = round && round.status !== 'complete';
     const questions = inProgress ? `${round.attempts.length}/${round.questions.length} respondidas` : `${config.count} preguntas`;
-    return `<article class="exercise-card">
+    return `<article class="exercise-card" data-activity="${mode}">
       <div class="exercise-card-top"><span class="section-icon">${icon(info.icon, 24)}</span><button class="icon-btn" type="button" data-action="settings" data-mode="${mode}" aria-label="Ajustes de ${info.label}" title="Ajustes">${icon('sliders', 19)}</button></div>
       ${info.skill ? `<p class="exercise-skill">${info.skill}</p>` : ''}
       <h3>${info.label}</h3><p>${info.description}</p>
@@ -374,8 +422,42 @@ function renderActivityCards(table, activities) {
   }).join('')}</div>`;
 }
 
+const mathMissions = [
+  ['Tony Stark', ['un sensor', 'sensores'], ['bandeja', 'bandejas']],
+  ['Shuri', ['una batería', 'baterías'], ['caja', 'cajas']],
+  ['JARVIS', ['un tornillo', 'tornillos'], ['bandeja', 'bandejas']],
+  ['Pepper', ['una lente', 'lentes'], ['caja', 'cajas']],
+  ['Peter Parker', ['un chip', 'chips'], ['caja', 'cajas']],
+  ['Rhodey', ['una rueda', 'ruedas'], ['bandeja', 'bandejas']],
+  ['Hulk', ['una arandela', 'arandelas'], ['caja', 'cajas']],
+  ['Kamala', ['un cable', 'cables'], ['bandeja', 'bandejas']]
+];
+const mathMission = (table, factor, index) => mathMissions[(table + factor + index) % mathMissions.length];
+
+function renderLevels(progress, english = false) {
+  const finished = progress.stages.every(stage => stage.passed);
+  return `<section class="level-strip" aria-label="Niveles de la lección">
+    <ol>${progress.stages.map(stage => `<li data-current="${stage.level === progress.level}" ${stage.level === progress.level ? 'aria-current="step"' : ''}>
+      ${icon(stage.passed ? 'check' : 'target', 15)} ${stage.label}</li>`).join('')}</ol>
+    <p>${finished ? 'Has completado todos los hitos de esta lección.' : `Hito: ${Math.min(progress.distinct, progress.target)}/${progress.target} ${english ? 'preguntas' : 'factores'} distintos acertados · ${Math.min(progress.rounds, 2)}/2 rondas completas con aciertos`}</p>
+  </section>`;
+}
+
+function renderLevelOverview(subject, table) {
+  const lessons = [
+    ...(subject !== 'matematicas' && ['all', ENGLISH_LESSON.id].includes(table) ? [{ id: ENGLISH_LESSON.id, label: ENGLISH_LESSON.label, path: englishPath }] : []),
+    ...(subject !== 'ingles' ? TABLES.filter(value => table === 'all' || Number(table) === value).map(value => ({ id: value, label: `Tabla del ${value}`, path: lessonPath(value) })) : [])
+  ];
+  return `<section class="section-block level-overview"><h2>Niveles por lección</h2><ul>${lessons.map(lesson => {
+    const progress = lessonProgress(attempts, lesson.id);
+    return `<li><a href="${lesson.path}">${lesson.label}<strong data-level="${progress.level}">${progress.label}${progress.stages.every(stage => stage.passed) ? ' ✓' : ''}</strong></a></li>`;
+  }).join('')}</ul></section>`;
+}
+
 function renderEnglishLesson() {
+  const progress = lessonProgress(attempts, ENGLISH_LESSON.id);
   return `${renderEnglishIntro()}
+    ${renderLevels(progress, true)}
     <section class="section-block">
       <div class="section-heading"><div class="section-title"><span class="section-icon">${icon('target')}</span><h2>ACTIVIDADES</h2></div><a class="text-link" href="${englishHistory}">Ver progreso</a></div>
       ${renderActivityCards(null, Object.entries(ENGLISH_ACTIVITIES))}
@@ -386,10 +468,11 @@ function renderLesson() {
   const { table } = route;
   const totals = summarize(attempts.filter(attempt => attempt.table === table));
   return `
-    <section class="page-intro lesson-intro">
-      <div><p class="eyebrow">LECCIÓN · MATEMÁTICAS</p><h1>TABLA DEL <span>${table}</span></h1><p>Elige un ejercicio para practicar la tabla del ${table}.</p></div>
+    <section class="page-intro lesson-intro math-art">
+      <div><p class="eyebrow">LECCIÓN · MATEMÁTICAS</p><h1>TABLA DEL <span>${table}</span></h1><p>Ayuda a los robots de Stark a organizar las piezas del taller.</p></div>
       <div class="lesson-watermark" aria-hidden="true">×${table}</div>
     </section>
+    ${renderLevels(lessonProgress(attempts, table))}
     <section class="section-block">
       <div class="section-heading"><div class="section-title"><span class="section-icon">${icon('target')}</span><h2>EJERCICIOS</h2></div></div>
       ${renderActivityCards(table, Object.entries(EXERCISES).filter(([mode]) => mode !== 'mixed'))}
@@ -416,7 +499,7 @@ function renderHistory(entries) {
     const answer = english ? describeEnglishAnswer(item, entry.answer) : entry.answer;
     return `<article class="history-row${english ? ' language-history' : ''}">
       <span class="result-icon ${entry.correct ? 'correct' : 'wrong'}" aria-label="${entry.correct ? 'Acierto' : 'Error'}">${icon(entry.correct ? 'check' : 'cross', 17)}</span>
-      <div class="history-equation"><strong${english ? ' lang="en"' : ''}>${solution}</strong><small>${lesson} · ${activityFor(entry.mode).label}</small></div>
+      <div class="history-equation"><strong${english ? ' lang="en"' : ''}>${solution}</strong><small>${lesson} · ${LEVELS[(entry.level ?? 1) - 1]} · ${activityFor(entry.mode).label}</small></div>
       <span class="history-answer ${entry.correct ? 'correct' : 'wrong'}">${entry.correct ? 'Acierto' : `Respuesta: ${answer}`}</span>
       <span class="history-time">${icon('clock', 15)} ${seconds(entry.ms)}</span>
       <time datetime="${new Date(entry.at).toISOString()}">${fullDate.format(entry.at)}</time>
@@ -474,7 +557,8 @@ function renderStats() {
   const entries = recent().filter(entry =>
     (filters.subject === 'all' || (entry.subject ?? 'matematicas') === filters.subject) &&
     (filters.table === 'all' || (entry.lesson ?? String(entry.table)) === filters.table) &&
-    (filters.mode === 'all' || entry.mode === filters.mode));
+    (filters.mode === 'all' || entry.mode === filters.mode) &&
+    (filters.level === 'all' || String(entry.level ?? 1) === filters.level));
   const totals = summarize(entries);
   const perPage = 12;
   const lastPage = Math.max(0, Math.ceil(entries.length / perPage) - 1);
@@ -488,17 +572,19 @@ function renderStats() {
   const math = filters.subject !== 'ingles';
   const english = filters.subject !== 'matematicas';
   const activityOptions = [...(math ? Object.entries(EXERCISES) : []), ...(english ? Object.entries(ENGLISH_ACTIVITIES) : [])];
-  return `<section class="page-intro"><p class="eyebrow">REGISTRO DE ENTRENAMIENTO</p><h1>MI <span>PROGRESO</span></h1><p>Consulta tus resultados por asignatura, lección o ejercicio.</p></section>
+  return `<section class="page-intro lesson-intro stats-art"><p class="eyebrow">REGISTRO DE JARVIS</p><h1>MI <span>PROGRESO</span></h1><p>Consulta tus resultados por asignatura, lección o ejercicio.</p></section>
   <div class="filters">
   <label>Asignatura<select data-filter="subject"><option value="all">Todas</option>${SUBJECTS.map(subject => `<option value="${subject.id}" ${filters.subject === subject.id ? 'selected' : ''}>${subject.label}</option>`).join('')}</select></label>
   <label>Lección<select data-filter="table"><option value="all">Todas las lecciones</option>${math ? tableOptions(filters.table) : ''}${english ? `<option value="${ENGLISH_LESSON.id}" ${filters.table === ENGLISH_LESSON.id ? 'selected' : ''}>${ENGLISH_LESSON.label}</option>` : ''}</select></label>
-  <label>Ejercicio<select data-filter="mode"><option value="all">Todos los ejercicios</option>${activityOptions.map(([value, info]) => `<option value="${value}" ${filters.mode === value ? 'selected' : ''}>${info.label}</option>`).join('')}</select></label></div>
+  <label>Ejercicio<select data-filter="mode"><option value="all">Todos los ejercicios</option>${activityOptions.map(([value, info]) => `<option value="${value}" ${filters.mode === value ? 'selected' : ''}>${info.label}</option>`).join('')}</select></label>
+  <label>Nivel<select data-filter="level"><option value="all">Todos los niveles</option>${LEVELS.map((label, index) => `<option value="${index + 1}" ${filters.level === String(index + 1) ? 'selected' : ''}>${label}</option>`).join('')}</select></label></div>
   <section class="stat-grid" aria-label="Resumen del historial">
     ${statCard('target', 'Precisión', totals.accuracy === null ? '—' : `${totals.accuracy}%`)}
     ${statCard('check', 'Aciertos', totals.correct, 'accent-green')}
     ${statCard('cross', 'Errores', totals.wrong, 'accent-red')}
     ${statCard('clock', 'Tiempo medio', seconds(totals.average))}
   </section>
+  ${renderLevelOverview(filters.subject, filters.table)}
   <section class="section-block"><div class="section-heading"><div class="section-title"><span class="section-icon">${icon('chart')}</span><h2>EVOLUCIÓN</h2></div><span class="sub-label">${totals.rounds} ${totals.rounds === 1 ? 'ronda' : 'rondas'}</span></div><div class="chart-card">${chartWindow(entries)}</div></section>
   ${drills.length ? `<section class="section-block"><div class="section-heading"><div class="section-title"><span class="section-icon">${icon('target')}</span><h2>PARA REPASAR</h2></div></div><div class="drill-grid">${drills.map(([formula, misses]) => lessonLink(Number(formula.split(' ')[0]), `<strong>${formula}</strong><span>${misses} ${misses === 1 ? 'error' : 'errores'}</span>`, 'drill-tile')).join('')}</div></section>` : ''}
   <section class="section-block"><div class="section-heading"><div class="section-title"><span class="section-icon">${icon('clock')}</span><h2>HISTORIAL</h2></div><span class="sub-label">${totals.total} ${totals.total === 1 ? 'respuesta' : 'respuestas'}</span></div>
@@ -508,9 +594,11 @@ function renderStats() {
 
 function saveRound(round) {
   const key = exerciseKey(round.table, round.mode);
-  round.updated = Date.now();
-  rounds = { ...read('rounds', {}), [key]: round };
-  write('rounds', rounds);
+  round.updated = timestamp();
+  rounds[key] = round;
+  pending.rounds[key] = structuredClone(round);
+  updateSync('pending');
+  scheduleSync();
 }
 
 function activeTime(round) {
@@ -534,9 +622,9 @@ function resumeRound() {
 
 function ensureRound() {
   const key = exerciseKey(route.table, route.mode);
-  if (!rounds[key]) saveRound(createRound(route.table, route.mode, configFor(route.table, route.mode)));
+  if (!rounds[key]) saveRound(createRound(route.table, route.mode, configFor(route.table, route.mode), undefined, attempts));
   const round = rounds[key];
-  if (round.status === 'correct' && Date.now() >= round.advanceAt) nextQuestion(false);
+  if (round.status === 'correct' && round.advanceAt && Date.now() >= round.advanceAt) nextQuestion(false);
   return currentRound();
 }
 
@@ -550,11 +638,13 @@ function renderExercise() {
   const backPath = english ? englishPath : mixed ? mathPath : lessonPath(round.table);
   const backLabel = mixed ? 'Elegir tablas' : 'Volver a la lección';
   const historyPath = english ? `${englishHistory}&ejercicio=${round.mode}` : `#/progreso?ejercicio=${round.mode}${mixed ? '' : `&tabla=${round.table}`}`;
-  const header = `<div class="game-heading"><div><p class="eyebrow">${roundLabel}</p><h1>${mode.label}</h1></div><button class="icon-btn" data-action="settings" data-mode="${route.mode}" type="button" aria-label="Ajustes de ${mode.label}">${icon('sliders')}</button></div>`;
+  const header = `<div class="game-heading"><div><p class="eyebrow">${roundLabel}${mixed ? '' : ` · ${LEVELS[(round.level ?? 1) - 1]}`}</p><h1>${mode.label}</h1></div><button class="icon-btn" data-action="settings" data-mode="${route.mode}" type="button" aria-label="Ajustes de ${mode.label}">${icon('sliders')}</button></div>`;
   if (round.status === 'complete') {
+    const nextLevel = mixed ? 0 : lessonProgress(attempts, english ? ENGLISH_LESSON.id : round.table).level;
     return `<section class="game-layout">${header}<div class="round-complete"><span class="medal">${icon('trophy', 39)}</span><h2>¡RONDA COMPLETADA!</h2><p>${totals.correct === totals.total ? '¡Pleno de aciertos, Hugo!' : '¡Bien entrenado, Hugo! Sigue practicando a tu ritmo.'}</p>
       <div class="round-summary">${statCard('check','Aciertos',totals.correct,'accent-green')}${statCard('cross','Errores',totals.wrong,'accent-red')}${statCard('clock','Tiempo medio',seconds(totals.average))}</div>
-      ${round.mode === 'dialogue' ? '<p class="english-wrap-up">Preséntate en voz alta. Usa <b lang="en">Hi, I’m …</b> y <b lang="en">I am …</b> para decir tu nombre y cómo estás.</p>' : ''}
+      ${nextLevel > (round.level ?? 1) && !round.review ? `<p class="level-unlock">¡Has desbloqueado el nivel ${LEVELS[nextLevel - 1]}!</p>` : ''}
+      ${round.mode === 'dialogue' ? '<p class="english-wrap-up">Envía un mensaje de voz imaginario a JARVIS. Usa <b lang="en">Hi, I’m …</b> y <b lang="en">I am …</b> para decir tu nombre y cómo estás.</p>' : ''}
       <div class="complete-actions">
         ${english && totals.wrong ? `<button class="button primary" type="button" data-action="english-review">${icon('target', 18)} Repasar errores</button>` : ''}
         <button class="button ${english && totals.wrong ? 'secondary' : 'primary'}" type="button" data-action="restart">${icon('refresh', 18)} Nueva ronda</button><a class="button secondary" href="${backPath}">${backLabel}</a>
@@ -563,7 +653,7 @@ function renderExercise() {
     </div></section>`;
   }
   if (english) {
-    return `<section class="game-layout">${header}
+    return `<section class="game-layout english-layout">${header}
       <div id="game-progress" class="game-progress"></div>
       <div id="game-panel" class="game-panel english-panel"></div>
       <a class="text-link return-link" href="${backPath}">${backLabel}</a>
@@ -571,9 +661,10 @@ function renderExercise() {
   }
   return `<section class="game-layout">${header}
     <div id="game-progress" class="game-progress"></div>
-    <div id="game-panel" class="game-panel">
+    <div id="game-panel" class="game-panel math-panel">
       <div class="game-deco" aria-hidden="true"></div>
-      <p class="eyebrow game-eyebrow">RESUELVE LA MULTIPLICACIÓN</p>
+      <p class="eyebrow game-eyebrow">ENCARGO DEL TALLER</p>
+      <p class="math-scenario" id="math-scenario"></p>
       <div class="equation" id="equation"></div>
       <form class="answer-form" id="answer-form" autocomplete="off">
         <label class="sr-only" for="answer">Tu respuesta</label>
@@ -606,7 +697,14 @@ function drawQuestion({ focus = false } = {}) {
   }
   const { factor, flipped, table = round.table } = round.questions[round.index];
   const [left, right] = flipped ? [factor, table] : [table, factor];
-  document.querySelector('#equation').innerHTML = `${left} <span>×</span> ${right}`;
+  const level = round.questions[round.index].level ?? round.level ?? 1;
+  const [speaker, noun, group] = mathMission(table, factor, round.index);
+  document.querySelector('#math-scenario').textContent = level === 3
+    ? `${speaker} tiene ${left} ${left === 1 ? group[0] : group[1]} con ${right === 1 ? noun[0] : `${right} ${noun[1]}`} en cada una. ¿Cuántas piezas hay en total?`
+    : `${speaker} necesita contar ${noun[1]} antes de probar la armadura.`;
+  const equation = document.querySelector('#equation');
+  equation.hidden = level === 3 && isQuestion;
+  equation.innerHTML = `${left} <span>×</span> ${right}`;
   const input = document.querySelector('#answer');
   input.value = round.draft;
   input.setAttribute('aria-disabled', String(!isQuestion));
@@ -660,7 +758,7 @@ function submitAnswer(input) {
   const answer = Number(value);
   round.draft = value;
   const correct = answer === table * factor;
-  saveAttempt(round, { table, factor, flipped, answer, correct });
+  saveAttempt(round, { table, factor, flipped, level: round.questions[round.index].level ?? round.level ?? 1, answer, correct });
   if (correct && document.activeElement !== input && matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
   drawQuestion({ focus: !correct });
 }
@@ -668,7 +766,7 @@ function submitAnswer(input) {
 function saveAttempt(round, result) {
   const attempt = {
     id: `${round.id}:${round.index}`, round: round.id, mode: round.mode,
-    ms: Math.round(activeTime(round)), at: Date.now(), ...result
+    roundSize: round.questions.length, ms: Math.round(activeTime(round)), at: Date.now(), ...result
   };
   pauseSince = null;
   round.elapsed = attempt.ms;
@@ -701,7 +799,7 @@ function submitEnglishAnswer() {
   const item = englishItem(round.mode, id);
   if (!validEnglishAnswer(item, round.draft)) return;
   saveAttempt(round, {
-    subject: 'ingles', lesson: ENGLISH_LESSON.id, item: id,
+    subject: 'ingles', lesson: ENGLISH_LESSON.id, item: id, level: item.level,
     answer: round.draft, correct: correctEnglishAnswer(item, round.draft)
   });
   drawQuestion({ focus: true });
@@ -727,6 +825,10 @@ function renderView() {
 }
 
 function navigate() {
+  if (!signedIn) {
+    renderSignIn();
+    return;
+  }
   pauseRound();
   englishAudio.pause();
   clearTimeout(advanceTimer);
@@ -754,6 +856,7 @@ function navigate() {
     filters.subject = historyEnglish ? 'ingles' : 'all';
     filters.table = historyEnglish ? ENGLISH_LESSON.id : TABLES.includes(Number(params.get('tabla'))) ? params.get('tabla') : 'all';
     filters.mode = isEnglishMode(mode) || Object.hasOwn(EXERCISES, mode) ? mode : 'all';
+    filters.level = 'all';
     filters.historyPage = 0;
     chartOffset = 0;
   } else if (hash === mathPath) {
@@ -761,7 +864,10 @@ function navigate() {
   } else {
     route = { page: 'home' };
   }
-  if (route.subject) expanded.add(route.subject);
+  if (route.subject && !expanded.has(route.subject)) {
+    expanded.clear();
+    expanded.add(route.subject);
+  }
   if (route.page === 'exercise') ensureRound();
   if (selectors.dialog.open) selectors.dialog.close();
   setMenu(false);
@@ -814,49 +920,55 @@ function showSettings(mode) {
 }
 
 function showProfile() {
+  const legacy = tokenPattern.test(readLegacy('token', ''));
   openDialog('Perfil de Hugo', `
-    <div class="profile-status"><span class="section-icon">${icon('cloud')}</span><div><strong>Guardado del progreso</strong><p data-sync-label>${statusText()}</p></div></div>
-    <p class="dialog-caption">Tus resultados se guardan en este dispositivo y se sincronizan con la nube cuando hay conexión. La pregunta en curso y los ajustes se guardan en este navegador.</p>
-    <div class="recovery-box"><span class="section-icon">${icon('key')}</span><div><strong>Código de recuperación</strong><p>Cópialo y guárdalo en privado. Sirve para abrir tu historial en otro dispositivo.</p></div></div>
-    <button class="button secondary compact" data-action="copy" type="button">${icon('copy', 17)} Copiar mi código</button>
-    <form id="recovery-form" class="recovery-form">
-      <label>Usar un código de recuperación<input type="text" name="token" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega tu código de 64 caracteres" maxlength="66" required></label>
-      <p class="form-error" id="recovery-error" role="alert"></p>
-      <button class="button primary compact" type="submit">Abrir historial</button>
-    </form>`);
+    <div class="profile-status"><span class="section-icon">${icon('cloud')}</span><div><strong>Progreso en Vercel</strong><p data-sync-label>${statusText()}</p></div></div>
+    <p class="dialog-caption">Usa el mismo código de acceso en tus dispositivos. JARVIS guarda tus aciertos, ajustes y rondas en curso en un único perfil.</p>
+    <div class="dialog-actions">
+      <button class="button primary compact" type="button" data-action="sync-now">Sincronizar ahora</button>
+      <button class="button secondary compact" type="button" data-action="logout">Cerrar sesión</button>
+    </div>
+    <details class="english-guide"><summary>Importar progreso de la web anterior</summary>
+      <form id="recovery-form" class="recovery-form">
+        <label>Código de recuperación anterior<input type="password" name="token" autocomplete="off" spellcheck="false" placeholder="${legacy ? 'Usar el historial de este dispositivo' : 'Código de 64 caracteres'}" maxlength="64" ${legacy ? '' : 'required'}></label>
+        <p class="form-error" id="recovery-error" role="alert"></p>
+        <button class="button secondary compact" type="submit">Importar progreso</button>
+      </form>
+    </details>`);
 }
 
 async function restoreProfile(form) {
-  const next = String(new FormData(form).get('token')).trim().toLowerCase();
-  const error = document.querySelector('#recovery-error');
-  if (!tokenPattern.test(next)) {
-    error.textContent = 'El código debe tener 64 caracteres hexadecimales.';
+  const old = readLegacy('token', '');
+  const code = String(new FormData(form).get('token')).trim().toLowerCase() || old;
+  const error = form.querySelector('#recovery-error');
+  if (!tokenPattern.test(code)) {
+    error.textContent = 'El código anterior debe tener 64 caracteres hexadecimales.';
     return;
   }
   const submit = form.querySelector('button');
   submit.disabled = true;
   try {
-    const response = await requestHistory(next);
+    const localEntries = code === old ? mergeAttempts(readLegacy(`history:${old}`, []), Object.values(readLegacy(`outbox:${old}`, {}))).filter(validAttempt) : [];
+    const oldRounds = code === old ? Object.fromEntries(Object.entries(readLegacy('rounds', {})).filter(([key, round]) =>
+      Number.isSafeInteger(round.updated) && (!rounds[key] || rounds[key].updated < round.updated))) : {};
+    const oldSettings = code === old ? Object.fromEntries(Object.entries(readLegacy('settings', {})).filter(([key]) => !settings[key]).map(([key, config]) => [key, { config, updated: 1 }])) : {};
+    const response = await requestProgress({ body: { legacyCode: code, rounds: oldRounds, settings: oldSettings } });
     if (!response.ok) throw new Error('restore');
-    const page = await response.json();
-    if (!page.entries.length && next !== token && !read(`history:${next}`, []).length) {
-      error.textContent = 'Este código todavía no tiene resultados guardados en la nube.';
-      return;
+    applyState(await response.json(), true);
+    for (const entry of localEntries) pending.entries[entry.id] = entry;
+    if (!await syncHistory({ pull: true })) throw new Error('restore');
+    if (code === old) {
+      try {
+        for (const key of ['token', 'settings', 'rounds', `history:${old}`, `outbox:${old}`, `cursor:v3:${old}`]) localStorage.removeItem(prefix + key);
+      } catch {
+        // The cloud copy is already confirmed.
+      }
     }
-    token = next;
-    write('token', token);
-    attempts = mergeAttempts(read(`history:${token}`, []), page.entries.filter(validAttempt));
-    outbox = read(`outbox:${token}`, {});
-    cursor = page.entries.at(-1)?.id ?? null;
-    write(`history:${token}`, attempts);
-    write(`cursor:v3:${token}`, cursor);
     selectors.dialog.close();
-    showToast('Historial recuperado');
+    showToast('Historial incorporado al perfil de Hugo');
     location.hash = '#/progreso';
-    if (route.page === 'stats') renderView();
-    syncHistory({ pull: true });
   } catch {
-    error.textContent = 'La nube no está disponible ahora. Inténtalo más tarde.';
+    error.textContent = 'No se pudo completar la importación. Inténtalo más tarde.';
   } finally {
     submit.disabled = false;
   }
@@ -871,7 +983,7 @@ function newRound(mode = route.mode, reviewItems) {
     location.hash = mathPath;
     return;
   }
-  saveRound(createRound(table, mode, config, reviewItems));
+  saveRound(createRound(table, mode, config, reviewItems, attempts));
   if (route.page !== 'exercise' || mode !== route.mode) {
     enterExercise(exercisePath(table, mode));
   } else {
@@ -881,8 +993,10 @@ function newRound(mode = route.mode, reviewItems) {
 }
 
 function saveSettings(table, mode, config) {
-  settings = { ...read('settings', {}), [exerciseKey(table, mode)]: config };
-  write('settings', settings);
+  const key = exerciseKey(table, mode);
+  settings[key] = pending.settings[key] = { config, updated: timestamp() };
+  updateSync('pending');
+  scheduleSync();
 }
 
 function updateMixedSelection(form) {
@@ -920,7 +1034,10 @@ document.addEventListener('click', async event => {
   if (action === 'toggle-subject') {
     const { subject } = control.dataset;
     if (expanded.has(subject)) expanded.delete(subject);
-    else expanded.add(subject);
+    else {
+      expanded.clear();
+      expanded.add(subject);
+    }
     renderSidebar();
     document.querySelector(`[data-action="toggle-subject"][data-subject="${subject}"]`)?.focus({ preventScroll: true });
   }
@@ -942,14 +1059,19 @@ document.addEventListener('click', async event => {
     const missed = [...new Set(round.attempts.filter(attempt => !attempt.correct).map(attempt => attempt.item))];
     newRound(round.mode, missed);
   }
-  if (action === 'copy') {
+  if (action === 'sync-now') await syncHistory({ pull: true });
+  if (action === 'logout') {
+    pauseRound();
+    if (hasPending() && !await syncHistory()) {
+      showToast('Espera a que se guarde el progreso antes de cerrar sesión');
+      return;
+    }
     try {
-      await navigator.clipboard.writeText(token);
-      showToast('Código copiado');
+      const response = await requestProgress({ body: { action: 'logout' } });
+      if (!response.ok) throw new Error('logout');
+      location.reload();
     } catch {
-      const input = selectors.dialog.querySelector('input[name="token"]');
-      input.value = token;
-      input.select();
+      showToast('No se pudo cerrar la sesión');
     }
   }
   if (action === 'period') {
@@ -980,6 +1102,7 @@ document.addEventListener('click', async event => {
 document.addEventListener('submit', event => {
   event.preventDefault();
   const form = event.target;
+  if (form.id === 'login-form') login(form);
   if (form.id === 'answer-form') submitAnswer(form.elements.answer);
   if (form.id === 'recovery-form') restoreProfile(form);
   if (form.id === 'mixed-form') {
@@ -1059,24 +1182,18 @@ document.addEventListener('keydown', event => {
 });
 window.addEventListener('hashchange', navigate);
 window.addEventListener('online', () => syncHistory({ pull: true }));
-window.addEventListener('offline', () => updateSync(Object.keys(outbox).length ? 'pending' : 'local'));
-window.addEventListener('storage', event => {
-  if (event.key === prefix + `history:${token}`) {
-    attempts = mergeAttempts(attempts, read(`history:${token}`, []));
-    if (route.page !== 'exercise') renderView();
-  }
-});
+window.addEventListener('offline', () => updateSync('local'));
 window.addEventListener('pagehide', () => {
   pauseRound();
-  if (Object.keys(outbox).length) syncHistory({ closing: true });
+  if (hasPending()) syncHistory({ closing: true });
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     pauseRound();
-    if (Object.keys(outbox).length) syncHistory({ closing: true });
+    if (hasPending()) syncHistory({ closing: true });
   } else {
     resumeRound();
-    if (Date.now() - lastPull > 45000 || Object.keys(outbox).length) syncHistory({ pull: true });
+    if (Date.now() - lastPull > 45000 || hasPending()) syncHistory({ pull: true });
   }
 });
 setInterval(() => {
@@ -1084,14 +1201,4 @@ setInterval(() => {
   const elapsed = document.querySelector('#elapsed');
   if (elapsed && round?.status === 'question') elapsed.textContent = duration(activeTime(round));
 }, 250);
-setInterval(() => {
-  const round = currentRound();
-  if (round?.status === 'question' && pauseSince !== null) {
-    round.elapsed = activeTime(round);
-    pauseSince = performance.now();
-    saveRound(round);
-  }
-}, 5000);
-
-navigate();
-syncHistory({ pull: true });
+openCloud();

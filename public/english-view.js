@@ -4,9 +4,9 @@ export function renderEnglishIntro() {
   return `<section class="hero english-hero">
     <div class="hero-art" aria-hidden="true"></div>
     <div class="hero-content">
-      <p class="eyebrow"><span class="signal-line"></span> INGLÉS · NIVEL INICIAL</p>
+      <p class="eyebrow"><span class="signal-line"></span> INGLÉS · TORRE STARK</p>
       <h1>VERBO <span lang="en">TO BE</span></h1>
-      <p>Usa <strong lang="en">am, is</strong> y <strong lang="en">are</strong> para decir quién eres, cómo estás y hacer preguntas a tu equipo.</p>
+      <p>Usa <strong lang="en">am, is</strong> y <strong lang="en">are</strong> para decir quién eres, cómo estás y enviar informes y hablar con los Vengadores.</p>
     </div>
     <div class="hero-corners" aria-hidden="true"></div>
   </section>
@@ -30,7 +30,7 @@ export function renderEnglishIntro() {
 function choiceControls(item, draft, status) {
   return `<div class="english-choices${item.choices[0].symbol ? ' picture-choices' : ''}">${item.choices.map(({ label, symbol }, index) => {
     const feedback = status !== 'question' && index === item.correct ? ' right-choice' : status === 'wrong' && draft === index ? ' wrong-choice' : '';
-    return `<button class="english-choice${feedback}" type="button" data-action="english-choice" data-value="${index}" aria-pressed="${draft === index}" ${status === 'question' ? '' : 'disabled'}>
+    return `<button class="english-choice${label.length > 22 && symbol ? ' long-choice' : ''}${feedback}" type="button" data-action="english-choice" data-value="${index}" aria-pressed="${draft === index}" ${status === 'question' ? '' : 'disabled'}>
       ${symbol ? `<span class="english-picture" aria-hidden="true">${symbol}</span>` : ''}<span lang="${symbol ? 'es' : 'en'}">${label}</span>
     </button>`;
   }).join('')}</div>`;
@@ -59,10 +59,11 @@ export function renderEnglishQuestion(item, round, icon) {
     listen: '¿Qué has oído?',
     complete: 'Completa el mensaje',
     order: 'Construye la pregunta',
-    dialogue: 'Responde al robot'
+    dialogue: 'Contesta por radio'
   }[mode];
   const audio = item.audio ? `<button type="button" class="button secondary english-audio" data-action="english-audio" data-value="${item.audio}">${icon('volume', 19)} ${listening ? 'Escuchar mensaje' : 'Escuchar pregunta'}</button>` : '';
   return `<div class="game-deco" aria-hidden="true"></div>
+    <p class="mission-speaker">${item.speaker} · ${item.scene ?? 'Canal del laboratorio'}</p>
     <h2 class="english-prompt-title" id="english-prompt" tabindex="-1">${title}</h2>
     ${item.clue ? `<div class="english-clue">${item.symbol ? `<span aria-hidden="true">${item.symbol}</span>` : ''}<p>${item.clue}</p></div>` : ''}
     ${item.prompt && !listening ? `<p class="english-sentence" lang="en">${item.prompt.replace('___', '<span class="english-blank">___</span>')}</p>` : ''}
@@ -74,7 +75,8 @@ export function renderEnglishQuestion(item, round, icon) {
         <strong class="${status === 'correct' ? 'correct' : 'wrong'}">${status === 'correct' ? '¡Correcto, Hugo!' : 'Prueba esta respuesta'}</strong>
         <p class="english-solution" lang="en">${item.solution}</p>
         <p>${item.tip}</p>
-        ${dialogue ? `<button class="button secondary compact" type="button" data-action="english-audio" data-value="reply-${item.id}">${icon('volume', 17)} Escuchar respuesta</button><p class="english-say">Ahora di la respuesta en voz alta.</p>` : ''}
+        <button class="button secondary compact" type="button" data-action="english-audio" data-value="${item.reply}">${icon('volume', 17)} Escuchar respuesta</button>
+        ${dialogue ? '<p class="english-say">Ahora responde en voz alta como si hablaras por radio.</p>' : ''}
       </div>
       <button class="button primary english-check" type="button" data-action="next">Siguiente</button>`}
   `;
