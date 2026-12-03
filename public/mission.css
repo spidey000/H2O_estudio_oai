@@ -185,7 +185,7 @@ body { background: var(--mission-bg); }
 .topic-heading:has(.mission-art) h1,.table-heading h1 { max-width: 76%; }
 .topic-heading:has(.mission-art) p,.table-heading p { max-width: 71%; }
 .topic-heading .mission-art { position: absolute; right: .15rem; bottom: 0; width: 30%; height: 80%; z-index: -1; }
-.topic-heading.centered .mission-back,.mission-training .mission-back { margin-top: -.5rem; }
+.topic-heading.centered .mission-back { margin-top: -.5rem; }
 .table-heading h1 span { color: var(--mission-cyan); }
 .table-hologram { position: absolute; right: 0; top: 2.4rem; bottom: .1rem; width: 28%; display: grid; place-items: center; font-size: clamp(3rem,15vw,6rem); font-weight: 850; color: #43eff8; text-shadow: 0 0 15px #25e3f6; background: url('/assets/stark/arm.webp') center / contain no-repeat; z-index: -1; }
 .table-hologram .stark-reactor { width: 100%; height: 100%; opacity: .4; }
@@ -226,11 +226,8 @@ body { background: var(--mission-bg); }
 .reference-panel small { display: block; color: var(--mission-muted); font-size: .72rem; }
 
 .mission-training { margin: 0 auto; display: grid; gap: .38rem; }
-.mission-training .mission-heading { margin-bottom: 0; padding-bottom: .42rem; }
-.mission-training .mission-heading h1 { font-size: clamp(1.55rem,7vw,2.7rem); }
 .mission-training .stark-progress { padding: .18rem .35rem .35rem; }
 .mission-training .stark-segments li { height: 8px; }
-.mission-level { display: inline-block; background: #ffce75; color: #28170b !important; padding: .12rem .45rem; border-radius: 4px; font-size: .64rem !important; text-transform: uppercase; letter-spacing: .15em; font-weight: 850; }
 .mission-prompt { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; gap: .35rem; text-align: center; }
 .mission-prompt .stark-reactor { width: min(94%, 270px); height: 100%; opacity: .43; top: 47%; z-index: -1; }
 .mission-prompt h2 { font-size: clamp(1.05rem,5vw,1.55rem); line-height: 1.15; margin: .15rem 0; }
@@ -275,7 +272,18 @@ body { background: var(--mission-bg); }
 .mission-question .english-choice.right-choice { border-color: #57d69c; background: #15362a; }
 .mission-question .english-choice.wrong-choice { border-color: #ff7080; background: #44202a; }
 .mission-question .english-check { width: 100%; min-height: 49px; font-size: 1.15rem; margin: .65rem 0 .3rem; }
-.mission-question .english-feedback { margin: .5rem 0 0; }
+.mission-question .english-feedback {
+  margin: .5rem 0 0;
+  scroll-margin-bottom: calc(70px + env(safe-area-inset-bottom));
+}
+.english-next-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: .5rem 0 max(.65rem, env(safe-area-inset-bottom));
+  background: var(--mission-bg);
+}
+.english-next-bar .english-check { margin: 0; }
 .mission-training .stark-return { justify-self: center; align-self: center; }
 .math-training .stark-board { --board-cut: polygon(0 11%,7% 0,28% 0,32% 3%,68% 3%,72% 0,93% 0,100% 11%,100% 88%,93% 100%,7% 100%,0 88%); }
 .math-training .stark-board::after { background: var(--armor-trim); }

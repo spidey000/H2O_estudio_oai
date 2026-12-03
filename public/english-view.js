@@ -110,6 +110,8 @@ export function renderEnglishQuestion(item, round, icon, lesson, activity) {
         ${item.reply ? `<button class="button secondary compact" type="button" data-action="english-audio" data-value="${listening ? item.audio : item.reply}">${icon('volume', 17)} ${listening ? 'Volver a escuchar el mensaje' : 'Escuchar respuesta'}</button>` : ''}
         ${say ? '<p class="english-say">Repite la frase en voz alta como si hablaras por radio.</p>' : ''}
       </div>
-      <button class="button primary english-check" type="button" data-action="next">Siguiente</button>`}
+      <div class="english-next-bar">
+        <button class="button primary english-check" type="button" data-action="next">Siguiente</button>
+      </div>`}
   `;
 }

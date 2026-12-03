@@ -940,14 +940,8 @@ function renderExercise() {
     </div>${simulation ? renderSimulationAnswers(round, textItem) : ''}</section>`;
   }
   if (text) {
-    const science = round.lesson && lesson?.subject !== 'ingles';
-    const name = exam ? 'Exámenes' : `${subjectFor(route.subject)?.label ?? 'Inglés'} · ${lesson?.unit ?? lesson?.label ?? ENGLISH_LESSON.label}`;
-    const level = LEVELS[(round.level ?? 1) - 1];
-    return `<section class="game-layout english-layout mission-training${science ? ' science-training' : ''}">
-      <header class="mission-heading ${science ? '' : 'centered'}">
-        ${backLink(backPath, name, icon)}
-        ${science ? `<h1>${mode.label}</h1><p class="mission-level">${level}</p>` : `<p class="eyebrow mission-rule">${lesson?.id === 'bedroom' ? 'Vocabulario' : roundLabel} · ${level}</p><h1>${mode.label}</h1>`}
-      </header>
+    return `<section class="game-layout english-layout mission-training${lesson && lesson.subject !== 'ingles' ? ' science-training' : ''}">
+      <h1 class="sr-only">${mode.label}</h1>
       <div id="game-progress" class="stark-progress"></div>
       <div id="game-panel" class="mission-question"></div>
       <a class="text-link stark-return" href="${backPath}">${backLabel}</a>
@@ -972,7 +966,10 @@ function drawQuestion({ focus = false } = {}) {
     panel.dataset.item = item.id;
     const transcript = panel.querySelector('.english-transcript');
     if (transcriptOpen && transcript) transcript.open = true;
-    if (focus) panel.querySelector(isQuestion ? '#english-prompt' : '[data-action="next"]')?.focus({ preventScroll: true });
+    if (focus) {
+      if (!isQuestion) panel.querySelector('.english-feedback').scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      panel.querySelector(isQuestion ? '#english-prompt' : '[data-action="next"]')?.focus({ preventScroll: true });
+    }
     return;
   }
   if (!document.querySelector('#math-console')) return;
@@ -1016,6 +1013,7 @@ function nextQuestion(focus = true) {
   if (!round || !['correct', 'wrong'].includes(round.status)) return;
   englishAudio.pause();
   advanceRound(round);
+  if (isTextMode(round.mode)) window.scrollTo({ top: 0, behavior: 'instant' });
   if (round.status === 'complete') {
     renderView();
     if (focus) document.querySelector('.complete-actions button')?.focus({ preventScroll: true });
