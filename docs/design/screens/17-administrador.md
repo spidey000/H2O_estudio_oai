@@ -18,3 +18,5 @@ La imagen se generó como un recurso cuadrado para la tarjeta de ajustes, con un
 ## Verificación en Vercel
 
 [Marco en una lección](../captures/17-administrador-activo.jpg) · [Marco con el diálogo abierto](../captures/17-administrador-dialogo.jpg). Capturas a 390 px con datos de prueba.
+
+[Interruptor en la parte superior del panel unificado](../captures/17-administrador-ajustes-unificados.jpg). Captura de Vercel a 390 px de la revisión `66ff232`.

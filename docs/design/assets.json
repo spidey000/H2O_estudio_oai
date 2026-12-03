@@ -146,6 +146,12 @@
       "sha256": "d8696765e0271e44267bbad077e84ec3eeb1c6be94da7ceb9bd66e83e27ce9b7"
     },
     {
+      "path": "captures/17-administrador-ajustes-unificados.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 55376,
+      "sha256": "d52402487daac4e57e2a341d6fa4f99d298f3d6f5bd727a03b21bf34ff07577a"
+    },
+    {
       "path": "captures/17-administrador-dialogo.jpg",
       "role": "original-mobile-capture",
       "bytes": 45609,
