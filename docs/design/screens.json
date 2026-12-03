@@ -246,10 +246,11 @@
       "title": "Carrera de refuerzos",
       "route": "https://h2oestudiooai.vercel.app/#/matematicas/escudron?tabla=6",
       "kind": "exercise",
-      "status": "reference-ready",
+      "status": "implemented-verified",
       "fixture_only": true,
       "image": "references/18-carrera-refuerzos.png",
-      "spec": "screens/18-carrera-refuerzos.md"
+      "spec": "screens/18-carrera-refuerzos.md",
+      "deployment_capture": "captures/deploy-545f9d7/18-carrera-refuerzos.jpg"
     }
   ],
   "style_master": "references/00-style-master.png",

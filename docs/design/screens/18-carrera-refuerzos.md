@@ -15,3 +15,5 @@ Cada cruce tiene una operación y dos resultados. El acierto abre un grupo de po
 La semilla y las decisiones guardadas permiten reconstruir la partida en otro dispositivo. El modo Administrador usa una partida de prueba. Los fallos de conducción y el tiempo agotado quedan en el estado del juego. Las respuestas elegidas aparecen en Mi progreso como selección de portales.
 
 Los rascacielos y el vehículo incorporan recursos adaptados de Kenney. El fondo de la calle es una ilustración propia para H2O. [Créditos de recursos](../../../public/assets/runner/CREDITS.md)
+
+[Captura del cruce en producción](../captures/deploy-545f9d7/18-carrera-refuerzos.jpg) a 390 px con datos de prueba.

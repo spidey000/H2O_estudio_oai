@@ -73,3 +73,5 @@ Las capturas originales tienen 390 px CSS de anchura, DPR 2, y altura completa c
 [Ejercicio «Rellena el espacio» en producción a 390 px CSS](captures/deploy-83c5bbc/13-rellena-el-espacio.jpg).
 
 [Corrección del examen con «Siguiente» visible a 390 px CSS](captures/deploy-71eedac/13-correccion.jpg).
+
+[Carrera de refuerzos en producción a 390 px CSS](captures/deploy-545f9d7/18-carrera-refuerzos.jpg).
