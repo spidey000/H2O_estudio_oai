@@ -112,6 +112,7 @@ function main() {
   const manifest = readJson('screens.json');
   const tokens = readJson('tokens.json');
   const inventory = readJson('assets.json');
+  if (manifest.lesson_illustrations !== undefined) safeFile(manifest.lesson_illustrations);
   assert(Array.isArray(manifest.screens) && manifest.screens.length > 0, 'screens debe ser una lista no vacía.');
   assert(Array.isArray(inventory.assets), 'assets debe ser una lista.');
   checkPalette(tokens);

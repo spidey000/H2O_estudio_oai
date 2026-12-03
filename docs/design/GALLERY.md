@@ -10,6 +10,10 @@ Las imágenes de esta galería son propuestas visuales. La guía y los tokens no
 - [Primera dirección visual aprobada por el usuario](references/00-approved-direction.png).
 - [Captura original aportada por el usuario](captures/00-user-original.png).
 
+## Ilustraciones por lección
+
+La revisión del 3 de diciembre de 2026 añadió 48 imágenes generadas. La ficha de cobertura enlaza el arte de las 32 lecciones y las capturas móviles de los cambios en Vercel. [Cobertura de ilustraciones](ILLUSTRATIONS.md) · [Lámina de las nuevas imágenes](references/ilustraciones-stark-2026-12-03.jpg)
+
 ## Comparación con el rediseño desplegado
 
 Capturas de Vercel del código de la revisión `f32408a`, a 390 × 844 px CSS. Las rondas, los ajustes y los resultados de las imágenes proceden de una sesión de prueba. En cada lámina se ve arriba la referencia y abajo la pantalla implementada.

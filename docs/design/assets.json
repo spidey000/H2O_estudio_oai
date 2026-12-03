@@ -300,6 +300,48 @@
       "sha256": "9b27ce89d922f8c780bec9ade275769d87c36ded810ed181bbbc506241238133"
     },
     {
+      "path": "captures/ilustraciones-2026-12-03/animales.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 54771,
+      "sha256": "4ac8a9031b3bbefd8ec1576b3534962b67ad04351fb419847a35dbd0c0a23f96"
+    },
+    {
+      "path": "captures/ilustraciones-2026-12-03/frases.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 80977,
+      "sha256": "3f80d37dee6eaa026747c4bb8f7d1f7f3b9699611cd714538dd0cf16db33a746"
+    },
+    {
+      "path": "captures/ilustraciones-2026-12-03/ingles.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 125330,
+      "sha256": "4e8b650161511bcdb049e375d3b515fa14b745c6fb60f213075aa6538b83e451"
+    },
+    {
+      "path": "captures/ilustraciones-2026-12-03/lengua.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 76611,
+      "sha256": "646e010c5f75d5972beafd97c7c80793fa459c49ec1d2926272cfc6806081d18"
+    },
+    {
+      "path": "captures/ilustraciones-2026-12-03/ortografia.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 73972,
+      "sha256": "b6c3c14c37417d771d0b30b35c259c0505c1c43cc9c4ca8e31df1e86bd3fc31c"
+    },
+    {
+      "path": "captures/ilustraciones-2026-12-03/tabla-6.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 72070,
+      "sha256": "d85452b364c782410d98a2baf7cdbd0b851f42c298260de0fa56ee9fee52dfdf"
+    },
+    {
+      "path": "captures/ilustraciones-2026-12-03/tildes.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 78075,
+      "sha256": "5cd3683ce8ca30fb8cd2b89bb0df9410d482ed78095e17dc1cb624e7b8222981"
+    },
+    {
       "path": "references/00-approved-direction.png",
       "role": "initial-user-approved-style-direction",
       "bytes": 1620204,
@@ -442,6 +484,12 @@
       "sha256": "4d71ace888d1544eeed422b8efa1b65b3a85ac93c2a0795481a9b4f4e57d80ba",
       "width": 887,
       "height": 1774
+    },
+    {
+      "path": "references/ilustraciones-stark-2026-12-03.jpg",
+      "role": "generated-visual-reference",
+      "bytes": 219823,
+      "sha256": "ec6dfcbf6455ea2cb6bf30307ce2a30c4a980ac03639fd90034a560a90eee73f"
     }
   ]
 }

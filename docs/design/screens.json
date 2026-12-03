@@ -207,5 +207,6 @@
   ],
   "style_master": "references/00-style-master.png",
   "approved_direction": "references/00-approved-direction.png",
-  "initial_user_capture": "captures/00-user-original.png"
+  "initial_user_capture": "captures/00-user-original.png",
+  "lesson_illustrations": "ILLUSTRATIONS.md"
 }
