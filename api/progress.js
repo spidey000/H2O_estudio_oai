@@ -1,11 +1,12 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { get, put, BlobError, BlobPreconditionFailedError } from '@vercel/blob';
 import { cleanAttempt, validAttempt, exerciseKey, TABLES, DEFAULT_MATH_SECONDS, validMathSeconds } from '../public/model.js';
+import { RUNNER_KEY, cleanRunner, runnerCourse, runnerAttempts } from '../public/runner-model.js';
 import { ENGLISH_ACTIVITIES, validEnglishAnswer } from '../public/english.js';
 import { STUDY_ACTIVITIES, studyActivity, textItem } from '../public/curriculum.js';
 
 const pageSize = 1000;
-const maxExercises = TABLES.length * 2 + 1 + Object.keys(ENGLISH_ACTIVITIES).length + Object.keys(STUDY_ACTIVITIES).length;
+const maxExercises = TABLES.length * 2 + 2 + Object.keys(ENGLISH_ACTIVITIES).length + Object.keys(STUDY_ACTIVITIES).length;
 const legacyPattern = /^[a-f0-9]{64}$/;
 const digest = value => createHash('sha256').update(value).digest('hex');
 const cookieName = 'h2o_session';
@@ -103,6 +104,12 @@ function patches(input, field) {
     const exercise = exerciseFor(key);
     const updated = value?.updated;
     if (!Number.isSafeInteger(updated) || updated < 0 || updated > Date.now() + 300000) return null;
+    if (key === RUNNER_KEY) {
+      const runner = field === 'rounds' ? cleanRunner(value) : null;
+      if (!runner) return null;
+      result[key] = runner;
+      continue;
+    }
     const clean = field === 'rounds' ? cleanRound(value, exercise, key) : cleanConfig(value?.config, exercise);
     if (!clean) return null;
     result[key] = field === 'rounds' ? clean : { updated, config: clean };
@@ -118,17 +125,39 @@ function newerRound(previous, next) {
   return !previous || next.updated > previous.updated;
 }
 
+function newerRunner(previous, next) {
+  if (previous?.id !== next.id) return !previous || next.updated > previous.updated;
+  if (previous.events.length > next.events.length || previous.events.some((event, index) =>
+    JSON.stringify(event) !== JSON.stringify(next.events[index]))) return false;
+  return next.events.length > previous.events.length || next.elapsed > previous.elapsed;
+}
+
 async function saveProfile(pathname, updates) {
   for (let retry = 0; retry < 6; retry++) {
     const { state, etag } = await readProfile(pathname);
     const entries = new Map(state.entries.map(entry => [entry.id, entry]));
     let changed = false;
+    const proposedRun = updates.rounds[RUNNER_KEY];
+    const previousRun = state.rounds[RUNNER_KEY];
+    if (proposedRun && newerRunner(previousRun, proposedRun)) {
+      state.rounds[RUNNER_KEY] = proposedRun;
+      changed = true;
+    }
+    const acceptedRun = state.rounds[RUNNER_KEY];
+    const acceptedChoices = acceptedRun && new Map(runnerAttempts(acceptedRun, runnerCourse(acceptedRun), 0).map(entry => [entry.id, entry]));
     for (const entry of updates.entries) {
       if (entries.has(entry.id)) continue;
-      entries.set(entry.id, cleanAttempt(entry));
+      if (entry.mode === 'runner' && acceptedRun?.id === entry.round) {
+        const accepted = acceptedChoices.get(entry.id);
+        if (!accepted || accepted.answer !== entry.answer) continue;
+        entries.set(entry.id, { ...accepted, at: entry.at });
+      } else {
+        entries.set(entry.id, cleanAttempt(entry));
+      }
       changed = true;
     }
     for (const [key, round] of Object.entries(updates.rounds)) {
+      if (key === RUNNER_KEY) continue;
       if (!newerRound(state.rounds[key], round)) continue;
       round.attempts = round.attempts.map(entry => entries.get(entry.id) ?? entry);
       if (round.status === 'correct' || round.status === 'wrong') {

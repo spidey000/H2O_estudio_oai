@@ -531,6 +531,14 @@
       "sha256": "3aa6c2d1a94aacd2c17d38cdb1b3dca4be910f2c3d7a6a5f395a99ef30c20c9d"
     },
     {
+      "path": "references/18-carrera-refuerzos.png",
+      "role": "generated-visual-reference",
+      "bytes": 2529224,
+      "sha256": "ddcce9eacf84bb6be0200ef5b5490280cf324a50f81fc2fc51ae1148dd2f9bfe",
+      "width": 852,
+      "height": 1846
+    },
+    {
       "path": "references/ilustraciones-stark-2026-12-03.jpg",
       "role": "generated-visual-reference",
       "bytes": 219823,

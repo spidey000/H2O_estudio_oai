@@ -1,0 +1,150 @@
+export const RUNNER_NAME = 'Carrera de refuerzos';
+export const RUNNER_PATH = '#/matematicas/escudron';
+export const RUNNER_KEY = 'mixed:runner';
+
+const tableNumbers = Array.from({ length: 10 }, (_, index) => index + 1);
+const startTroops = 12;
+const maxEvents = 96;
+const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const isInteger = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
+
+function randomFor(seed) {
+  let value = 2166136261;
+  for (const char of seed) value = Math.imul(value ^ char.charCodeAt(0), 16777619) >>> 0;
+  return limit => {
+    value = (Math.imul(value, 1664525) + 1013904223) >>> 0;
+    return Math.floor(value / 4294967296 * limit);
+  };
+}
+
+export function runnerCourse({ id, tables, level }) {
+  const random = randomFor(id);
+  const gates = [];
+  const count = level === 3 ? 5 : 4;
+  const pool = tables.flatMap(table => tableNumbers.map(factor => ({ table, factor })));
+  const firstTable = tables[random(tables.length)];
+  for (let index = 0; index < count; index++) {
+    const preferred = pool.filter(question => question.table === tables[(tables.indexOf(firstTable) + index) % tables.length]);
+    const question = preferred[random(preferred.length)];
+    pool.splice(pool.indexOf(question), 1);
+    const { table, factor } = question;
+    const product = table * factor;
+    const neighbour = factor === 1 ? 2 : factor === 10 ? 9 : factor + (random(2) ? 1 : -1);
+    const answers = [product, table * neighbour];
+    if (random(2)) answers.reverse();
+    const road = [
+      { kind: index % 2 ? 'rubble' : 'car', lane: random(3), amount: 2 + Number(level > 1) },
+      { kind: 'pod', lane: random(3), amount: 2 + random(3) },
+      ...(level > 1 ? [{ kind: 'trap', lane: random(3), amount: level + 1 }] : [])
+    ];
+    gates.push({ ...question, product, answers, road, flipped: level === 3 && random(2) === 1, drones: 0 });
+  }
+  gates[1].drones = startTroops + gates[0].product + Math.floor((gates[1].product - 1) / 2);
+  const remaining = gates.reduce((total, gate) => total + gate.product, startTroops - gates[1].drones);
+  gates.at(-1).drones = Math.max(1, remaining - Math.max(1, Math.ceil(gates.at(-1).product / 2)));
+  for (const gate of gates) {
+    if (!gate.drones) continue;
+    const lane = random(3);
+    gate.detour = [{ kind: 'pod', lane }, { kind: 'trap', lane, amount: 4 }];
+  }
+  return gates;
+}
+
+function advance(state, course) {
+  const index = state.index + 1;
+  return { ...state, index, road: 0, phase: index === course.length ? 'complete' : 'road', detour: false };
+}
+
+export function runnerRoad(gate, state) {
+  return state.phase === 'detour'
+    ? gate.detour.map(object => object.kind === 'pod' ? { ...object, amount: state.rescueAmount } : object)
+    : gate.road;
+}
+
+export const neededReinforcements = (troops, drones) => Math.max(2, drones-troops+3);
+
+function transition(state, event, course, limit) {
+  const gate = course[state.index];
+  const { type, value } = event;
+  if (state.phase === 'road' || state.phase === 'detour') {
+    if (type !== 'drive' || !isInteger(value, 0, 2)) return null;
+    const road = runnerRoad(gate, state);
+    const object = road[state.road];
+    const hit = object.lane === value;
+    const delta = hit ? object.kind === 'pod' ? object.amount : -Math.min(state.troops, object.amount) : 0;
+    const index = state.road + 1;
+    return { ...state, road: index, troops: state.troops + delta, delta,
+      rescued: state.rescued + Math.max(0, delta), lost: state.lost - Math.min(0, delta),
+      phase: index === road.length ? (state.phase === 'road' ? 'gate' : 'rally') : state.phase };
+  }
+  if (state.phase === 'gate' && type === 'answer') {
+    if (!isInteger(event.ms, 0, 3600000) ||
+        (value === null ? !limit || event.ms !== limit * 1000 : !gate.answers.includes(value) || Boolean(limit && event.ms >= limit * 1000))) return null;
+    const correct = value === gate.product;
+    return { ...state, phase: 'feedback', choice: value, troops: state.troops + (correct ? gate.product : 0),
+      correct: state.correct + Number(correct), recruited: state.recruited + (correct ? gate.product : 0),
+      expired: state.expired + Number(value === null), delta: 0 };
+  }
+  if (state.phase === 'feedback' && type === 'continue') {
+    return gate.drones ? { ...state, phase: 'rally' } : advance(state, course);
+  }
+  if (state.phase === 'rally' && type === 'detour' && !state.detour && state.troops <= gate.drones) {
+    return { ...state, phase: 'detour', road: 0, detour: true, rescueAmount: neededReinforcements(state.troops, gate.drones) };
+  }
+  if (state.phase === 'rally' && type === 'fight') {
+    return { ...state, phase: 'battle', before: state.troops, troops: Math.max(0, state.troops - gate.drones),
+      lost: state.lost + Math.min(state.troops, gate.drones) };
+  }
+  if (state.phase === 'battle' && type === 'continue') {
+    if (state.troops > 0) return advance(state, course);
+    return { ...state, phase: 'retreat' };
+  }
+  if (state.phase === 'retreat' && type === 'rescue' && !state.detour) {
+    return { ...state, phase: 'detour', road: 0, troops: state.before, lost: state.lost - state.before, detour: true, rescueAmount: neededReinforcements(state.before, gate.drones) };
+  }
+  return null;
+}
+
+export function restoreRunner(run, course) {
+  let state = { phase: 'road', index: 0, road: 0, troops: startTroops, rescued: 0,
+    lost: 0, correct: 0, recruited: 0, expired: 0, delta: 0, detour: false };
+  for (const event of run.events) {
+    state = transition(state, event, course, run.limit);
+    if (!state) return null;
+  }
+  return state;
+}
+
+export function runnerEvent(run, course, state, event) {
+  if (run.events.length >= maxEvents) return null;
+  const next = transition(state, event, course, run.limit);
+  if (!next) return null;
+  return { state: next, run: { ...run, events: [...run.events, event], elapsed: 0 } };
+}
+
+export function cleanRunner(value) {
+  if (!value || !uuid.test(value.id) || !Array.isArray(value.tables) ||
+      !isInteger(value.tables.length, 1, 10) || new Set(value.tables).size !== value.tables.length ||
+      !value.tables.every(table => tableNumbers.includes(table)) || !isInteger(value.level, 1, 3) ||
+      !isInteger(value.limit, 0, 120) || !isInteger(value.elapsed, 0, 3600000) ||
+      !Array.isArray(value.events) || value.events.length > maxEvents ||
+      !value.events.every(event => event && typeof event.type === 'string')) return null;
+  const { id, tables, level, limit, elapsed, updated } = value;
+  const events = value.events.map(({ type, value, ms }) => ({
+    type, ...(['drive', 'answer'].includes(type) ? { value } : {}), ...(type === 'answer' ? { ms } : {})
+  }));
+  const run = { id, tables, level, limit, elapsed, events, updated };
+  return restoreRunner(run, runnerCourse(run)) ? run : null;
+}
+
+export function runnerAttempts(run, course, at) {
+  let index = 0;
+  return run.events.flatMap(event => {
+    if (event.type !== 'answer') return [];
+    const gate = course[index++];
+    if (event.value === null) return [];
+    return [{ id: `${run.id}:${index - 1}`, round: run.id, mode: 'runner', level: run.level,
+      roundSize: course.length, table: gate.table, factor: gate.factor, flipped: gate.flipped,
+      answer: event.value, correct: event.value === gate.product, ms: event.ms, at }];
+  });
+}

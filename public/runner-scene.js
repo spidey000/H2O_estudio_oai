@@ -1,0 +1,171 @@
+const asset = name => Object.assign(new Image(), { src: `/assets/runner/${name}.webp` });
+
+function polygon(ctx, color, points) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  ctx.closePath();
+  ctx.fill();
+}
+
+function bar(ctx, color, x, y, w, h) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, w, h);
+}
+
+function glow(ctx, x, y, radius, color) {
+  const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+  gradient.addColorStop(0, color);
+  gradient.addColorStop(1, '#0000');
+  bar(ctx, gradient, x - radius, y - radius, radius * 2, radius * 2);
+}
+
+function armor(ctx, x, y, size, enemy, step) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  ctx.fillStyle = '#070b1199';
+  ctx.beginPath(); ctx.ellipse(0, 0, 9, 3, 0, 0, Math.PI * 2); ctx.fill();
+  const plating = enemy ? '#687383' : '#9d3542';
+  const trim = enemy ? '#a4abba' : '#edac54';
+  bar(ctx, plating, -5, -12, 4, 11 - step);
+  bar(ctx, plating, 1, -12, 4, 11 + step);
+  polygon(ctx, '#24212c', [[-8,-22],[8,-22],[6,-10],[0,-8],[-6,-10]]);
+  polygon(ctx, plating, [[-7,-23],[7,-23],[6,-13],[-5,-12]]);
+  polygon(ctx, trim, [[-6,-30],[3,-31],[6,-28],[5,-23],[-4,-23],[-6,-26]]);
+  bar(ctx, plating, -10, -20, 3, 9);
+  bar(ctx, plating, 7, -21, 3, 9);
+  bar(ctx, enemy ? '#ff7465' : '#6cfaff', -3, -27, 6, 2);
+  bar(ctx, enemy ? '#ff7465' : '#6cfaff', -1.5, -19, 3, 4);
+  ctx.restore();
+}
+
+function pod(ctx, x, y, size) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(size, size);
+  glow(ctx, 0, -14, 33, '#26ffeb65');
+  polygon(ctx, '#293d49', [[-17,-5],[-13,-28],[13,-28],[17,-5],[13,2],[-13,2]]);
+  polygon(ctx, '#36e5df', [[-9,-25],[9,-25],[11,-6],[-11,-6]]);
+  polygon(ctx, '#bafff5', [[-5,-23],[-1,-23],[-3,-7],[-7,-7]]);
+  bar(ctx, '#344a55', -12, -30, 24, 5);
+  bar(ctx, '#354b50', -15, -7, 30, 8);
+  bar(ctx, '#aafff4', -6, -4, 12, 2);
+  ctx.restore();
+}
+
+const drawSprite = (ctx, image, x, y, width, height) => {
+  if (image.complete && image.naturalWidth) ctx.drawImage(image, x, y, width, height);
+};
+
+export function runnerScene(canvas) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return () => {};
+  const images = ['tower-a', 'tower-b', 'wreck'].map(asset);
+  const avenue = asset('avenue');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  return ({ phase, distance, travel, lane, troops, drones, objects }) => {
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (!width || !height) return;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const center = width / 2;
+    const horizon = height * .32;
+    const point = (side, depth) => [center + side * width * (.065 + depth * .49), horizon + depth * (height * .8)];
+    if (avenue.complete && avenue.naturalWidth) {
+      const shift = reduce.matches ? 0 : Math.sin(distance*.45)*.012;
+      const sourceLeft = avenue.width*(.08+shift);
+      const sourceWidth = avenue.width*.84;
+      const split = Math.round(avenue.height*.46);
+      ctx.drawImage(avenue,sourceLeft,0,sourceWidth,split,0,0,width,horizon+1);
+      ctx.drawImage(avenue,sourceLeft,split,sourceWidth,avenue.height-split,0,horizon,width,height-horizon);
+      for (const sign of [-1,1]) {
+        const depth = (.25 + (distance*.09)% .58) ** 2;
+        const [x,y] = point(sign*1.63, depth);
+        const size = width*(.10+depth*.46);
+        ctx.globalAlpha = .63;
+        drawSprite(ctx,images[sign === -1 ? 0 : 1],x-size/2,y-size,size,size);
+        ctx.globalAlpha = 1;
+      }
+    } else {
+      const sky = ctx.createLinearGradient(0, 0, 0, height * .65);
+      sky.addColorStop(0, '#111827'); sky.addColorStop(.55, '#323647'); sky.addColorStop(1, '#77544e');
+      bar(ctx, sky, 0, 0, width, height);
+      glow(ctx, center, horizon * .74, width * .65, '#ef9d614d');
+      for (let i = 0; i < 29; i++) {
+        const x = i * width / 27 - 8;
+        const roof = horizon * (.34 + ((i * 13 + 19) % 21) / 37);
+        bar(ctx, i % 2 ? '#202835' : '#2a303d', x, roof, width / 30, horizon - roof + 12);
+        if (i % 3 === 0) bar(ctx, '#d49558', x + 3, roof + 14, 1.5, 3);
+      }
+      polygon(ctx, '#31333b', [point(-1.6,0),point(1.6,0),point(1.6,1),point(-1.6,1)]);
+      const asphalt = ctx.createLinearGradient(0,horizon,0,height);
+      asphalt.addColorStop(0,'#53505b'); asphalt.addColorStop(.25,'#333541'); asphalt.addColorStop(1,'#151921');
+      polygon(ctx, asphalt, [point(-1,0),point(1,0),point(1,1),point(-1,1)]);
+      for (const sign of [-1,1]) {
+        polygon(ctx, '#76615b', [point(sign,0),point(sign*1.03,0),point(sign*1.03,1),point(sign,1)]);
+        for (let i = 7; i >= 0; i--) {
+          const depth = ((i / 8 + (distance / 12) % 1) % 1) ** 2;
+          const [x,y] = point(sign * 1.6, depth);
+          const size = width * (.085 + depth * .58);
+          polygon(ctx,'#262631',[[x-size*.25,y],[x+size*.25,y],[x+size*.18,y-size*.7],[x-size*.2,y-size*.73]]);
+          ctx.save();
+          ctx.globalAlpha = .68 + depth * .25;
+          drawSprite(ctx, images[(i+(sign>0 ? 1 : 0))%2], x-size/2, y-size, size, size);
+          ctx.restore();
+        }
+      }
+    }
+    for (let i = 0; i < 10; i++) {
+      const z = ((i/10 + (distance/8)%1)%1) ** 2;
+      for (const side of [-.333,.333]) {
+        polygon(ctx,'#b09a795f',[point(side-.009,z),point(side+.009,z),point(side+.009,z+.025),point(side-.009,z+.025)]);
+      }
+    }
+    for (let i = objects.length - 1; i >= 0; i--) {
+      const { kind, lane: side, amount } = objects[i];
+      const dep = Math.max(.02, (.18 + .62 * (travel - i * .29)) );
+      const [x,y] = point((side-1)*.66, dep);
+      const size = (.3 + dep*.88)*Math.min(1.5,width/370);
+      if (kind === 'pod') pod(ctx,x,y,size);
+      if (kind === 'car') {
+        glow(ctx,x,y-10,32*size,'#fa96665a');
+        polygon(ctx,'#392b33',[[x-30*size,y],[x+30*size,y],[x+11*size,y-22*size],[x-24*size,y-18*size]]);
+        drawSprite(ctx,images[2],x-40*size,y-58*size,80*size,61*size);
+      }
+      if (kind === 'rubble') {
+        for (let j = -2; j < 3; j++) {
+          const s = x+j*10*size;
+          polygon(ctx,j%2?'#73625e':'#504c50',[[s-11*size,y],[s+15*size,y],[s+7*size,y-(12+Math.abs(j)*6)*size],[s-4*size,y-13*size]]);
+        }
+      }
+      if (kind === 'trap') {
+        glow(ctx,x,y,40*size,'#ff334d6b');
+        polygon(ctx,'#a43551aa',[[x-26*size,y+3],[x+26*size,y+3],[x+18*size,y-20*size],[x-18*size,y-20*size]]);
+        for (let j=-2;j<=2;j++) bar(ctx,'#f98b77',x+j*8*size,y-15*size,3*size,14*size);
+      }
+      if (kind === 'pod' && i === 0 && travel > .18) {
+        ctx.fillStyle='#befff8'; ctx.font='700 14px Inter, sans-serif'; ctx.textAlign='center';
+        ctx.fillText(`+${amount}`,x,y-34*size);
+      }
+    }
+    if (phase === 'battle' || phase === 'rally') {
+      for (let i = Math.min(20,drones)-1; i >= 0; i--) {
+        armor(ctx,center+(i%5-2)*Math.min(19,width*.05),horizon+39-Math.floor(i/5)*6,.62,true,0);
+      }
+    }
+    for (let i = Math.min(40,troops)-1; i >= 0; i--) {
+      const spread = Math.min(7, Math.ceil(Math.sqrt(Math.min(40,troops))*1.25));
+      const [x,y] = point(lane*.66, .79);
+      const step = reduce.matches ? 0 : Math.sin(distance*13+i*2)*2.1;
+      armor(ctx,x+(i%spread-(Math.min(spread,troops)-1)/2)*Math.min(width*.031,15),y-Math.floor(i/spread)*9 + step*.36,
+        Math.min(width/330,1.63)*(1.12-Math.floor(i/spread)*.052),false,step);
+    }
+    const vignette = ctx.createRadialGradient(center, height*.48, width*.21, center, height*.48, Math.max(height,width)*.68);
+    vignette.addColorStop(0,'#0000'); vignette.addColorStop(1,'#060a12c3');
+    bar(ctx,vignette,0,0,width,height);
+  };
+}

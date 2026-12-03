@@ -66,6 +66,7 @@ Cada ficha enlaza la captura individual del despliegue.
 | 14 | Mi progreso | [PNG](references/14-progreso.png) | [JPEG](captures/14-progreso.jpg) | [Especificación](screens/14-progreso.md) |
 | 15 | Perfil y sincronización | [PNG](references/15-perfil.png) | [JPEG](captures/15-perfil.jpg) | [Especificación](screens/15-perfil.md) |
 | 16 | Práctica matemática con teclado integrado | [PNG](references/16-practica-matematicas.png) | [JPEG](captures/16-practica-matematicas.jpg) | [Especificación](screens/16-practica-matematicas.md) |
+| 18 | Carrera de refuerzos | [PNG](references/18-carrera-refuerzos.png) | — | [Especificación](screens/18-carrera-refuerzos.md) |
 
 Las capturas originales tienen 390 px CSS de anchura, DPR 2, y altura completa cuando fue necesario. La captura inicial aportada por el usuario conserva su resolución original. Las cifras de las propuestas reproducen momentos distintos; son muestras de estado, no valores fijos.
 

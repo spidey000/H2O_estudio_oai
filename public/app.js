@@ -5,6 +5,7 @@ import { renderEnglishIntro, renderEnglishQuestion } from './english-view.js';
 import { EXAMS, examPath, examProgress } from './exams.js';
 import { renderExamCard, renderExamPath, renderSimulationAnswers } from './exam-view.js';
 import { renderMathPractice, updateMathProgress, updateMathCard, updateMathEntry } from './practice-view.js';
+import { mountRunner, runnerLink, RUNNER_KEY, RUNNER_NAME, RUNNER_PATH } from './runner-view.js';
 import { reactor, renderStarkHeader } from './stark-ui.js';
 import { activityArtwork, artwork, backLink, bedroomVocabulary, briefing, lessonArtwork, reactorStack, roundSegments, workshopArtwork } from './mission-ui.js';
 
@@ -90,6 +91,7 @@ let deadlineTimer;
 let countdownTicker;
 let toastTimer;
 let menuOpen = false;
+let runner;
 let statsTab = 'resumen';
 let mathTab = 'combinada';
 const expanded = new Set();
@@ -109,7 +111,7 @@ const englishPath = `#/ingles/${ENGLISH_LESSON.id}`;
 const isCoreEnglishMode = mode => Object.hasOwn(ENGLISH_ACTIVITIES, mode);
 const isEnglishMode = mode => isCoreEnglishMode(mode) || studyActivity(mode)?.subject === 'ingles';
 const isTextMode = mode => isEnglishMode(mode) || Boolean(studyActivity(mode));
-const activityFor = mode => studyActivity(mode) ?? (isEnglishMode(mode) ? ENGLISH_ACTIVITIES[mode] : EXERCISES[mode]);
+const activityFor = mode => mode === 'runner' ? { label: RUNNER_NAME } : studyActivity(mode) ?? (isEnglishMode(mode) ? ENGLISH_ACTIVITIES[mode] : EXERCISES[mode]);
 const subjectFor = id => SUBJECTS.find(subject => subject.id === id);
 const topicPath = lesson => `#/${lesson.subject}/${lesson.id}`;
 const lessonFilterValue = lesson => lesson.table ? String(lesson.table) : lesson.id;
@@ -117,6 +119,7 @@ const sidebarExerciseId = (table, mode) => table ? `${table}-${mode}` : mode;
 const isCurrentExercise = (table, mode) => route.page === 'exercise' && route.mode === mode && (route.table ?? null) === (table ?? null);
 const lessonPath = table => `#/matematicas/tabla-${table}`;
 const exercisePath = (table, mode) => {
+  if (mode === 'runner') return RUNNER_PATH;
   if (isCoreEnglishMode(mode)) return `${englishPath}/${mode}`;
   const activity = studyActivity(mode);
   if (activity?.exam) return examPath({ id: activity.exam }, activity);
@@ -174,7 +177,9 @@ async function requestProgress({ after, page = false, body, keepalive } = {}) {
 }
 
 function applyState(state, initial = false) {
-  const activeKey = !initial && !isReview() && route.page === 'exercise' ? exerciseKey(route.table, route.mode) : null;
+  const activeKey = !initial && !isReview()
+    ? route.page === 'exercise' ? exerciseKey(route.table, route.mode) : route.page === 'runner' && runner ? RUNNER_KEY : null
+    : null;
   for (const [key, round] of Object.entries(state.rounds ?? {})) {
     if (key !== activeKey && !pending.rounds[key]) student.rounds[key] = round;
   }
@@ -238,7 +243,7 @@ async function syncHistory({ pull = false, closing = false } = {}) {
     if (pull && await pullProgress() !== 200) throw new Error('download');
     if (isReview()) return false;
     updateSync('synced');
-    if ((pull || previousTotal !== student.attempts.length) && route.page !== 'exercise' && !document.querySelector('#mixed-form :focus')) renderView();
+    if ((pull || previousTotal !== student.attempts.length) && !['exercise', 'runner'].includes(route.page) && !document.querySelector('#mixed-form :focus')) renderView();
     return true;
   } catch {
     updateSync('error');
@@ -372,6 +377,7 @@ function renderTopbar() {
   const segments = {
     home: ['Panel de control'],
     math: ['Matemáticas'],
+    runner: [RUNNER_NAME],
     lesson: ['Matemáticas', `Tabla del ${route.table}`],
     english: ['Inglés', ENGLISH_LESSON.label],
     subject: [subjectFor(route.subject)?.label],
@@ -405,7 +411,7 @@ function tableGrid() {
 
 function renderHome() {
   const totals = summarize(student.attempts);
-  const resumed = Object.values(study.rounds).filter(round => round.status !== 'complete').sort((a, b) => (b.updated ?? 0) - (a.updated ?? 0))[0];
+  const resumed = Object.values(study.rounds).filter(round => round.mode && round.status !== 'complete').sort((a, b) => (b.updated ?? 0) - (a.updated ?? 0))[0];
   return `
     <section class="hero armor mission-home">
       ${artwork('reactor-model', 'home-art')}
@@ -452,6 +458,7 @@ function renderMath() {
     ${backLink('#/', 'Matemáticas', icon)}
     ${artwork('reactor-model', 'math-picker-art')}<div><p class="eyebrow">Taller de robótica</p><h1>Tablas de multiplicar</h1></div>
   </section>
+  ${runnerLink(icon)}
   <div class="mission-tabs math-tabs" role="group" aria-label="Modo de práctica">
     <button type="button" aria-pressed="${mathTab === 'combinada'}" data-action="math-tab" data-value="combinada">${icon('grid')} Combinada</button>
     <button type="button" aria-pressed="${mathTab === 'tabla'}" data-action="math-tab" data-value="tabla">${icon('book')} Una tabla</button>
@@ -667,6 +674,7 @@ function renderLesson() {
     <section class="section-block">
       <div class="section-heading"><div class="section-title"><span class="section-icon">${icon('target')}</span><h2>EJERCICIOS</h2></div></div>
       ${renderActivityCards(table, Object.entries(EXERCISES).filter(([mode]) => mode !== 'mixed'))}
+      ${runnerLink(icon, table)}
     </section>
     <details class="reference-panel armor"><summary>${icon('book', 23)} <span><strong>Tabla de referencia</strong><small>Ver las 10 multiplicaciones</small></span>${icon('down', 19)}</summary>
       <div class="reference-grid">${TABLES.map(factor => `<div><span>${table} × ${factor}</span><strong>${table * factor}</strong></div>`).join('')}</div>
@@ -690,7 +698,7 @@ function renderHistory(entries) {
     const answer = item ? describeEnglishAnswer(item, entry.answer) : entry.answer;
     return `<article class="history-row${english ? ' language-history' : ''}">
       <span class="result-icon ${entry.correct ? 'correct' : 'wrong'}" aria-label="${entry.correct ? 'Acierto' : 'Error'}">${icon(entry.correct ? 'check' : 'cross', 17)}</span>
-      <div class="history-equation"><strong${english ? ' lang="en"' : ''}>${solution}</strong><small>${lesson} · ${LEVELS[(entry.level ?? 1) - 1]} · ${activityFor(entry.mode).label}</small></div>
+      <div class="history-equation"><strong${english ? ' lang="en"' : ''}>${solution}</strong><small>${lesson} · ${LEVELS[(entry.level ?? 1) - 1]} · ${activityFor(entry.mode).label}${entry.mode === 'runner' ? ' · Selección' : ''}</small></div>
       <span class="history-answer ${entry.correct ? 'correct' : 'wrong'}">${entry.correct ? 'Acierto' : entry.answer === null ? 'Tiempo agotado' : `Respuesta: ${answer}`}</span>
       <span class="history-time">${icon('clock', 15)} ${seconds(entry.ms)} · +${earnedPoints(entry)} pts</span>
       <time datetime="${new Date(entry.at).toISOString()}">${fullDate.format(entry.at)}</time>
@@ -762,7 +770,10 @@ function renderStats() {
   const availableLessons = SUBJECTS.filter(info => filters.subject === 'all' || info.id === filters.subject).flatMap(info => info.lessons);
   const topicOptions = availableLessons.filter(lesson => filters.table === 'all' || filters.table === lessonFilterValue(lesson));
   const activityModes = new Set(topicOptions.flatMap(lesson => lesson.modes));
-  if (topicOptions.some(lesson => lesson.subject === MATH_SUBJECT.id)) activityModes.add('mixed');
+  if (topicOptions.some(lesson => lesson.subject === MATH_SUBJECT.id)) {
+    activityModes.add('mixed');
+    activityModes.add('runner');
+  }
   for (const exam of EXAMS) {
     if (topicOptions.some(lesson => lesson.id === exam.lesson)) exam.stages.forEach(stage => activityModes.add(stage.mode));
   }
@@ -823,8 +834,7 @@ function renderStats() {
 
 }
 
-function saveRound(round) {
-  const key = exerciseKey(round.table, round.mode);
+function saveRound(round, key = exerciseKey(round.table, round.mode)) {
   round.updated = timestamp();
   study.rounds[key] = round;
   if (isReview()) return;
@@ -1120,6 +1130,22 @@ function playEnglishAudio(clip) {
 }
 
 function renderView() {
+  runner?.destroy();
+  runner = null;
+  if (route.page === 'runner') {
+    document.body.classList.remove('math-training');
+    selectors.view.dataset.page = route.page;
+    const tables = route.table ? [route.table] : configFor(null, 'mixed').tables;
+    const maxLevel = isReview() || !tables.length ? 3 : Math.min(...tables.map(table => lessonProgress(study.attempts, table).level));
+    runner = mountRunner(selectors.view, {
+      tables, maxLevel, saved: study.rounds[RUNNER_KEY], paused: () => menuOpen || selectors.dialog.open,
+      save(run, attempt) {
+        saveRound(run, RUNNER_KEY);
+        if (attempt) record(attempt);
+      }
+    });
+    return;
+  }
   const renderer = { home: renderHome, math: renderMath, lesson: renderLesson, english: renderEnglishLesson, subject: renderSubject, topic: renderTopic, exams: renderExams, exam: () => renderExamPath(route.exam, study.attempts, study.rounds, icon, isReview()), exercise: renderExercise, stats: renderStats }[route.page];
   document.body.classList.toggle('math-training', Boolean(mathPractice()));
   selectors.view.dataset.page = route.page;
@@ -1131,6 +1157,8 @@ function renderView() {
 }
 
 function navigate() {
+  runner?.destroy();
+  runner = null;
   if (!signedIn) {
     renderSignIn();
     return;
@@ -1158,6 +1186,9 @@ function navigate() {
     }
   } else if (hash === mathPath) {
     route = { page: 'math', subject: MATH_SUBJECT.id };
+  } else if (hash === RUNNER_PATH) {
+    const table = Number(new URLSearchParams(query).get('tabla'));
+    route = { page: 'runner', subject: MATH_SUBJECT.id, table: TABLES.includes(table) ? table : null };
   } else if (hash === mixedPath) {
     if (!study.rounds[exerciseKey(null, 'mixed')] && !configFor(null, 'mixed').tables.length) {
       location.replace(mathPath);
@@ -1185,7 +1216,7 @@ function navigate() {
     const historyLesson = SUBJECTS.flatMap(info => info.lessons).find(lesson => lesson.id === selectedLesson);
     filters.table = historyLesson ? lessonFilterValue(historyLesson) :
       TABLES.includes(Number(selectedTable)) ? selectedTable : studyActivity(mode)?.lesson ?? 'all';
-    filters.mode = isTextMode(mode) || Object.hasOwn(EXERCISES, mode) ? mode : 'all';
+    filters.mode = isTextMode(mode) || Object.hasOwn(EXERCISES, mode) || mode === 'runner' ? mode : 'all';
     filters.level = 'all';
     filters.historyPage = 0;
     chartOffset = 0;
@@ -1227,6 +1258,8 @@ function openDialog(title, body, { style = '', art } = {}) {
 }
 
 function toggleReview() {
+  runner?.destroy();
+  runner = null;
   pauseRound();
   clearTimeout(advanceTimer);
   clearTimeout(syncTimer);
@@ -1662,11 +1695,13 @@ window.addEventListener('hashchange', navigate);
 window.addEventListener('online', () => syncHistory({ pull: true }));
 window.addEventListener('offline', () => updateSync('local'));
 window.addEventListener('pagehide', () => {
+  runner?.flush();
   pauseRound();
   if (hasPending()) syncHistory({ closing: true });
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
+    runner?.flush();
     pauseRound();
     if (hasPending()) syncHistory({ closing: true });
   } else {

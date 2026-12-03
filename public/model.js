@@ -183,9 +183,9 @@ export function validAttempt(attempt) {
   if (activity) return attempt.subject === activity.subject && attempt.lesson === activity.lesson &&
     validEnglishAnswer(textItem(attempt.mode, attempt.item), attempt.answer);
   return attempt.subject === undefined &&
-    TABLES.includes(attempt.table) && Object.hasOwn(EXERCISES, attempt.mode) &&
+    TABLES.includes(attempt.table) && (Object.hasOwn(EXERCISES, attempt.mode) || attempt.mode === 'runner') &&
     TABLES.includes(attempt.factor) && typeof attempt.flipped === 'boolean' &&
-    (attempt.answer === null ? validMathSeconds(attempt.ms / 1000) :
+    (attempt.answer === null ? attempt.mode !== 'runner' && validMathSeconds(attempt.ms / 1000) :
       Number.isInteger(attempt.answer) && attempt.answer >= 0 && attempt.answer <= 999);
 }
 

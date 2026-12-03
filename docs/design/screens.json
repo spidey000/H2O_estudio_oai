@@ -240,6 +240,16 @@
       "image": "references/17-administrador.jpg",
       "spec": "screens/17-administrador.md",
       "deployment_capture": "captures/17-administrador-ajustes-unificados.jpg"
+    },
+    {
+      "id": "18",
+      "title": "Carrera de refuerzos",
+      "route": "https://h2oestudiooai.vercel.app/#/matematicas/escudron?tabla=6",
+      "kind": "exercise",
+      "status": "reference-ready",
+      "fixture_only": true,
+      "image": "references/18-carrera-refuerzos.png",
+      "spec": "screens/18-carrera-refuerzos.md"
     }
   ],
   "style_master": "references/00-style-master.png",
