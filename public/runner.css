@@ -65,3 +65,23 @@
   .runner-portals { top: 46%; }
   .runner-portals button { min-height: 64px; }
 }
+.runner-scene-status {
+  position: absolute; z-index: 1; bottom: .45rem; right: .5rem; left: .5rem; margin: 0;
+  color: #e4ecf7; background: #101923ef; border: 1px solid #536775; border-radius: .4rem;
+  padding: .35rem; text-align: center; font-size: .73rem; pointer-events: none;
+}
+.runner[data-renderer="3d"] .runner-stage { height: clamp(310px, 61svh, 570px); }
+.runner[data-renderer="3d"][data-phase="lobby"] .runner-stage { height: clamp(230px, 43svh, 400px); }
+.runner[data-renderer="3d"] .runner-portals { inset: 0; display: block; }
+.runner[data-renderer="3d"] .runner-portals button {
+  position: absolute; left: var(--gate-x,34%); top: var(--gate-y,44%); transform: translate(-50%, -50%);
+  min-width: 62px; min-height: 58px; padding: 2px 6px; border: 1px solid #8ffff05c; border-radius: 9px;
+  background: #112d37b8; color: #f3ffff; font-size: clamp(1.86rem,10vw,3rem);
+  box-shadow: inset 0 0 15px #2affed42, 0 0 9px #0e334c96; text-shadow: 0 2px 5px #000;
+}
+.runner[data-renderer="3d"] .runner-portals button:nth-child(2) { left: var(--gate-x,66%); }
+.runner[data-renderer="3d"] .runner-portals button:disabled { opacity: .31; }
+.runner[data-renderer="3d"] .runner-portals button[data-entering="true"] { opacity: .92; border-color: #9fffed; }
+@media (max-height: 670px) {
+  .runner[data-renderer="3d"] .runner-stage { height: clamp(245px, 53svh, 360px); }
+}

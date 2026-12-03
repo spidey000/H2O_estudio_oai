@@ -4,7 +4,7 @@
 
 **Público:** Hugo, 8 años, con las tablas del 1 al 10 que seleccione en Matemáticas.
 
-**Estado:** plan de diseño. Carrera de refuerzos está implementada en H2O. [Abrir el juego](https://h2oestudiooai.vercel.app/#/matematicas/escudron)
+**Estado:** plan de diseño. Carrera de refuerzos está implementada en 3D en H2O. [Abrir el juego](https://h2oestudiooai.vercel.app/#/matematicas/escudron)
 
 ## Alcance
 
