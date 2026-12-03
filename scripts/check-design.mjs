@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { SUBJECTS } from '../public/model.js';
+import { lessonArtwork, workshopArtwork } from '../public/mission-ui.js';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const design = path.join(repo, 'docs/design');
@@ -88,6 +90,22 @@ function checkPalette(tokens) {
   }
 }
 
+function checkLessonArtwork() {
+  const illustrations = new Set();
+  for (const lesson of SUBJECTS.flatMap(subject => subject.lessons)) {
+    const name = lesson.table ? workshopArtwork(lesson.table) : lessonArtwork[lesson.id];
+    assert(typeof name === 'string' && /^[a-z][a-z-]+$/.test(name), `Falta ilustración para ${lesson.id}`);
+    assert(!illustrations.has(name), `Ilustración reutilizada en otra lección: ${name}`);
+    illustrations.add(name);
+    const file = path.join(repo, 'public/assets/stark', `${name}.webp`);
+    assert(fs.existsSync(file), `Falta el recurso ${name}.webp para ${lesson.id}`);
+    const bytes = fs.readFileSync(file);
+    assert(bytes.length > 12 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP',
+      `Formato WebP inválido para ${lesson.id}`);
+  }
+  return illustrations.size;
+}
+
 function main() {
   assert(process.argv.slice(2).every(arg => arg === '--write-assets'),
     'Uso: node scripts/check-design.mjs [--write-assets]');
@@ -152,7 +170,7 @@ function main() {
     fs.writeFileSync(path.join(design, 'assets.json'), JSON.stringify({ ...inventory, assets: nextAssets }, null, 2) + '\n');
     console.log('Metadatos actualizados; --write-assets no aprueba la estética ni la fidelidad del diseño.');
   }
-  console.log(`OK diseño: ${ids.size} pantallas, ${nextAssets.length} imágenes, 11 colores${writeAssets ? ' (assets actualizados)' : ' (solo lectura)'}.`);
+  console.log(`OK diseño: ${ids.size} pantallas, ${nextAssets.length} imágenes de referencia, ${checkLessonArtwork()} lecciones ilustradas y 11 colores${writeAssets ? ' (assets actualizados)' : ' (solo lectura)'}.`);
 }
 
 try { main(); }

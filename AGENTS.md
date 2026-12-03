@@ -8,6 +8,7 @@ Antes de crear o modificar una pantalla, lección o contenido visual, lee [docs/
 
 - Conserva la estética móvil Stark: cabecera HUGO, paleta y fuentes existentes, marcos finos, brillo contenido, controles de al menos 44 px CSS y teclado integrado donde corresponda.
 - Cada nueva pantalla y contenido debe tener una imagen específica y una ficha usando [GENERATION.md](docs/design/GENERATION.md) y [SCREEN_TEMPLATE.md](docs/design/SCREEN_TEMPLATE.md), vinculadas en el manifiesto. Si no puedes generar la imagen, deja la referencia pendiente; no la declares terminada.
+- Genera una ilustración temática para cada lección nueva y vincúlala al catálogo, la lección y sus prácticas. Usa la imagen junto al texto real de la app. Cada tabla lleva una pieza distinta del taller y las opciones ilustradas deben corresponder al objeto que nombran.
 - La guía y los tokens prevalecen sobre variaciones accidentales de las maquetas. Datos, estados, evaluación y guardado provienen de los controladores reales, nunca de cifras dibujadas.
 - Reutiliza `public/stark-ui.js`, `public/stark-ui.css` y los componentes de práctica existentes. Las imágenes de referencia no son interfaces funcionales ni deben servirse como páginas completas.
 - Conserva las capturas y propuestas existentes. Añade nuevas versiones sin sobrescribir las anteriores. Actualiza ficha, manifiesto, galería e inventario de assets.

@@ -1,3 +1,4 @@
+import { artwork } from './mission-ui.js';
 import { reactor } from './stark-ui.js';
 
 function renderPracticeProgress() {
@@ -37,11 +38,12 @@ function renderPracticeAction(icon) {
   return `<button class="button stark-action" id="stark-action" type="button" data-action="math-commit" disabled>${icon('check', 23)} <span>Comprobar</span></button>`;
 }
 
-export function renderMathPractice({ title, tables, backPath, backLabel }, icon) {
+export function renderMathPractice({ title, tables, backPath, backLabel, art }, icon) {
   return `<section class="stark-console" id="math-console" aria-labelledby="stark-title">
     <header class="stark-title">
       <h1 id="stark-title">${title}</h1>
       <p>${tables}</p>
+      ${artwork(art, 'practice-title-art')}
     </header>
     ${renderPracticeProgress()}
     ${renderPracticeCard()}

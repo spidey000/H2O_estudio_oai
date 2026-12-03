@@ -1,12 +1,17 @@
 import { validEnglishAnswer } from './english.js';
-import { artwork, briefing, lessonArtwork } from './mission-ui.js';
+import { activityArtwork, artwork, briefing, lessonArtwork } from './mission-ui.js';
 import { reactor } from './stark-ui.js';
 
-const objects = { '🛏️': 'bed', '⏰': 'alarm', '🎸': 'guitar', '🔊': 'speaker', '🖼️': 'photos', '🟧': 'cushions', '🟪': 'rug', '💡': 'lights' };
+const objects = {
+  '🛏': 'bed', '⏰': 'alarm', '🎸': 'guitar', '🔊': 'speaker', '🖼': 'photos',
+  '🟧': 'cushions', '🟪': 'rug', '💡': 'lights', '📝': 'desk',
+  '🐸': 'frog', '🦜': 'parrot', '🐬': 'dolphin', '🦂': 'scorpion', '🐍': 'snake',
+  '🦎': 'lizard', '🦋': 'butterfly', '🪱': 'worm', '🐕': 'dog'
+};
 
 export function renderEnglishIntro() {
   return `<section class="hero english-hero">
-    <div class="hero-art" aria-hidden="true"></div>
+    ${artwork(lessonArtwork['to-be'], 'english-intro-art')}
     <div class="hero-content">
       <p class="eyebrow"><span class="signal-line"></span> INGLÉS · TORRE STARK</p>
       <h1>VERBO <span lang="en">TO BE</span></h1>
@@ -38,8 +43,9 @@ function choiceControls(item, draft, status, language, round) {
   return `<div class="english-choices${item.choices[0].symbol ? ' picture-choices' : ''}">${order.map(index => {
     const { label, symbol, lang } = item.choices[index];
     const feedback = status !== 'question' && index === item.correct ? ' right-choice' : status === 'wrong' && draft === index ? ' wrong-choice' : '';
+    const art = symbol && objects[symbol.replaceAll('\ufe0f', '')];
     return `<button class="english-choice${label.length > 22 && symbol ? ' long-choice' : ''}${feedback}" type="button" data-action="english-choice" data-value="${index}" aria-pressed="${draft === index}" ${status === 'question' ? '' : 'disabled'}>
-      ${symbol ? `<span class="english-picture" aria-hidden="true">${objects[symbol] ? artwork(objects[symbol]) : symbol}</span>` : ''}<span lang="${lang ?? (symbol ? 'es' : language)}">${label}</span><span class="choice-ring" aria-hidden="true"></span>
+      ${symbol ? `<span class="english-picture" aria-hidden="true">${art ? artwork(art) : symbol}</span>` : ''}<span lang="${lang ?? (symbol ? 'es' : language)}">${label}</span><span class="choice-ring" aria-hidden="true"></span>
     </button>`;
   }).join('')}</div>`;
 }
@@ -75,7 +81,9 @@ export function renderEnglishQuestion(item, round, icon, lesson, activity) {
   }[mode] ?? (activity?.exam ? listening ? 'Escucha y elige' : item.words ? 'Ordena la frase' : 'Completa la etiqueta' :
     activity?.label ?? 'Resuelve la misión');
   const audio = item.audio ? `<button type="button" class="mission-audio" data-action="english-audio" data-value="${item.audio}"><span>${icon('volume', listening ? 46 : 24)}</span>${listening ? 'Escuchar mensaje' : 'Escuchar pregunta'}</button>` : '';
-  const art = lesson?.subject === 'ciencias' ? (lesson.id === 'agua' && /hielo|congel/.test(item.prompt) ? 'ice' : lessonArtwork[lesson.id]) : null;
+  const art = listening ? 'listening-station' : simulation ? 'exam-console'
+    : lesson?.id === 'agua' && /hielo|congel/.test(item.prompt) ? 'ice'
+    : activityArtwork(mode, lesson?.id ?? 'to-be');
   const prompt = `${reactor()}<h2 class="english-prompt-title" id="english-prompt" tabindex="-1">${listening ? lesson?.id === 'bedroom' ? 'Escucha y elige el objeto.' : title : language === 'es' ? item.prompt : title}</h2>
     ${art ? artwork(art, 'question-art') : ''}
     ${item.clue && !listening ? `<div class="english-clue">${item.symbol ? `<span aria-hidden="true">${item.symbol}</span>` : ''}<p>${item.clue}</p></div>` : ''}

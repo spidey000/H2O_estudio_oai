@@ -2,8 +2,30 @@ import { reactor } from './stark-ui.js';
 
 export const lessonArtwork = {
   agua: 'rain', plantas: 'plant', materiales: 'materials', cuerpo: 'runner',
-  ortografia: 'B/V/H', tildes: 'Á', lectura: 'book', frases: 'list'
+  ortografia: 'spelling', tildes: 'accents', lectura: 'book', frases: 'sentence-kit',
+  'to-be': 'radio', animals: 'frog', 'animal-descriptions': 'animal-pair',
+  'animal-rhythm': 'animal-drum', 'animals-that-help': 'rescue-dog',
+  'animal-questions': 'animal-question', 'animal-speaking': 'animal-headset',
+  'animal-review': 'tracks-tablet', 'animal-project': 'robot-owl',
+  bedroom: 'bed', 'bedroom-possessions': 'dresser', 'where-we-sleep': 'sleeping-places',
+  'bedroom-positions': 'room-position', 'bedroom-questions': 'room-question'
 };
+
+const tableArtwork = [
+  'lens', 'battery', 'bolt', 'toolbox', 'cable', 'claw',
+  'microchip', 'wheels', 'sensor', 'gearbox'
+];
+
+export function workshopArtwork(table) {
+  return tableArtwork[table - 1] ?? 'reactor-model';
+}
+
+export function activityArtwork(mode, lesson, table) {
+  if (!lesson) return workshopArtwork(table);
+  if (mode.endsWith('-escucha') || mode === 'listen') return 'listening-station';
+  if (mode.endsWith('-ordena') || mode === 'order') return 'sentence-kit';
+  return lessonArtwork[lesson];
+}
 
 export const bedroomVocabulary = [
   ['bed', 'bed'], ['rug', 'rug'], ['alarm clock', 'alarm'], ['guitar', 'guitar'],

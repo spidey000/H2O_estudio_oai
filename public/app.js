@@ -6,7 +6,7 @@ import { EXAMS, examPath, examProgress } from './exams.js';
 import { renderExamCard, renderExamPath, renderSimulationAnswers } from './exam-view.js';
 import { renderMathPractice, updateMathProgress, updateMathCard, updateMathEntry } from './practice-view.js';
 import { reactor, renderSettingsButton, renderStarkHeader } from './stark-ui.js';
-import { artwork, backLink, bedroomVocabulary, briefing, lessonArtwork, reactorStack, roundSegments } from './mission-ui.js';
+import { activityArtwork, artwork, backLink, bedroomVocabulary, briefing, lessonArtwork, reactorStack, roundSegments, workshopArtwork } from './mission-ui.js';
 
 const icons = {
   bolt: '<path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/>',
@@ -279,7 +279,7 @@ async function openCloud() {
 }
 
 function renderSignIn() {
-  selectors.view.innerHTML = `<section class="hero sign-in"><div class="hero-art" aria-hidden="true"></div>
+  selectors.view.innerHTML = `<section class="hero sign-in"><div class="hero-art" aria-hidden="true"></div>${artwork('ai-orb', 'connection-art')}
     <div class="hero-content"><h1>Laboratorio <span>Stark</span></h1>
     <p role="status">${authMessage || 'JARVIS está cargando tus misiones…'}</p>
     ${authMessage ? '<button class="button secondary" type="button" data-action="retry-cloud">Volver a intentar</button>' : ''}
@@ -395,7 +395,7 @@ function tableGrid() {
   const countByTable = new Map(TABLES.map(table => [table, summarize(attempts.filter(attempt => attempt.table === table))]));
   return `<div class="table-grid">${TABLES.map(table => {
     const { total, accuracy } = countByTable.get(table);
-    return lessonLink(table, `<span class="table-number"><small>×</small>${table}</span><span class="table-label">Tabla del ${table}</span><span class="table-line"><span style="width:${accuracy ?? 0}%"></span></span>`, `table-tile${total ? ' attempted' : ''}`);
+    return lessonLink(table, `${artwork(workshopArtwork(table), 'table-tile-art')}<span class="table-number"><small>×</small>${table}</span><span class="table-label">Tabla del ${table}</span><span class="table-line"><span style="width:${accuracy ?? 0}%"></span></span>`, `table-tile${total ? ' attempted' : ''}`);
   }).join('')}</div>`;
 }
 
@@ -404,7 +404,7 @@ function renderHome() {
   const resumed = Object.values(rounds).filter(round => round.status !== 'complete').sort((a, b) => (b.updated ?? 0) - (a.updated ?? 0))[0];
   return `
     <section class="hero armor mission-home">
-      ${reactorStack()}
+      ${artwork('reactor-model', 'home-art')}
       <div class="hero-content">
         <p class="eyebrow"><span class="signal-line"></span> LABORATORIO STARK</p>
         <h1>¡Hola, <span>Hugo!</span></h1>
@@ -421,7 +421,7 @@ function renderHome() {
     </section>
     <h2 class="mission-label home-subject-label"><span>Tus asignaturas</span></h2>
     <section class="subject-deck" aria-label="Asignaturas">
-      ${SUBJECTS.map(subject => `<a class="subject-tile subject-${subject.id}" href="#/${subject.id}">${subject.id === 'matematicas' ? `<span class="math-tile-emblem">${reactor()}<b>π</b></span>` : artwork({ ciencias: 'atom', lengua: 'book', ingles: 'globe' }[subject.id])}${icon(subject.id === 'ciencias' ? 'flask' : subject.icon, 24)}<div><strong>${subject.label}</strong><span>${subject.lessons.length} ${subject.id === MATH_SUBJECT.id ? 'tablas' : subject.lessons.length === 1 ? 'lección' : 'lecciones'}</span></div></a>`).join('')}
+      ${SUBJECTS.map(subject => `<a class="subject-tile subject-${subject.id}" href="#/${subject.id}">${artwork({ matematicas: 'workshop-bot', ciencias: 'atom', lengua: 'book', ingles: 'globe' }[subject.id])}${icon(subject.id === 'ciencias' ? 'flask' : subject.icon, 24)}<div><strong>${subject.label}</strong><span>${subject.lessons.length} ${subject.id === MATH_SUBJECT.id ? 'tablas' : subject.lessons.length === 1 ? 'lección' : 'lecciones'}</span></div></a>`).join('')}
     </section>
     ${renderCareer()}
     ${EXAMS.length ? renderExamCard(EXAMS.find(exam => exam.date >= dateKey(new Date())) ?? EXAMS.at(-1), attempts, rounds, icon) : ''}
@@ -446,7 +446,7 @@ function renderMath() {
   const active = round && round.status !== 'complete';
   return `<section class="mission-heading math-picker-heading">
     ${backLink('#/', 'Matemáticas', icon)}
-    ${reactorStack()}<div><p class="eyebrow">Taller de robótica</p><h1>Tablas de multiplicar</h1></div>
+    ${artwork('reactor-model', 'math-picker-art')}<div><p class="eyebrow">Taller de robótica</p><h1>Tablas de multiplicar</h1></div>
   </section>
   <div class="mission-tabs math-tabs" role="group" aria-label="Modo de práctica">
     <button type="button" aria-pressed="${mathTab === 'combinada'}" data-action="math-tab" data-value="combinada">${icon('grid')} Combinada</button>
@@ -499,7 +499,7 @@ function renderActivityCards(table, activities) {
     const completed = [...completeRounds.values()].some(round => round.count >= round.target);
     const questions = inProgress ? `${round.attempts.length}/${round.questions.length} respondidas` : `${config.count} preguntas`;
     return `<article class="exercise-card" data-activity="${mode}">
-      <div class="exercise-card-top"><span class="section-icon">${icon(info.icon, 24)}</span>
+      <div class="exercise-card-top"><span class="section-icon">${artwork(activityArtwork(mode, route.lesson?.table ? null : route.lesson?.id, table))}</span>
         <div>${info.skill ? `<p class="exercise-skill">${info.skill}</p>` : ''}<h3>${info.label}</h3><p>${info.description}</p></div>
         ${renderSettingsButton({ mode, table, label: `Ajustes de ${info.label}` }, icon)}</div>
       ${english ? `<span class="activity-progress">${completed ? 'Ronda completada' : 'Primera ronda pendiente'}</span>` : ''}
@@ -574,15 +574,14 @@ function renderSubject() {
     ${language ? '<p class="eyebrow mission-rule">Archivo de J.A.R.V.I.S.</p>' : english ? '<p class="eyebrow mission-rule">Comunicaciones Stark</p>' : ''}
     <h1>${subject.label}</h1>
     <p>${subject.lessons.length} lecciones${english ? ` · ${groups.length} módulos` : language ? ' para comunicarte mejor' : ''}</p>
-    ${english ? `<span class="subject-emblem">${reactor()}${icon('antenna', 54)}</span>` : artwork(language ? 'book' : 'microscope')}
+    ${artwork(english ? 'antenna' : language ? 'book' : 'microscope')}
   </section>
   ${groups.map(([unit, lessons]) => {
-    const cards = lessons.map((lesson, index) => {
+    const cards = lessons.map(lesson => {
       const progress = lessonProgress(attempts, lesson.id);
       const art = lessonArtwork[lesson.id];
-      const glyph = ['book', 'list', 'home', 'target', 'language'][index % 5];
       return `<a class="mission-topic ${english ? 'blue-panel' : 'armor'}" href="${topicPath(lesson)}">
-        <span class="topic-emblem">${english ? icon(glyph, 24) : art === 'B/V/H' || art === 'Á' ? `<b>${art}</b>` : art === 'list' ? icon('list', 30) : artwork(art)}</span>
+        <span class="topic-emblem">${artwork(art)}</span>
         <div><strong>${lesson.label}</strong>${!english ? `<p>${lesson.scene}</p>` : ''}
           <span class="topic-meta">${progress.label} · ${lesson.modes.length} ejercicios</span>
         </div>${icon('chevron', 20)}
@@ -590,7 +589,7 @@ function renderSubject() {
     }).join('');
     if (!english) return `<section class="subject-missions" aria-label="Lecciones">${cards}</section>`;
     const module = unit || 'Verbo to be';
-    return `<details class="mission-module armor" data-module="${module}" ${[...document.querySelectorAll('.mission-module[open]')].some(element => element.dataset.module === module) ? 'open' : ''}><summary><span class="module-emblem">${icon(unit === 'Bedroom' ? 'bed' : unit === 'Animals' ? 'paw' : 'messages', 25)}</span>
+    return `<details class="mission-module armor" data-module="${module}" ${[...document.querySelectorAll('.mission-module[open]')].some(element => element.dataset.module === module) ? 'open' : ''}><summary><span class="module-emblem">${artwork(unit === 'Bedroom' ? 'bed' : unit === 'Animals' ? 'frog' : 'radio')}</span>
       <span><strong>${module}</strong><small>${lessons.length} ${unit ? 'lecciones' : `lección · ${lessons[0].modes.length} ejercicios`}</small></span>${icon('down', 22)}</summary>
       <div class="subject-missions">${cards}</div></details>`;
   }).join('')}
@@ -615,12 +614,13 @@ function renderTopic() {
   const leadRound = rounds[exerciseKey(null, lead)];
   const example = `<div class="lesson-example blue-panel"><span class="eyebrow">Ejemplo</span><p ${english ? 'lang="en"' : ''}>${lesson.guide[1]}</p>${bedroom ? '<div lang="en">Yes, I have.<br>No, I haven’t.</div>' : ''}</div>`;
   const guide = bedroom ? `<h2>8 palabras del dormitorio</h2><ul class="vocabulary-grid">${bedroomVocabulary.map(([word, art]) => `<li class="blue-panel" lang="en">${artwork(art)}<strong>${word}</strong></li>`).join('')}</ul>${example}<p>Pregunta por dos objetos del dormitorio.</p>`
-    : `<h2>Aprende con JARVIS</h2>${topicFacts.length ? `<div class="topic-facts">${topicFacts.map(([art, label, description]) => `<article class="blue-panel"><span>${art === 'steam' ? icon('flask', 25) : artwork(art)}</span><div><h3>${label}</h3><p>${description}</p></div></article>`).join('')}</div>` : `<p>${lesson.guide[0]}</p>`}
+    : `<h2>Aprende con JARVIS</h2>${topicFacts.length ? `<div class="topic-facts">${topicFacts.map(([art, label, description]) => `<article class="blue-panel"><span>${artwork(art)}</span><div><h3>${label}</h3><p>${description}</p></div></article>`).join('')}</div>` : `<p>${lesson.guide[0]}</p>`}
     ${lesson.reading ? `<h3>${lesson.reading.title}</h3><div lang="en">${lesson.reading.text.map(line => `<p>${line}</p>`).join('')}</div>
       <button type="button" class="button secondary compact unit-play" data-action="english-audio" data-value="${lesson.reading.audio}">${icon('volume', 18)} Escuchar</button>` : ''}`;
   return `<section class="mission-heading topic-heading${bedroom ? ' centered' : ''}">
     ${backLink(`#/${lesson.subject}`, subjectFor(lesson.subject).label, icon)}
-    <h1>${title}</h1>${bedroom ? '<p class="eyebrow mission-rule">Vocabulario</p>' : `<p>${lesson.scene}</p>${lessonArtwork[lesson.id] && lesson.subject === 'ciencias' ? artwork(lessonArtwork[lesson.id]) : ''}`}
+    <h1>${title}</h1>${bedroom ? '<p class="eyebrow mission-rule">Vocabulario</p>' : `<p>${lesson.scene}</p>`}
+    ${artwork(lessonArtwork[lesson.id], 'topic-heading-art')}
   </section>
   ${renderLevels(lessonProgress(attempts, lesson.id), true)}
   <div class="lesson-tabs" data-lesson-tabs="${lesson.id}">
@@ -657,7 +657,7 @@ function renderLesson() {
     <section class="mission-heading table-heading">
       ${backLink(mathPath, 'Matemáticas', icon)}
       <h1>Tabla del <span>${table}</span></h1><p>Ayuda a los robots de Stark a organizar las piezas del taller.</p>
-      <div class="table-hologram" aria-hidden="true">${reactor()}${table}</div>
+      <div class="table-hologram" aria-hidden="true">${artwork(workshopArtwork(table))}<span>${table}</span></div>
     </section>
     ${renderLevels(lessonProgress(attempts, table))}
     <section class="section-block">
@@ -775,7 +775,7 @@ function renderStats() {
   }
   const missed = [...drills.values()].sort((a, b) => b.misses - a.misses);
   const subjectOptions = SUBJECTS.map(subject => `<option value="${subject.id}" ${filters.subject === subject.id ? 'selected' : ''}>${subject.label}</option>`).join('');
-  return `<section class="mission-heading centered"><p class="eyebrow mission-rule">Registro de JARVIS</p><h1>Mi progreso</h1></section>
+  return `<section class="mission-heading centered"><p class="eyebrow mission-rule">Registro de JARVIS</p><h1>Mi progreso</h1>${artwork('progress-terminal', 'progress-hero-art')}</section>
   <div class="stats-toolbar">
     <select aria-label="Asignatura" data-filter="subject"><option value="all">Todas las asignaturas</option>${subjectOptions}</select>
     <details class="stat-filters"${document.querySelector('.stat-filters')?.open ? ' open' : ''}><summary>${icon('sliders', 18)} Filtros</summary>
@@ -920,7 +920,7 @@ function renderExercise() {
     const examStages = exam ? examProgress(exam, attempts, rounds) : [];
     const nextStage = examStages.find(stage => stage.unlocked && !stage.passed);
     const passed = exam && totals.correct >= mode.goal;
-    return `<section class="game-layout">${header}<div class="round-complete"><span class="medal">${icon('trophy', 39)}</span><h2>${exam ? passed ? '¡ETAPA SUPERADA!' : '¡RONDA TERMINADA!' : '¡RONDA COMPLETADA!'}</h2>
+    return `<section class="game-layout">${header}<div class="round-complete"><span class="medal">${artwork('study-medal')}</span><h2>${exam ? passed ? '¡ETAPA SUPERADA!' : '¡RONDA TERMINADA!' : '¡RONDA COMPLETADA!'}</h2>
       <p>${exam ? `${totals.correct}/${mode.count} aciertos · Objetivo ${mode.goal}/${mode.count}` : totals.correct === totals.total ? '¡Pleno de aciertos, Hugo!' : '¡Bien entrenado, Hugo! Sigue practicando a tu ritmo.'}</p>
       <div class="round-summary">${statCard('check','Aciertos',totals.correct,'accent-green')}${statCard('cross','Errores',totals.wrong,'accent-red')}${statCard('clock','Tiempo medio',seconds(totals.average))}</div>
       <p class="level-unlock">+${career(round.attempts).points} puntos · Nivel global ${career(attempts).level}</p>
@@ -948,7 +948,7 @@ function renderExercise() {
       <a class="text-link stark-return" href="${backPath}">${backLabel}</a>
     </section>`;
   }
-  return renderMathPractice({ title: mode.label, tables: roundLabel, backPath, backLabel }, icon);
+  return renderMathPractice({ title: mode.label, tables: roundLabel, backPath, backLabel, art: workshopArtwork(round.table) }, icon);
 }
 
 function drawQuestion({ focus = false } = {}) {
@@ -1210,12 +1210,12 @@ function enterExercise(hash) {
   navigate();
 }
 
-function openDialog(title, body, { style = '', iconName } = {}) {
+function openDialog(title, body, { style = '', art = 'settings-plate' } = {}) {
   pauseRound();
   const dialog = selectors.dialog;
   dialog.setAttribute('aria-labelledby', 'dialog-title');
   dialog.dataset.style = style;
-  dialog.innerHTML = `<div class="dialog-inner armor"><div class="dialog-heading">${iconName ? reactor(true) : ''}<h2 id="dialog-title">${title}</h2><button class="stark-control" data-action="close-dialog" type="button" aria-label="Cerrar diálogo">${icon('cross')}</button></div>${body}</div>`;
+  dialog.innerHTML = `<div class="dialog-inner armor"><div class="dialog-heading">${artwork(art, 'dialog-art')}<h2 id="dialog-title">${title}</h2><button class="stark-control" data-action="close-dialog" type="button" aria-label="Cerrar diálogo">${icon('cross')}</button></div>${body}</div>`;
   if (dialog.open) dialog.querySelector('.dialog-heading button').focus();
   else dialog.showModal();
 }
@@ -1284,13 +1284,13 @@ function showSettings(mode, selectedTable) {
         ${active && active.status !== 'complete' ? '<p>Estos ajustes se aplicarán al comenzar una ronda nueva.</p>' : ''}</div></div>` : ''}
       <p class="form-error" id="settings-error" role="alert"></p>
       <div class="dialog-actions"><button class="button primary" type="submit">${icon('check',22)} Guardar ajustes</button>${canRestart ? '<button class="button secondary" type="submit" name="restart" value="true">Guardar y empezar otra ronda</button>' : ''}</div>
-    </form>`, { style: 'settings', iconName: 'gear' });
+    </form>`, { style: 'settings' });
 }
 
 function showProfile() {
   const legacy = tokenPattern.test(readLegacy('token', ''));
   openDialog('Perfil de Hugo', `
-    <div class="profile-identity"><span class="profile-medal">H${reactor(true)}</span><div><strong>Hugo</strong><p>Perfil de estudio</p></div></div>
+    <div class="profile-identity"><span class="profile-medal">${artwork('identity-badge')}<b>H</b>${reactor(true)}</span><div><strong>Hugo</strong><p>Perfil de estudio</p></div></div>
     <div class="profile-status blue-panel" data-sync="${syncState}">${icon('cloud',35)}<div><strong>Progreso en la nube</strong><p data-sync-label aria-live="polite">${statusText()}</p></div></div>
     <p class="dialog-caption">JARVIS guarda tus aciertos, ajustes y rondas en curso en un único perfil.</p>
     <ul class="profile-features">${[['target','Aciertos'],['gear','Ajustes'],['layers','Rondas en curso']].map(([symbol,label]) => `<li class="blue-panel">${icon(symbol,23)} <b>${label}</b></li>`).join('')}</ul>
@@ -1298,7 +1298,7 @@ function showProfile() {
       <button class="button primary" type="button" data-action="sync-now">${icon('refresh',23)} Sincronizar ahora</button>
     </div>
     ${legacy ? '<button class="button secondary compact" type="button" data-action="import-progress">Importar progreso de este dispositivo</button>' : ''}
-    <button class="profile-close text-link" type="button" data-action="close-dialog">Cerrar</button>`, { style: 'profile' });
+    <button class="profile-close text-link" type="button" data-action="close-dialog">Cerrar</button>`, { style: 'profile', art: 'identity-badge' });
 }
 
 async function restoreProfile(button) {
