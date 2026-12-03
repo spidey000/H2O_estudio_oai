@@ -34,6 +34,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
   const panel = root.querySelector('.runner-stage-panel');
   const controls = root.querySelector('.runner-controls');
   const hud = root.querySelector('.runner-hud');
+  const troopCount = hud.querySelector('[data-runner-troops]');
   let run = saved;
   let course = run && runnerCourse(run);
   let state = run && restoreRunner(run, course);
@@ -107,7 +108,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     const gate = course[state.index];
     const boss = state.index === course.length - 1;
     const equation = gate && (gate.flipped ? [gate.factor,gate.table] : [gate.table,gate.factor]).join(' × ');
-    root.querySelector('[data-runner-troops]').textContent = state.troops;
+    troopCount.textContent = state.phase === 'battle' ? state.before : state.troops;
     root.querySelector('[data-runner-progress]').textContent = state.phase === 'complete' ? 'Misión finalizada' : `Cruce ${state.index+1} de ${course.length}`;
     panel.innerHTML = '';
     if (driving()) {
@@ -170,6 +171,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
       focusChoice = lane === 2 ? 1 : 0;
       drag = null;
     }
+    if (state.phase === 'battle') lane = 1;
     const attempt = event.type === 'answer' && event.value !== null
       ? runnerAttempts(run, course, Date.now()).at(-1) : null;
     save(run, attempt);
@@ -244,7 +246,9 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     const lost = phase === 'battle' ? Math.floor(Math.min(state.before,gate.drones)*battleTime) : 0;
     const count = panel.querySelector('[data-battle-count]');
     if (count) {
-      const text = `${state.before-lost} soldados · ${gate.drones-lost} drones`;
+      const soldiers = String(state.before-lost);
+      const text = `${soldiers} soldados · ${gate.drones-lost} drones`;
+      if (troopCount.textContent !== soldiers) troopCount.textContent = soldiers;
       if (count.textContent !== text) count.textContent = text;
       if (battleTime >= 1) controls.querySelector('button').disabled = false;
     }
