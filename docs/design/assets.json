@@ -167,10 +167,22 @@
       "sha256": "7e61b95157c1f7f77e04f8c89fa264e5d72eb1cdab9d101efaa9518fe638e554"
     },
     {
+      "path": "captures/deploy-20e1564/18-batalla-3d.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 85279,
+      "sha256": "fb921267f56cb1c71df1dc9b40fcdd1e1498798b9745d0bf1cc7190edef2e5fe"
+    },
+    {
       "path": "captures/deploy-545f9d7/18-carrera-refuerzos.jpg",
       "role": "verified-deployment-capture",
       "bytes": 76012,
       "sha256": "b2fcadb278be8459073f44cd40467505b3d5b8ead3b4caeb4fe569af9bb49e9e"
+    },
+    {
+      "path": "captures/deploy-6e9bb46/18-cruce-3d.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 84103,
+      "sha256": "49a9ba4591fc93e05e3a1020a97e9f8bed2ab192d83634fd4aeff102376bde69"
     },
     {
       "path": "captures/deploy-71eedac/13-correccion.jpg",

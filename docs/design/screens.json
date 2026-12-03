@@ -250,7 +250,9 @@
       "fixture_only": true,
       "image": "references/18-carrera-refuerzos.png",
       "spec": "screens/18-carrera-refuerzos.md",
-      "deployment_capture": "captures/deploy-545f9d7/18-carrera-refuerzos.jpg"
+      "deployment_capture": "captures/deploy-6e9bb46/18-cruce-3d.jpg",
+      "battle_capture": "captures/deploy-20e1564/18-batalla-3d.jpg",
+      "previous_capture": "captures/deploy-545f9d7/18-carrera-refuerzos.jpg"
     }
   ],
   "style_master": "references/00-style-master.png",

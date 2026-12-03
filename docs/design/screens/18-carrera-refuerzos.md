@@ -16,4 +16,6 @@ La semilla y las decisiones guardadas permiten reconstruir la partida en otro di
 
 Las construcciones bajas y el vehículo cargan modelos de Kenney. Los rascacielos, las armaduras y los obstáculos restantes usan geometría propia. En dispositivos sin WebGL 2, el juego ofrece una vista simplificada y la identifica en pantalla. [Créditos de recursos](../../../public/assets/runner/CREDITS.md)
 
-[Captura del cruce en producción](../captures/deploy-545f9d7/18-carrera-refuerzos.jpg) a 390 px con datos de prueba.
+[Captura histórica de la primera versión](../captures/deploy-545f9d7/18-carrera-refuerzos.jpg) a 390 px con datos de prueba.
+
+[Captura del cruce 3D en producción](../captures/deploy-6e9bb46/18-cruce-3d.jpg) y [captura del final de la patrulla](../captures/deploy-20e1564/18-batalla-3d.jpg) a 390 px con datos de prueba.
