@@ -97,3 +97,5 @@ Conclude with one small, reassuring line: "Supera una etapa para abrir la siguie
 [Captura del rediseño a 390 px CSS](../captures/deploy-f32408a/13-recorrido.jpg) con datos de prueba.
 
 [Captura del ejercicio «Rellena el espacio»](../captures/deploy-83c5bbc/13-rellena-el-espacio.jpg) a 390 px CSS en modo Administrador.
+
+[Captura de la corrección con «Siguiente» visible](../captures/deploy-71eedac/13-correccion.jpg) a 390 px CSS en modo Administrador. El título de la etapa se muestra en el recorrido y el resumen. Durante las preguntas, se muestra el progreso al principio y la acción «Siguiente» queda al pie al corregir.

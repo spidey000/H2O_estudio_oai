@@ -167,6 +167,12 @@
       "sha256": "7e61b95157c1f7f77e04f8c89fa264e5d72eb1cdab9d101efaa9518fe638e554"
     },
     {
+      "path": "captures/deploy-71eedac/13-correccion.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 64341,
+      "sha256": "bc7be3ef0cd81d2a96491d8a46339c86ac460960199c01cb42a9a40fe56cdcf0"
+    },
+    {
       "path": "captures/deploy-83c5bbc/13-rellena-el-espacio.jpg",
       "role": "verified-deployment-capture",
       "bytes": 67473,

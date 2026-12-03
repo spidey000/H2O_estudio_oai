@@ -70,3 +70,5 @@ Cada ficha enlaza la captura individual del despliegue.
 Las capturas originales tienen 390 px CSS de anchura, DPR 2, y altura completa cuando fue necesario. La captura inicial aportada por el usuario conserva su resolución original. Las cifras de las propuestas reproducen momentos distintos; son muestras de estado, no valores fijos.
 
 [Ejercicio «Rellena el espacio» en producción a 390 px CSS](captures/deploy-83c5bbc/13-rellena-el-espacio.jpg).
+
+[Corrección del examen con «Siguiente» visible a 390 px CSS](captures/deploy-71eedac/13-correccion.jpg).
