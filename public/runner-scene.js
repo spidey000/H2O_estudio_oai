@@ -159,9 +159,9 @@ export function runnerScene(canvas) {
     }
     for (let i = Math.min(40,troops)-1; i >= 0; i--) {
       const spread = Math.min(7, Math.ceil(Math.sqrt(Math.min(40,troops))*1.25));
-      const [x,y] = point(lane*.66, .79);
+      const [x,y] = point(lane*.62, .79);
       const step = reduce.matches ? 0 : Math.sin(distance*13+i*2)*2.1;
-      armor(ctx,x+(i%spread-(Math.min(spread,troops)-1)/2)*Math.min(width*.031,15),y-Math.floor(i/spread)*9 + step*.36,
+      armor(ctx,x+(i%spread-(Math.min(spread,troops)-1)/2)*Math.min(width*.041,21),y-Math.floor(i/spread)*15 + step*.36,
         Math.min(width/330,1.63)*(1.12-Math.floor(i/spread)*.052),false,step);
     }
     const vignette = ctx.createRadialGradient(center, height*.48, width*.21, center, height*.48, Math.max(height,width)*.68);

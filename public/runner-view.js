@@ -67,6 +67,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     }
     const gate = course[state.index];
     const boss = state.index === course.length - 1;
+    const equation = gate && (gate.flipped ? [gate.factor,gate.table] : [gate.table,gate.factor]).join(' × ');
     root.querySelector('[data-runner-troops]').textContent = state.troops;
     root.querySelector('[data-runner-progress]').textContent = state.phase === 'complete' ? 'Misión finalizada' : `Cruce ${state.index+1} de ${course.length}`;
     panel.innerHTML = '';
@@ -81,8 +82,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
       }
       if (focus) controls.querySelector(`[data-lane="${lane}"]`)?.focus({ preventScroll: true });
     } else if (state.phase === 'gate') {
-      const factors = gate.flipped ? [gate.factor,gate.table] : [gate.table,gate.factor];
-      panel.innerHTML = `<div class="runner-equation"><h2 tabindex="-1">${factors.join(' × ')} = ?</h2>
+      panel.innerHTML = `<div class="runner-equation"><h2 tabindex="-1">${equation} = ?</h2>
         ${run.level === 1 && !run.limit ? `<p>${gate.table} pods · ${gate.factor} por pod</p>` : ''}
         ${run.limit ? '<small class="runner-clock" aria-label="Tiempo restante"></small>' : ''}</div>
         <div class="runner-portals" aria-label="Elige el portal correcto">${gate.answers.map((answer,index) => `<button type="button" data-answer="${index}"><span>${answer}</span></button>`).join('')}</div>`;
@@ -90,7 +90,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     } else if (state.phase === 'feedback') {
       const correct = state.choice === gate.product;
       panel.innerHTML = heading(correct ? '¡Pods desbloqueados!' : state.choice === null ? 'Tiempo agotado' : 'El portal no se abrió',
-        `${gate.table} × ${gate.factor} = ${gate.product}${correct ? ` · +${gate.product} soldados` : ''}`)
+        `${equation} = ${gate.product}${correct ? ` · +${gate.product} soldados` : ''}`)
         + (correct ? `<div class="runner-pod-visual" aria-hidden="true">${Array.from({ length: gate.table }, () =>
           `<span>×${gate.factor}</span>`).join('')}</div>` : '');
       controls.innerHTML = `<p role="status">${correct ? `${gate.table} pods con ${gate.factor} armaduras cada uno refuerzan el escuadrón.` : 'El escuadrón sigue contigo. Guarda esta cuenta para el próximo cruce.'}</p>
