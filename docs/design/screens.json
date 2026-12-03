@@ -189,7 +189,8 @@
       "image": "references/13-preparacion-examen.png",
       "spec": "screens/13-preparacion-examen.md",
       "original_capture": "captures/13-preparacion-examen.jpg",
-      "deployment_capture": "captures/deploy-f32408a/13-recorrido.jpg"
+      "deployment_capture": "captures/deploy-f32408a/13-recorrido.jpg",
+      "exercise_capture": "captures/deploy-83c5bbc/13-rellena-el-espacio.jpg"
     },
     {
       "id": "14",

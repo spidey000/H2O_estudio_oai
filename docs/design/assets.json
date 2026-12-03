@@ -167,6 +167,12 @@
       "sha256": "7e61b95157c1f7f77e04f8c89fa264e5d72eb1cdab9d101efaa9518fe638e554"
     },
     {
+      "path": "captures/deploy-83c5bbc/13-rellena-el-espacio.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 67473,
+      "sha256": "5b77c0d8b4ef787a693b9af0978b3054aacda2ade677abdd7f68063caea82508"
+    },
+    {
       "path": "captures/deploy-f32408a/01-inicio.jpg",
       "role": "verified-deployment-capture",
       "width": 390,

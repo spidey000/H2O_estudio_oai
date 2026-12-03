@@ -95,3 +95,5 @@ Conclude with one small, reassuring line: "Supera una etapa para abrir la siguie
 ## Verificación en Vercel
 
 [Captura del rediseño a 390 px CSS](../captures/deploy-f32408a/13-recorrido.jpg) con datos de prueba.
+
+[Captura del ejercicio «Rellena el espacio»](../captures/deploy-83c5bbc/13-rellena-el-espacio.jpg) a 390 px CSS en modo Administrador.

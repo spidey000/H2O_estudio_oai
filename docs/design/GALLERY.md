@@ -68,3 +68,5 @@ Cada ficha enlaza la captura individual del despliegue.
 | 16 | Práctica matemática con teclado integrado | [PNG](references/16-practica-matematicas.png) | [JPEG](captures/16-practica-matematicas.jpg) | [Especificación](screens/16-practica-matematicas.md) |
 
 Las capturas originales tienen 390 px CSS de anchura, DPR 2, y altura completa cuando fue necesario. La captura inicial aportada por el usuario conserva su resolución original. Las cifras de las propuestas reproducen momentos distintos; son muestras de estado, no valores fijos.
+
+[Ejercicio «Rellena el espacio» en producción a 390 px CSS](captures/deploy-83c5bbc/13-rellena-el-espacio.jpg).
