@@ -14,3 +14,7 @@ El marco amarillo ocupa todo el perímetro visible del navegador y conserva el a
 La sesión de administrador permite abrir todos los niveles y las etapas del examen, resolver ejercicios y consultar sus correcciones. Las estadísticas generales muestran el historial real de Hugo. Al salir, la aplicación vuelve a la pantalla de origen y recupera las rondas y los ajustes de estudio. Si se recarga la pestaña, la aplicación también vuelve a la pantalla de origen. Cerrar la pestaña descarta la revisión.
 
 La imagen se generó como un recurso cuadrado para la tarjeta de ajustes, con una lupa dorada sobre una consola de armadura roja y un engranaje holográfico cian. La interfaz reutiliza la guía canónica y los diálogos existentes.
+
+## Verificación en Vercel
+
+[Marco en una lección](../captures/17-administrador-activo.jpg) · [Marco con el diálogo abierto](../captures/17-administrador-dialogo.jpg). Capturas a 390 px con datos de prueba.

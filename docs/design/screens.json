@@ -209,10 +209,11 @@
       "title": "Modo administrador",
       "route": "https://h2oestudiooai.vercel.app/#/",
       "kind": "dialog",
-      "status": "reference-ready",
+      "status": "implemented-verified",
       "fixture_only": true,
       "image": "references/17-administrador.jpg",
-      "spec": "screens/17-administrador.md"
+      "spec": "screens/17-administrador.md",
+      "deployment_capture": "captures/17-administrador-activo.jpg"
     }
   ],
   "style_master": "references/00-style-master.png",

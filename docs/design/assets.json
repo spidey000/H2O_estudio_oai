@@ -140,6 +140,18 @@
       "height": 1690
     },
     {
+      "path": "captures/17-administrador-activo.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 81297,
+      "sha256": "d8696765e0271e44267bbad077e84ec3eeb1c6be94da7ceb9bd66e83e27ce9b7"
+    },
+    {
+      "path": "captures/17-administrador-dialogo.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 45609,
+      "sha256": "7e61b95157c1f7f77e04f8c89fa264e5d72eb1cdab9d101efaa9518fe638e554"
+    },
+    {
       "path": "captures/deploy-f32408a/01-inicio.jpg",
       "role": "verified-deployment-capture",
       "width": 390,
