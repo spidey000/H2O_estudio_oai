@@ -107,7 +107,7 @@ export const EXAM_ACTIVITIES = Object.fromEntries(EXAMS.flatMap(exam => exam.sta
 
 export const examPath = (exam, stage) => `#/examenes/${exam.id}${stage ? '/' + stage.id : ''}`;
 
-export function examProgress(exam, attempts, rounds) {
+export function examProgress(exam, attempts, rounds, { unlockAll = false } = {}) {
   const grouped = new Map();
   for (const entry of attempts) {
     if (EXAM_ACTIVITIES[entry.mode]?.exam !== exam.id) continue;
@@ -128,7 +128,7 @@ export function examProgress(exam, attempts, rounds) {
   return exam.stages.map(stage => {
     const best = scores.get(stage.mode) ?? null;
     const passed = best !== null && best >= stage.goal;
-    const progress = { ...stage, passed, best, unlocked };
+    const progress = { ...stage, passed, best, unlocked: unlockAll || unlocked };
     unlocked &&= passed;
     return progress;
   });

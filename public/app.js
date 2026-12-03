@@ -67,9 +67,10 @@ function readLegacy(key, fallback) {
 }
 
 let signedIn = false;
-let settings = {};
-let rounds = {};
-let attempts = [];
+const student = { settings: {}, rounds: {}, attempts: [] };
+let study = student;
+let reviewOrigin;
+const isReview = () => study !== student;
 let cursor = null;
 const pending = { entries: {}, rounds: {}, settings: {} };
 const hasPending = () => Object.values(pending).some(field => Object.keys(field).length);
@@ -122,21 +123,21 @@ const exercisePath = (table, mode) => {
   if (activity) return `${topicPath(LESSONS[activity.lesson])}/${mode}`;
   return mode === 'mixed' ? mixedPath : `${lessonPath(table)}/${mode}`;
 };
-const currentRound = () => route.page === 'exercise' ? rounds[exerciseKey(route.table, route.mode)] : null;
+const currentRound = () => route.page === 'exercise' ? study.rounds[exerciseKey(route.table, route.mode)] : null;
 const mathPractice = () => {
   const round = currentRound();
   return round && !isTextMode(round.mode) && round.status !== 'complete';
 };
 const maxAnswerDigits = String(TABLES.at(-1) ** 2).length;
 const configFor = (table, mode) => {
-  const saved = settings[exerciseKey(table, mode)]?.config;
+  const saved = study.settings[exerciseKey(table, mode)]?.config;
   if (saved) return saved;
   const activity = studyActivity(mode);
   if (activity?.exam) return { ...STUDY_DEFAULTS, count: activity.count, hints: activity.kind !== 'simulation' };
   return isCoreEnglishMode(mode) ? { ...STUDY_DEFAULTS, ...ENGLISH_DEFAULTS } : activity ? STUDY_DEFAULTS : EXERCISES[mode].defaults;
 };
 const englishHistory = '#/progreso?asignatura=ingles&leccion=to-be';
-const recent = () => [...attempts].sort((a, b) => b.at - a.at);
+const recent = () => [...student.attempts].sort((a, b) => b.at - a.at);
 const lessonLink = (table, content, className = '') => `<a class="${className}" href="${lessonPath(table)}">${content}</a>`;
 const statusText = (banner = false) => ({
   loading: 'Conectando', synced: banner ? 'Guardado' : 'En la nube', local: 'Sin conexión',
@@ -162,6 +163,7 @@ function scheduleSync(delay = 1200) {
 }
 
 async function requestProgress({ after, page = false, body, keepalive } = {}) {
+  if (body && isReview()) throw new Error('No se puede escribir durante la revisión.');
   const params = new URLSearchParams();
   if (after) params.set('after', after);
   if (page) params.set('page', '1');
@@ -172,12 +174,12 @@ async function requestProgress({ after, page = false, body, keepalive } = {}) {
 }
 
 function applyState(state, initial = false) {
-  const activeKey = !initial && route.page === 'exercise' ? exerciseKey(route.table, route.mode) : null;
+  const activeKey = !initial && !isReview() && route.page === 'exercise' ? exerciseKey(route.table, route.mode) : null;
   for (const [key, round] of Object.entries(state.rounds ?? {})) {
-    if (key !== activeKey && !pending.rounds[key]) rounds[key] = round;
+    if (key !== activeKey && !pending.rounds[key]) student.rounds[key] = round;
   }
   for (const [key, value] of Object.entries(state.settings ?? {})) {
-    if (!pending.settings[key]) settings[key] = value;
+    if (!pending.settings[key]) student.settings[key] = value;
   }
 }
 
@@ -189,7 +191,7 @@ async function pullProgress(initial = false) {
     if (!response.ok) return response.status;
     const result = await response.json();
     applyState(result, initial);
-    attempts = mergeAttempts(attempts, result.entries.filter(validAttempt));
+    student.attempts = mergeAttempts(student.attempts, result.entries.filter(validAttempt));
     cursor = result.entries.at(-1)?.id ?? cursor;
     after = result.next;
     page = true;
@@ -203,7 +205,7 @@ function changes() {
 }
 
 async function syncHistory({ pull = false, closing = false } = {}) {
-  if (!signedIn) return false;
+  if (!signedIn || isReview()) return false;
   if (!navigator.onLine) {
     updateSync('local');
     return false;
@@ -216,10 +218,10 @@ async function syncHistory({ pull = false, closing = false } = {}) {
     syncAgain = true;
     return false;
   }
-  const previousTotal = attempts.length;
+  const previousTotal = student.attempts.length;
   syncing = true;
   try {
-    while (hasPending()) {
+    while (!isReview() && hasPending()) {
       const body = changes();
       const result = await requestProgress({ body });
       if (!result.ok) throw new Error('upload');
@@ -232,14 +234,16 @@ async function syncHistory({ pull = false, closing = false } = {}) {
       }
       applyState(saved);
     }
+    if (isReview()) return false;
     if (pull && await pullProgress() !== 200) throw new Error('download');
+    if (isReview()) return false;
     updateSync('synced');
-    if ((pull || previousTotal !== attempts.length) && route.page !== 'exercise' && !document.querySelector('#mixed-form :focus')) renderView();
+    if ((pull || previousTotal !== student.attempts.length) && route.page !== 'exercise' && !document.querySelector('#mixed-form :focus')) renderView();
     return true;
   } catch {
     updateSync('error');
     clearTimeout(syncTimer);
-    syncTimer = setTimeout(() => syncHistory({ pull: true }), 15000);
+    if (!isReview()) syncTimer = setTimeout(() => syncHistory({ pull: true }), 15000);
     return false;
   } finally {
     syncing = false;
@@ -251,7 +255,8 @@ async function syncHistory({ pull = false, closing = false } = {}) {
 }
 
 function record(attempt) {
-  attempts = mergeAttempts(attempts, [attempt]);
+  study.attempts = mergeAttempts(study.attempts, [attempt]);
+  if (isReview()) return;
   pending.entries[attempt.id] = attempt;
   updateSync('pending');
   scheduleSync(2200);
@@ -357,6 +362,7 @@ function renderSidebar() {
       <a class="nav-item${active('stats')}" href="#/progreso"${current('stats')}>${icon('chart', 19)}<span>Mi progreso</span></a>
     </nav>
     <div class="sidebar-bottom">
+      <button class="nav-item" data-action="choose-settings" type="button" aria-haspopup="dialog">${icon('gear', 19)}<span>Ajustes</span></button>
       <button class="profile-button" data-action="profile" type="button">
         <span class="avatar">H</span><span class="profile-details"><strong>Hugo</strong><small>Perfil de estudio</small></span>${icon('sliders', 16)}
       </button>
@@ -384,7 +390,7 @@ function renderTopbar() {
     return `<a href="${path}">${label}</a>${icon('chevron', 13)}`;
   }).join('');
   const mode = route.page === 'exercise' ? route.mode : undefined;
-  selectors.topbar.innerHTML = renderStarkHeader({ mode, menuOpen, syncState, syncLabel: statusText(true), breadcrumbs }, icon);
+  selectors.topbar.innerHTML = renderStarkHeader({ mode, menuOpen, syncState, syncLabel: statusText(true), breadcrumbs, reviewing: isReview() }, icon);
 }
 
 function statCard(symbol, label, value, style = '') {
@@ -392,7 +398,7 @@ function statCard(symbol, label, value, style = '') {
 }
 
 function tableGrid() {
-  const countByTable = new Map(TABLES.map(table => [table, summarize(attempts.filter(attempt => attempt.table === table))]));
+  const countByTable = new Map(TABLES.map(table => [table, summarize(student.attempts.filter(attempt => attempt.table === table))]));
   return `<div class="table-grid">${TABLES.map(table => {
     const { total, accuracy } = countByTable.get(table);
     return lessonLink(table, `${artwork(workshopArtwork(table), 'table-tile-art')}<span class="table-number"><small>×</small>${table}</span><span class="table-label">Tabla del ${table}</span><span class="table-line"><span style="width:${accuracy ?? 0}%"></span></span>`, `table-tile${total ? ' attempted' : ''}`);
@@ -400,8 +406,8 @@ function tableGrid() {
 }
 
 function renderHome() {
-  const totals = summarize(attempts);
-  const resumed = Object.values(rounds).filter(round => round.status !== 'complete').sort((a, b) => (b.updated ?? 0) - (a.updated ?? 0))[0];
+  const totals = summarize(student.attempts);
+  const resumed = Object.values(study.rounds).filter(round => round.status !== 'complete').sort((a, b) => (b.updated ?? 0) - (a.updated ?? 0))[0];
   return `
     <section class="hero armor mission-home">
       ${artwork('reactor-model', 'home-art')}
@@ -417,19 +423,19 @@ function renderHome() {
       ${statCard('target', 'Precisión', totals.accuracy === null ? '—' : `${totals.accuracy}%`)}
       ${statCard('check', 'Aciertos', totals.correct, 'accent-green')}
       ${statCard('clock', 'Tiempo medio', seconds(totals.average))}
-      ${statCard('flame', 'Racha de estudio', `${streak(attempts)} ${streak(attempts) === 1 ? 'día' : 'días'}`, 'accent-red')}
+      ${statCard('flame', 'Racha de estudio', `${streak(student.attempts)} ${streak(student.attempts) === 1 ? 'día' : 'días'}`, 'accent-red')}
     </section>
     <h2 class="mission-label home-subject-label"><span>Tus asignaturas</span></h2>
     <section class="subject-deck" aria-label="Asignaturas">
       ${SUBJECTS.map(subject => `<a class="subject-tile subject-${subject.id}" href="#/${subject.id}">${artwork({ matematicas: 'workshop-bot', ciencias: 'atom', lengua: 'book', ingles: 'globe' }[subject.id])}${icon(subject.id === 'ciencias' ? 'flask' : subject.icon, 24)}<div><strong>${subject.label}</strong><span>${subject.lessons.length} ${subject.id === MATH_SUBJECT.id ? 'tablas' : subject.lessons.length === 1 ? 'lección' : 'lecciones'}</span></div></a>`).join('')}
     </section>
     ${renderCareer()}
-    ${EXAMS.length ? renderExamCard(EXAMS.find(exam => exam.date >= dateKey(new Date())) ?? EXAMS.at(-1), attempts, rounds, icon) : ''}
+    ${EXAMS.length ? renderExamCard(EXAMS.find(exam => exam.date >= dateKey(new Date())) ?? EXAMS.at(-1), study.attempts, study.rounds, icon) : ''}
     <div class="home-history-wrap">
       <a class="text-link home-history-link" href="#/progreso">Ver mi progreso ${icon('chevron',14)}</a>
       <details class="section-block home-history">
       <summary class="section-heading"><span class="section-title"><span class="section-icon">${icon('chart', 20)}</span><strong>ACTIVIDAD RECIENTE</strong></span>${icon('down',18)}</summary>
-      ${attempts.length ? renderHistory(recent().slice(0, 4)) : emptyState('clock', 'Todavía no hay actividad', 'Tu primera ronda aparecerá aquí.')}
+      ${student.attempts.length ? renderHistory(recent().slice(0, 4)) : emptyState('clock', 'Todavía no hay actividad', 'Tu primera ronda aparecerá aquí.')}
     </details></div>`;
 }
 
@@ -442,7 +448,7 @@ function mixedMetrics(config) {
 
 function renderMath() {
   const config = configFor(null, 'mixed');
-  const round = rounds[exerciseKey(null, 'mixed')];
+  const round = study.rounds[exerciseKey(null, 'mixed')];
   const active = round && round.status !== 'complete';
   return `<section class="mission-heading math-picker-heading">
     ${backLink('#/', 'Matemáticas', icon)}
@@ -484,12 +490,12 @@ function renderMath() {
 function renderActivityCards(table, activities) {
   return `<div class="exercise-grid">${activities.map(([mode, info]) => {
     const config = configFor(table, mode);
-    const round = rounds[exerciseKey(table, mode)];
+    const round = study.rounds[exerciseKey(table, mode)];
     const inProgress = round && round.status !== 'complete';
     const english = isEnglishMode(mode);
-    const review = english && !inProgress ? englishReview(attempts, mode) : null;
+    const review = english && !inProgress ? englishReview(study.attempts, mode) : null;
     const completeRounds = new Map();
-    for (const entry of attempts) {
+    for (const entry of study.attempts) {
       if (english && entry.mode === mode) {
         const round = completeRounds.get(entry.round) ?? { count: 0, target: entry.roundSize ?? 4 };
         round.count++;
@@ -532,14 +538,15 @@ function renderLevels(progress, english = false) {
 }
 
 function renderLevelOverview(subject, table, compact = false) {
+  const history = compact ? student.attempts : study.attempts;
   const lessons = SUBJECTS.filter(info => subject === 'all' || info.id === subject).flatMap(info => info.lessons)
     .filter(lesson => table === 'all' || lessonFilterValue(lesson) === table);
   if (!lessons.length) return '';
   const row = lesson => {
-    const progress = lessonProgress(attempts, lesson.table ?? lesson.id);
+    const progress = lessonProgress(history, lesson.table ?? lesson.id);
     return `<li><a href="${topicPath(lesson)}"><span>${lesson.label}</span><strong data-level="${progress.level}">${progress.label}${progress.stages.every(stage => stage.passed) ? ' ✓' : ''}</strong>${icon('chevron',16)}</a></li>`;
   };
-  const relevant = compact ? [...lessons].sort((a,b) => Number(attempts.some(entry => (entry.lesson ?? String(entry.table)) === lessonFilterValue(b))) - Number(attempts.some(entry => (entry.lesson ?? String(entry.table)) === lessonFilterValue(a)))) : lessons;
+  const relevant = compact ? [...lessons].sort((a,b) => Number(history.some(entry => (entry.lesson ?? String(entry.table)) === lessonFilterValue(b))) - Number(history.some(entry => (entry.lesson ?? String(entry.table)) === lessonFilterValue(a)))) : lessons;
   return `<section class="section-block level-overview"><h2>${icon('layers')} Niveles por lección</h2><ul>${relevant.slice(0, compact ? 2 : undefined).map(row).join('')}</ul>
     ${compact && relevant.length > 2 ? `<details class="mission-details"><summary>Ver todas las lecciones ${icon('down',18)}</summary><ul>${relevant.slice(2).map(row).join('')}</ul></details>` : ''}</section>`;
 }
@@ -549,7 +556,7 @@ function renderReviewRow({ label, path, misses }) {
 }
 
 function renderCareer() {
-  const { level, points, floor, next } = career(attempts);
+  const { level, points, floor, next } = career(student.attempts);
   return `<section class="career-card armor" aria-label="Nivel global">
     <span class="career-icon">${icon('trophy', 24)}</span><div><strong>Nivel global ${level}</strong>
     <span>${points.toLocaleString('es-ES')} puntos · Faltan ${(next - points).toLocaleString('es-ES')} para subir</span>
@@ -560,7 +567,7 @@ function renderCareer() {
 
 function renderExams() {
   return `<section class="mission-heading centered"><p class="eyebrow mission-rule">Centro de entrenamiento</p><h1>Exámenes</h1><p>Prepárate con misiones cortas y un simulacro.</p></section>
-  ${EXAMS.map(exam => renderExamCard(exam, attempts, rounds, icon, true)).join('')}
+  ${EXAMS.map(exam => renderExamCard(exam, study.attempts, study.rounds, icon, true)).join('')}
   ${briefing(`<div class="exam-brief">${reactor(true)}<p>Practica paso a paso. El simulacro llega al final.</p></div>`)}
   ${backLink('#/', 'Volver al inicio', icon)}`;
 }
@@ -578,7 +585,7 @@ function renderSubject() {
   </section>
   ${groups.map(([unit, lessons]) => {
     const cards = lessons.map(lesson => {
-      const progress = lessonProgress(attempts, lesson.id);
+      const progress = lessonProgress(study.attempts, lesson.id);
       const art = lessonArtwork[lesson.id];
       return `<a class="mission-topic ${english ? 'blue-panel' : 'armor'}" href="${topicPath(lesson)}">
         <span class="topic-emblem">${artwork(art)}</span>
@@ -611,7 +618,7 @@ function renderTopic() {
   const cards = renderActivityCards(null, lesson.modes.map(mode => [mode, activityFor(mode)]));
   const statsPath = `#/progreso?asignatura=${lesson.subject}&leccion=${lesson.id}`;
   const lead = lesson.modes[0];
-  const leadRound = rounds[exerciseKey(null, lead)];
+  const leadRound = study.rounds[exerciseKey(null, lead)];
   const example = `<div class="lesson-example blue-panel"><span class="eyebrow">Ejemplo</span><p ${english ? 'lang="en"' : ''}>${lesson.guide[1]}</p>${bedroom ? '<div lang="en">Yes, I have.<br>No, I haven’t.</div>' : ''}</div>`;
   const guide = bedroom ? `<h2>8 palabras del dormitorio</h2><ul class="vocabulary-grid">${bedroomVocabulary.map(([word, art]) => `<li class="blue-panel" lang="en">${artwork(art)}<strong>${word}</strong></li>`).join('')}</ul>${example}<p>Pregunta por dos objetos del dormitorio.</p>`
     : `<h2>Aprende con JARVIS</h2>${topicFacts.length ? `<div class="topic-facts">${topicFacts.map(([art, label, description]) => `<article class="blue-panel"><span>${artwork(art)}</span><div><h3>${label}</h3><p>${description}</p></div></article>`).join('')}</div>` : `<p>${lesson.guide[0]}</p>`}
@@ -622,7 +629,7 @@ function renderTopic() {
     <h1>${title}</h1>${bedroom ? '<p class="eyebrow mission-rule">Vocabulario</p>' : `<p>${lesson.scene}</p>`}
     ${artwork(lessonArtwork[lesson.id], 'topic-heading-art')}
   </section>
-  ${renderLevels(lessonProgress(attempts, lesson.id), true)}
+  ${renderLevels(lessonProgress(study.attempts, lesson.id), true)}
   <div class="lesson-tabs" data-lesson-tabs="${lesson.id}">
     <div class="mission-tabs" role="group" aria-label="Contenido de la lección">
       ${(bedroom ? [['learn','Aprender','book'],['exercises',`Ejercicios · ${lesson.modes.length}`,'list'],['progress','Progreso','chart']]
@@ -632,7 +639,7 @@ function renderTopic() {
     ${bedroom ? `<div data-lesson-panel="exercises" ${selectedTab === 'exercises' ? '' : 'hidden'}>${cards}</div><div data-lesson-panel="progress" ${selectedTab === 'progress' ? '' : 'hidden'}>${renderLevelOverview(lesson.subject, lesson.id)}<a class="button secondary" href="${statsPath}">Ver progreso de Bedroom</a></div>`
       : `<div data-lesson-panel="example" ${selectedTab === 'example' ? '' : 'hidden'}>${briefing(example)}</div><div data-lesson-panel="mission" ${selectedTab === 'mission' ? '' : 'hidden'}>${briefing(`<h2>Tu misión</h2><p>${lesson.mission}</p>`)}</div>`}
   </div>
-  ${exams.map(exam => renderExamCard(exam, attempts, rounds, icon)).join('')}
+  ${exams.map(exam => renderExamCard(exam, study.attempts, study.rounds, icon)).join('')}
   ${bedroom ? `<section class="lesson-continue blue-panel"><strong>${icon('headphones')} ${activityFor(lead).label}${leadRound && leadRound.status !== 'complete' ? ` · ${leadRound.attempts.length}/${leadRound.questions.length}` : ''}</strong>
       <a class="button primary" href="${exercisePath(null, lead)}" data-exercise-link>${icon('play')} ${leadRound?.status === 'complete' || !leadRound ? 'Empezar escucha' : 'Continuar escucha'}</a></section>
       <button type="button" class="text-link lesson-all" data-action="lesson-tab" data-value="exercises">Ver los ${lesson.modes.length} ejercicios ${icon('chevron',17)}</button>`
@@ -640,7 +647,7 @@ function renderTopic() {
 }
 
 function renderEnglishLesson() {
-  const progress = lessonProgress(attempts, ENGLISH_LESSON.id);
+  const progress = lessonProgress(study.attempts, ENGLISH_LESSON.id);
   return `${renderEnglishIntro()}
     ${renderLevels(progress, true)}
     <section class="lesson-guide section-block"><h2>Tu misión</h2><p>Escucha el informe, practica cómo preguntar y responde por radio. Al final, di en voz alta un mensaje para JARVIS en el que cuentes quién eres y cómo estás.</p></section>
@@ -652,14 +659,14 @@ function renderEnglishLesson() {
 
 function renderLesson() {
   const { table } = route;
-  const totals = summarize(attempts.filter(attempt => attempt.table === table));
+  const totals = summarize(student.attempts.filter(attempt => attempt.table === table));
   return `
     <section class="mission-heading table-heading">
       ${backLink(mathPath, 'Matemáticas', icon)}
       <h1>Tabla del <span>${table}</span></h1><p>Ayuda a los robots de Stark a organizar las piezas del taller.</p>
       <div class="table-hologram" aria-hidden="true">${artwork(workshopArtwork(table))}<span>${table}</span></div>
     </section>
-    ${renderLevels(lessonProgress(attempts, table))}
+    ${renderLevels(lessonProgress(study.attempts, table))}
     <section class="section-block">
       <div class="section-heading"><div class="section-title"><span class="section-icon">${icon('target')}</span><h2>EJERCICIOS</h2></div></div>
       ${renderActivityCards(table, Object.entries(EXERCISES).filter(([mode]) => mode !== 'mixed'))}
@@ -822,7 +829,8 @@ function renderStats() {
 function saveRound(round) {
   const key = exerciseKey(round.table, round.mode);
   round.updated = timestamp();
-  rounds[key] = round;
+  study.rounds[key] = round;
+  if (isReview()) return;
   pending.rounds[key] = structuredClone(round);
   updateSync('pending');
   scheduleSync();
@@ -894,8 +902,8 @@ function resumeRound() {
 
 function ensureRound() {
   const key = exerciseKey(route.table, route.mode);
-  if (!rounds[key]) saveRound(createRound(route.table, route.mode, configFor(route.table, route.mode), undefined, attempts));
-  const round = rounds[key];
+  if (!study.rounds[key]) saveRound(createRound(route.table, route.mode, configFor(route.table, route.mode), undefined, study.attempts, { preview: isReview() }));
+  const round = study.rounds[key];
   if (round.status === 'correct' && round.advanceAt && Date.now() >= round.advanceAt) advanceRound(round);
   return currentRound();
 }
@@ -916,14 +924,14 @@ function renderExercise() {
   const historyPath = lesson ? `#/progreso?asignatura=${lesson.subject}&leccion=${lesson.id}&ejercicio=${round.mode}` : english ? `${englishHistory}&ejercicio=${round.mode}` : `#/progreso?asignatura=matematicas&ejercicio=${round.mode}${mixed ? '' : `&tabla=${round.table}`}`;
   const header = `<div class="game-heading"><div><p class="eyebrow">${roundLabel}${mixed ? '' : round.review ? ' · Repaso' : ` · ${LEVELS[(round.level ?? 1) - 1]}`}</p><h1>${mode.label}</h1></div></div>`;
   if (round.status === 'complete') {
-    const nextLevel = mixed || exam ? 0 : lessonProgress(attempts, round.lesson ?? round.table).level;
-    const examStages = exam ? examProgress(exam, attempts, rounds) : [];
+    const nextLevel = mixed || exam ? 0 : lessonProgress(study.attempts, round.lesson ?? round.table).level;
+    const examStages = exam ? examProgress(exam, study.attempts, study.rounds, { unlockAll: isReview() }) : [];
     const nextStage = examStages.find(stage => stage.unlocked && !stage.passed);
     const passed = exam && totals.correct >= mode.goal;
     return `<section class="game-layout">${header}<div class="round-complete"><span class="medal">${artwork('study-medal')}</span><h2>${exam ? passed ? '¡ETAPA SUPERADA!' : '¡RONDA TERMINADA!' : '¡RONDA COMPLETADA!'}</h2>
       <p>${exam ? `${totals.correct}/${mode.count} aciertos · Objetivo ${mode.goal}/${mode.count}` : totals.correct === totals.total ? '¡Pleno de aciertos, Hugo!' : '¡Bien entrenado, Hugo! Sigue practicando a tu ritmo.'}</p>
       <div class="round-summary">${statCard('check','Aciertos',totals.correct,'accent-green')}${statCard('cross','Errores',totals.wrong,'accent-red')}${statCard('clock','Tiempo medio',seconds(totals.average))}</div>
-      <p class="level-unlock">+${career(round.attempts).points} puntos · Nivel global ${career(attempts).level}</p>
+      <p class="level-unlock">+${career(round.attempts).points} puntos${isReview() ? ' de prueba' : ` · Nivel global ${career(student.attempts).level}`}</p>
       ${nextLevel > (round.level ?? 1) && !round.review ? `<p class="level-unlock">¡Has desbloqueado el nivel ${LEVELS[nextLevel - 1]}!</p>` : ''}
       ${round.mode === 'dialogue' ? '<p class="english-wrap-up">Envía un mensaje de voz imaginario a JARVIS. Usa <b lang="en">Hi, I’m …</b> y <b lang="en">I am …</b> para decir tu nombre y cómo estás.</p>' : ''}
       <div class="complete-actions">
@@ -1117,7 +1125,7 @@ function playEnglishAudio(clip) {
 }
 
 function renderView() {
-  const renderer = { home: renderHome, math: renderMath, lesson: renderLesson, english: renderEnglishLesson, subject: renderSubject, topic: renderTopic, exams: renderExams, exam: () => renderExamPath(route.exam, attempts, rounds, icon), exercise: renderExercise, stats: renderStats }[route.page];
+  const renderer = { home: renderHome, math: renderMath, lesson: renderLesson, english: renderEnglishLesson, subject: renderSubject, topic: renderTopic, exams: renderExams, exam: () => renderExamPath(route.exam, study.attempts, study.rounds, icon, isReview()), exercise: renderExercise, stats: renderStats }[route.page];
   document.body.classList.toggle('math-training', Boolean(mathPractice()));
   selectors.view.dataset.page = route.page;
   selectors.view.innerHTML = renderer();
@@ -1132,6 +1140,9 @@ function navigate() {
     renderSignIn();
     return;
   }
+  if (isReview() || history.state?.reviewOrigin) {
+    history.replaceState(isReview() ? { reviewOrigin } : null, '');
+  }
   pauseRound();
   englishAudio.pause();
   clearTimeout(advanceTimer);
@@ -1143,7 +1154,7 @@ function navigate() {
   const match = /^\/matematicas\/tabla-(10|[1-9])(?:\/(practice|rapid))?$/.exec(pathname);
   if (subjectId === 'examenes') {
     const exam = EXAMS.find(entry => entry.id === lessonId);
-    const stage = exam && examProgress(exam, attempts, rounds).find(entry => entry.id === activityId && entry.unlocked);
+    const stage = exam && examProgress(exam, study.attempts, study.rounds, { unlockAll: isReview() }).find(entry => entry.id === activityId && entry.unlocked);
     if (!exam) route = { page: 'exams' };
     else if (stage) route = { page: 'exercise', subject: 'ingles', exam, lesson: LESSONS[exam.lesson], table: null, mode: stage.mode };
     else {
@@ -1153,7 +1164,7 @@ function navigate() {
   } else if (hash === mathPath) {
     route = { page: 'math', subject: MATH_SUBJECT.id };
   } else if (hash === mixedPath) {
-    if (!rounds[exerciseKey(null, 'mixed')] && !configFor(null, 'mixed').tables.length) {
+    if (!study.rounds[exerciseKey(null, 'mixed')] && !configFor(null, 'mixed').tables.length) {
       location.replace(mathPath);
       return;
     }
@@ -1220,6 +1231,36 @@ function openDialog(title, body, { style = '', art = 'settings-plate' } = {}) {
   else dialog.showModal();
 }
 
+function toggleReview() {
+  pauseRound();
+  clearTimeout(advanceTimer);
+  clearTimeout(syncTimer);
+  if (isReview()) {
+    study = student;
+    history.replaceState(null, '', reviewOrigin);
+    reviewOrigin = undefined;
+    document.body.classList.remove('review-mode');
+    navigate();
+    syncHistory({ pull: true });
+    showToast('Modo de estudio restaurado');
+    return;
+  }
+  reviewOrigin = location.hash || '#/';
+  study = { rounds: {}, settings: structuredClone(student.settings), attempts: [] };
+  document.body.classList.add('review-mode');
+  history.replaceState(null, '', '#/');
+  navigate();
+  showToast('Administrador activo · sin guardar');
+}
+
+function administratorSetting() {
+  return `<section class="review-setting blue-panel">
+    ${artwork('administrator', 'review-setting-art')}
+    <div><h3>Administrador</h3><p>${isReview() ? 'La revisión termina al salir o recargar esta pestaña.' : 'Prueba cualquier ejercicio sin guardar respuestas ni cambiar el progreso de Hugo.'}</p>
+    <button class="button secondary" type="button" data-action="toggle-review">${isReview() ? 'Salir del modo administrador' : 'Activar modo administrador'}</button></div>
+  </section>`;
+}
+
 function chooseSettings() {
   const subject = subjectFor(route.subject);
   const subjects = route.exam || route.page === 'exams' ? [] : subject ? [subject] : SUBJECTS;
@@ -1237,7 +1278,7 @@ function chooseSettings() {
       groups.push(`<optgroup label="Examen · ${exam.title}">${options.join('')}</optgroup>`);
     }
   }
-  openDialog('Ajustes de ejercicios', `<form id="choose-settings-form">
+  openDialog('Ajustes', `${administratorSetting()}<form id="choose-settings-form">
     <label for="settings-exercise">Ejercicio</label>
     <select id="settings-exercise" name="exercise" autofocus>${groups.join('')}</select>
     <div class="dialog-actions"><button class="button primary" type="submit">Abrir ajustes</button></div>
@@ -1249,9 +1290,14 @@ function showSettings(mode, selectedTable) {
   const english = isTextMode(mode);
   const table = mixed || english ? null : selectedTable ?? route.table;
   const config = configFor(table, mode);
-  const active = rounds[exerciseKey(table, mode)];
+  const active = study.rounds[exerciseKey(table, mode)];
   const examActivity = studyActivity(mode)?.exam ? studyActivity(mode) : null;
   const simulation = examActivity?.kind === 'simulation';
+  const difficulty = examActivity || (!english && !isReview()) ? '' : `<label>Dificultad<select name="difficulty"><option value="auto" ${!config.difficulty || config.difficulty === 'auto' ? 'selected' : ''}>Según tu progreso</option>${LEVELS.map((label, index) => {
+    const value = String(index + 1);
+    const unlocked = isReview() ? LEVELS.length : lessonProgress(study.attempts, studyActivity(mode)?.lesson ?? ENGLISH_LESSON.id).level;
+    return `<option value="${value}" ${config.difficulty === value ? 'selected' : ''} ${index + 1 > unlocked ? 'disabled' : ''}>${label}</option>`;
+  }).join('')}</select></label>`;
   const canRestart = active && active.status !== 'complete' && (english || route.page !== 'math');
   const opts = (list, current) => list.map(number => `<option value="${number}" ${current === number ? 'selected' : ''}>${number}</option>`).join('');
   const label = activityFor(mode).label;
@@ -1265,11 +1311,8 @@ function showSettings(mode, selectedTable) {
         ${isEnglishMode(mode) ? `<label>Velocidad del audio<select name="audioRate">
           ${[[.75, 'Lenta'], [1, 'Normal'], [1.15, 'Rápida']].map(([value, name]) => `<option value="${value}" ${(config.audioRate ?? 1) === value ? 'selected' : ''}>${name}</option>`).join('')}
         </select></label>` : ''}
-        ${examActivity ? '' : english ? `<label>Dificultad<select name="difficulty"><option value="auto" ${!config.difficulty || config.difficulty === 'auto' ? 'selected' : ''}>Según tu progreso</option>${LEVELS.map((label, index) => {
-          const value = String(index + 1);
-          const unlocked = lessonProgress(attempts, studyActivity(mode)?.lesson ?? ENGLISH_LESSON.id).level;
-          return `<option value="${value}" ${config.difficulty === value ? 'selected' : ''} ${index + 1 > unlocked ? 'disabled' : ''}>${label}</option>`;
-        }).join('')}</select></label>` : `<label>Desde<select name="min">${opts(TABLES, config.min)}</select></label>
+        ${difficulty}
+        ${english ? '' : `<label>Desde<select name="min">${opts(TABLES, config.min)}</select></label>
         <label>Hasta<select name="max">${opts(TABLES, config.max)}</select></label>`}
       </div>
       ${english ? '' : `<h3 class="mission-label"><span>Orden de los factores</span></h3><label class="switch-label"><span>Alternar el orden de los factores</span><input type="checkbox" name="swap" ${config.swap ? 'checked' : ''}></label><p class="settings-example">6 × 3 / 3 × 6</p>`}
@@ -1288,6 +1331,10 @@ function showSettings(mode, selectedTable) {
 }
 
 function showProfile() {
+  if (isReview()) {
+    openDialog('Modo administrador', administratorSetting(), { art: 'identity-badge' });
+    return;
+  }
   const legacy = tokenPattern.test(readLegacy('token', ''));
   openDialog('Perfil de Hugo', `
     <div class="profile-identity"><span class="profile-medal">${artwork('identity-badge')}<b>H</b>${reactor(true)}</span><div><strong>Hugo</strong><p>Perfil de estudio</p></div></div>
@@ -1302,14 +1349,15 @@ function showProfile() {
 }
 
 async function restoreProfile(button) {
+  if (isReview()) return;
   const old = readLegacy('token', '');
   if (!tokenPattern.test(old)) return;
   button.disabled = true;
   try {
     const localEntries = mergeAttempts(readLegacy(`history:${old}`, []), Object.values(readLegacy(`outbox:${old}`, {}))).filter(validAttempt);
     const oldRounds = Object.fromEntries(Object.entries(readLegacy('rounds', {})).filter(([key, round]) =>
-      Number.isSafeInteger(round.updated) && (!rounds[key] || rounds[key].updated < round.updated)));
-    const oldSettings = Object.fromEntries(Object.entries(readLegacy('settings', {})).filter(([key]) => !settings[key]).map(([key, config]) => [key, { config, updated: 1 }]));
+      Number.isSafeInteger(round.updated) && (!student.rounds[key] || student.rounds[key].updated < round.updated)));
+    const oldSettings = Object.fromEntries(Object.entries(readLegacy('settings', {})).filter(([key]) => !student.settings[key]).map(([key, config]) => [key, { config, updated: 1 }]));
     const response = await requestProgress({ body: { legacyCode: old, rounds: oldRounds, settings: oldSettings } });
     if (!response.ok) throw new Error('restore');
     applyState(await response.json(), true);
@@ -1339,7 +1387,7 @@ function newRound(mode = route.mode, reviewItems, selectedTable = route.table) {
     location.hash = mathPath;
     return;
   }
-  saveRound(createRound(table, mode, config, reviewItems, attempts));
+  saveRound(createRound(table, mode, config, reviewItems, study.attempts, { preview: isReview() }));
   if (!isCurrentExercise(table, mode)) {
     enterExercise(exercisePath(table, mode));
   } else {
@@ -1350,7 +1398,9 @@ function newRound(mode = route.mode, reviewItems, selectedTable = route.table) {
 
 function saveSettings(table, mode, config) {
   const key = exerciseKey(table, mode);
-  settings[key] = pending.settings[key] = { config, updated: timestamp() };
+  study.settings[key] = { config, updated: timestamp() };
+  if (isReview()) return;
+  pending.settings[key] = study.settings[key];
   updateSync('pending');
   scheduleSync();
 }
@@ -1409,6 +1459,7 @@ document.addEventListener('click', async event => {
   }
   if (action === 'profile') showProfile();
   if (action === 'choose-settings') chooseSettings();
+  if (action === 'toggle-review') toggleReview();
   if (action === 'settings') showSettings(mode, control.dataset.table ? Number(control.dataset.table) : undefined);
   if (action === 'close-dialog') selectors.dialog.close();
   if (action === 'stats-tab') {
@@ -1435,8 +1486,8 @@ document.addEventListener('click', async event => {
   if (action === 'exam-stage') {
     const activity = studyActivity(mode);
     const exam = EXAMS.find(entry => entry.id === activity?.exam);
-    if (exam && examProgress(exam, attempts, rounds).some(stage => stage.mode === mode && stage.unlocked)) {
-      const current = rounds[exerciseKey(null, mode)];
+    if (exam && examProgress(exam, study.attempts, study.rounds, { unlockAll: isReview() }).some(stage => stage.mode === mode && stage.unlocked)) {
+      const current = study.rounds[exerciseKey(null, mode)];
       if (current?.status === 'complete') newRound(mode);
       else enterExercise(exercisePath(null, mode));
     }
@@ -1452,9 +1503,9 @@ document.addEventListener('click', async event => {
   if (action === 'english-check') submitEnglishAnswer();
   if (action === 'english-audio') playEnglishAudio(value);
   if (action === 'spaced-review') {
-    const round = rounds[exerciseKey(null, mode)];
+    const round = study.rounds[exerciseKey(null, mode)];
     if (!round || round.status === 'complete') {
-      const due = englishReview(attempts, mode).due.slice(0, configFor(null, mode).count);
+      const due = englishReview(study.attempts, mode).due.slice(0, configFor(null, mode).count);
       if (due.length) newRound(mode, due);
     }
   }
@@ -1524,6 +1575,7 @@ document.addEventListener('submit', event => {
     }
     Object.assign(config, { min: Number(values.get('min')), max: Number(values.get('max')), swap: values.has('swap'),
       timeoutSeconds: validMathSeconds(seconds) ? seconds : config.timeoutSeconds ?? DEFAULT_MATH_SECONDS });
+    if (isReview()) config.difficulty = values.get('difficulty') ?? 'auto';
     if (config.min > config.max) {
       document.querySelector('#settings-error').textContent = 'El primer factor debe ser menor o igual que el último.';
       return;
@@ -1616,5 +1668,10 @@ setInterval(() => {
   const elapsed = document.querySelector('#elapsed');
   if (elapsed && round?.status === 'question') elapsed.textContent = duration(activeTime(round));
 }, 250);
+// Reloading a review route must never create a live round for Hugo.
+const previousReviewOrigin = history.state?.reviewOrigin;
+if (typeof previousReviewOrigin === 'string' && previousReviewOrigin.startsWith('#')) {
+  history.replaceState(null, '', previousReviewOrigin);
+}
 renderSignIn();
 openCloud();

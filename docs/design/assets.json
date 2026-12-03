@@ -486,6 +486,12 @@
       "height": 1774
     },
     {
+      "path": "references/17-administrador.jpg",
+      "role": "generated-visual-reference",
+      "bytes": 37087,
+      "sha256": "3aa6c2d1a94aacd2c17d38cdb1b3dca4be910f2c3d7a6a5f395a99ef30c20c9d"
+    },
+    {
       "path": "references/ilustraciones-stark-2026-12-03.jpg",
       "role": "generated-visual-reference",
       "bytes": 219823,

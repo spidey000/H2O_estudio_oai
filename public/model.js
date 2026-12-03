@@ -60,12 +60,14 @@ function questionGroup(values, random, previous) {
   return group;
 }
 
-export function createRound(table, mode, settings, reviewItems, history = []) {
+export function createRound(table, mode, settings, reviewItems, history = [], { preview = false } = {}) {
   const english = Object.hasOwn(ENGLISH_ACTIVITIES, mode);
   const activity = studyActivity(mode);
   const lesson = english ? ENGLISH_LESSON.id : activity?.lesson;
   const unlocked = activity?.exam ? activity.level : mode === 'mixed' ? 1 : lessonProgress(history, lesson ?? table).level;
-  const level = activity?.exam || settings.difficulty === 'auto' || !settings.difficulty ? unlocked : Math.min(unlocked, Number(settings.difficulty));
+  const configuredLevel = Number(settings.difficulty);
+  const selectedLevel = configuredLevel >= 1 && configuredLevel <= LEVELS.length && Number.isInteger(configuredLevel);
+  const level = activity?.exam || !selectedLevel ? unlocked : Math.min(preview ? LEVELS.length : unlocked, configuredLevel);
   const round = {
     id: crypto.randomUUID(), table, mode, level, review: Boolean(reviewItems), settings: { ...settings },
     index: 0, status: 'question', elapsed: 0, draft: '', attempts: []
@@ -92,7 +94,7 @@ export function createRound(table, mode, settings, reviewItems, history = []) {
     tableOrder.push(...questionGroup(tables, true, tableOrder.at(-1)));
   }
   const decks = new Map(tables.map(value => [value, {
-    factors: [], previous: undefined, level: mixed ? lessonProgress(history, value).level : level
+    factors: [], previous: undefined, level: mixed && !(preview && selectedLevel) ? lessonProgress(history, value).level : level
   }]));
   const questions = tableOrder.slice(0, count).map(value => {
     const deck = decks.get(value);

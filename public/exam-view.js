@@ -28,8 +28,8 @@ export function renderExamCard(exam, attempts, rounds, icon, full = false) {
   </article>`;
 }
 
-export function renderExamPath(exam, attempts, rounds, icon) {
-  const progress = examProgress(exam, attempts, rounds);
+export function renderExamPath(exam, attempts, rounds, icon, reviewing = false) {
+  const progress = examProgress(exam, attempts, rounds, { unlockAll: reviewing });
   const completed = progress.filter(stage => stage.passed).length;
   const current = progress.find(stage => stage.unlocked && !stage.passed);
   return `<section class="mission-heading exam-heading">
@@ -71,7 +71,7 @@ export function renderExamPath(exam, attempts, rounds, icon) {
       </li>`;
     }).join('')}
   </ol>
-  <p class="mission-module-note">Supera una etapa para abrir la siguiente.</p>`;
+  <p class="mission-module-note">${reviewing ? 'Puedes revisar todas las etapas.' : 'Supera una etapa para abrir la siguiente.'}</p>`;
 }
 
 export function renderSimulationAnswers(round, itemFor) {

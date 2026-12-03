@@ -25,6 +25,10 @@ Capturas de Vercel del código de la revisión `f32408a`, a 390 × 844 px CSS. L
 
 Cada ficha enlaza la captura individual del despliegue.
 
+## Modo administrador
+
+[Ilustración y ficha del modo administrador](screens/17-administrador.md).
+
 ## Las 16 propuestas
 
 |  |  |  |  |

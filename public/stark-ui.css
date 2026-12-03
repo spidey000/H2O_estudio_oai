@@ -122,3 +122,25 @@
 @media (min-width: 76rem) {
   .stark-header-inner { padding-inline: 2.85rem; }
 }
+
+body.review-mode::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  pointer-events: none;
+  border: 4px solid #ffdc38;
+}
+.review-mode #dialog::backdrop { box-shadow: inset 0 0 0 4px #ffdc38; }
+.review-indicator { color: #ffec93; font-weight: 750; }
+.review-indicator::before { background: #e7c439; }
+.review-indicator::after { background: #302810; }
+.review-setting { display: flex; align-items: flex-start; gap: .55rem; margin-bottom: .85rem; padding: .6rem; }
+.review-setting-art { width: 43px; height: 43px; flex: none; }
+.review-setting h3 { font-size: 1.05rem; }
+.review-setting p { color: var(--stark-muted); font-size: .86rem; line-height: 1.4; margin: .2rem 0 .45rem; }
+.review-setting .button { min-height: 44px; }
+@media (max-width: 340px) {
+  .review-indicator { padding-inline: .33rem; }
+  .review-indicator svg { display: none; }
+}

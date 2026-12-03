@@ -203,6 +203,16 @@
       "spec": "screens/16-practica-matematicas.md",
       "original_capture": "captures/16-practica-matematicas.jpg",
       "deployment_capture": "captures/deploy-f32408a/16-multiplicar.jpg"
+    },
+    {
+      "id": "17",
+      "title": "Modo administrador",
+      "route": "https://h2oestudiooai.vercel.app/#/",
+      "kind": "dialog",
+      "status": "reference-ready",
+      "fixture_only": true,
+      "image": "references/17-administrador.jpg",
+      "spec": "screens/17-administrador.md"
     }
   ],
   "style_master": "references/00-style-master.png",
