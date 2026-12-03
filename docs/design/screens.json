@@ -81,7 +81,31 @@
       "image": "references/06-leccion-ciencias.png",
       "spec": "screens/06-leccion-ciencias.md",
       "original_capture": "captures/06-leccion-ciencias.jpg",
-      "deployment_capture": "captures/deploy-f32408a/06-agua.jpg"
+      "deployment_capture": "captures/deploy-f32408a/06-agua.jpg",
+      "visual_variants": [
+        {
+          "id": "06-water-info-gold",
+          "label": "A · Información en dorado suave",
+          "status": "draft",
+          "approved": false,
+          "implemented": false,
+          "image": "references/variants/06-water-info-gold.png",
+          "spec": "variants/06-water-information-actions.md",
+          "source_capture": "captures/06-water-affordance-user-2026-12-03.png",
+          "prompts": "variants/06-water-information-actions.prompts.json"
+        },
+        {
+          "id": "06-water-info-text",
+          "label": "B · Información como texto, sin cajas",
+          "status": "draft",
+          "approved": false,
+          "implemented": false,
+          "image": "references/variants/06-water-info-text.png",
+          "spec": "variants/06-water-information-actions.md",
+          "source_capture": "captures/06-water-affordance-user-2026-12-03.png",
+          "prompts": "variants/06-water-information-actions.prompts.json"
+        }
+      ]
     },
     {
       "id": "07",

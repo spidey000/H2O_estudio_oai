@@ -15,6 +15,12 @@
 
 > La imagen es una referencia de diseño, no la interfaz implementada. Esta ficha describe el ejemplo observado y la reorganización propuesta. La guía canónica prevalece sobre la imagen y el prompt.
 
+## Variantes de información y acciones · 3 de diciembre de 2026
+
+La [comparación A/B](../variants/06-water-information-actions.md) conserva esta imagen canónica y su estado de catálogo. A presenta información en tarjetas de dorado suave; B usa texto sin cajas para niveles, hitos y teoría. Ambas mantienen navegación azul/cian y «Practicar» en rojo/burdeos. **Son propuestas para comparar, sin aprobación ni implementación**; la recomendación de B en la ficha no implica una elección del usuario.
+
+La nueva ficha enlaza la captura aportada por el usuario, ambas previews y sus prompts. Antes de implementar una variante, abre su imagen y revisa la semántica real: los niveles avanzan automáticamente y no son controles de selección.
+
 ## Objetivo
 
 Dividir el material del ciclo del agua en secciones manejables y mantener visibles los ejercicios y los hitos reales.
@@ -43,7 +49,7 @@ Estos valores pertenecen a un momento concreto de la web. No son constantes, req
 
 ### Ya existentes: conservar
 
-- Consultar la explicación, el ejemplo y la misión; acceder a los niveles, ajustes de ejercicios y progreso.
+- Consultar la explicación, el ejemplo, la misión y el estado de los niveles; acceder a ajustes de ejercicios y progreso. Inicial, Avanzado y Experto informan de la progresión automática, sin acción de selección.
 - Continuar Identifica el cambio o practicar Resuelve en la estación.
 
 ### Propuestas de organización o presentación

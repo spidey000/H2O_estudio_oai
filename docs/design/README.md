@@ -20,6 +20,7 @@
 | [GALLERY.md](GALLERY.md) | Las 16 propuestas con acceso a sus capturas originales y fichas |
 | [screens.json](screens.json) | Índice que puede leer un agente o un script |
 | [screens/](screens/) | Una ficha por pantalla: contenido, orden, estado, cambios y prompt de origen |
+| [Variantes A/B del ciclo del agua](variants/06-water-information-actions.md) | Comparación de información y controles: dorado suave o texto sin cajas; propuestas sin aprobar ni implementar |
 | [references/](references/) | Lámina maestra, dirección visual inicial y 16 imágenes de rediseño, con nombres estables |
 | [captures/](captures/) | Las 16 capturas móviles de la web y la captura inicial aportada por el usuario, sin alterar sus bytes |
 | [REVIEW.md](REVIEW.md) | Variaciones detectadas en las maquetas y cómo normalizarlas |

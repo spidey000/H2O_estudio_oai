@@ -60,6 +60,15 @@
       "height": 2876
     },
     {
+      "path": "captures/06-water-affordance-user-2026-12-03.png",
+      "role": "user-provided-original-capture",
+      "bytes": 1044307,
+      "sha256": "3a263c025c4ec9077f1eb02da807907d4ff10dfb325b00c29021b92d7b033428",
+      "width": 1080,
+      "height": 2400,
+      "source_date": "2026-12-03"
+    },
+    {
       "path": "captures/07-ejercicio-ciencias.jpg",
       "role": "original-mobile-capture",
       "bytes": 120404,
@@ -514,6 +523,28 @@
       "role": "generated-visual-reference",
       "bytes": 219823,
       "sha256": "ec6dfcbf6455ea2cb6bf30307ce2a30c4a980ac03639fd90034a560a90eee73f"
+    },
+    {
+      "path": "references/variants/06-water-info-gold.png",
+      "role": "generated-design-proposal",
+      "bytes": 1626130,
+      "sha256": "ce08a9593bb0d2396303953681b9d438d0e2117ab2700175800d5e3e1f81be9d",
+      "width": 887,
+      "height": 1774,
+      "source_date": "2026-12-03",
+      "approval_status": "not-approved",
+      "spec": "variants/06-water-information-actions.md"
+    },
+    {
+      "path": "references/variants/06-water-info-text.png",
+      "role": "generated-design-proposal",
+      "bytes": 1630567,
+      "sha256": "44da5ed0f8346d85d522e6957373b6f2b2ba7f94420fd0be1a1a0502968eae4e",
+      "width": 887,
+      "height": 1774,
+      "source_date": "2026-12-03",
+      "approval_status": "not-approved",
+      "spec": "variants/06-water-information-actions.md"
     }
   ]
 }

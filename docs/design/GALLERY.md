@@ -29,6 +29,14 @@ Cada ficha enlaza la captura individual del despliegue.
 
 [Ilustración y ficha del modo administrador](screens/17-administrador.md).
 
+## Comparación A/B · Información y acciones en el ciclo del agua
+
+[Ficha de las variantes](variants/06-water-information-actions.md) · [Captura aportada por el usuario](captures/06-water-affordance-user-2026-12-03.png). Son propuestas del 3 de diciembre de 2026 para comparar; **ninguna está aprobada ni implementada**. La referencia canónica 06 permanece vigente. La ficha recomienda B por la diferencia de forma entre información y controles, pendiente de elección.
+
+| A · Información en dorado suave | B · Información como texto |
+|---|---|
+| <a href="references/variants/06-water-info-gold.png"><img src="references/variants/06-water-info-gold.png" width="220" alt="Variante A: niveles e información en tarjetas cálidas, controles azules"></a> | <a href="references/variants/06-water-info-text.png"><img src="references/variants/06-water-info-text.png" width="220" alt="Variante B: niveles, hitos y teoría sin cajas ni apariencia de botón"></a> |
+
 ## Las 16 propuestas
 
 |  |  |  |  |
