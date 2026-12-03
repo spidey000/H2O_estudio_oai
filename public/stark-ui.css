@@ -79,7 +79,6 @@
 .stark-control:hover::after { filter: brightness(1.25); }
 .stark-control:active::after { filter: brightness(1.42); }
 
-.stark-control-text { font-size: .79rem; }
 .stark-header-inner .stark-control:not(.stark-sync) { width: 44px; }
 .stark-sync {
   --armor-edge: linear-gradient(135deg, #ba955e, #416370 58%, #b18d58);
@@ -134,11 +133,6 @@ body.review-mode::after {
 .review-indicator { color: #ffec93; font-weight: 750; }
 .review-indicator::before { background: #e7c439; }
 .review-indicator::after { background: #302810; }
-.review-setting { display: flex; align-items: flex-start; gap: .55rem; margin-bottom: .85rem; padding: .6rem; }
-.review-setting-art { width: 43px; height: 43px; flex: none; }
-.review-setting h3 { font-size: 1.05rem; }
-.review-setting p { color: var(--stark-muted); font-size: .86rem; line-height: 1.4; margin: .2rem 0 .45rem; }
-.review-setting .button { min-height: 44px; }
 @media (max-width: 340px) {
   .review-indicator { padding-inline: .33rem; }
   .review-indicator svg { display: none; }

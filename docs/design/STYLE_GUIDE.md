@@ -60,11 +60,11 @@ Todo objetivo táctil tiene **44 × 44 px CSS como mínimo; 48 × 48 px como obj
 
 ## 5. Cabecera y navegación únicas
 
-Reutiliza `renderStarkHeader`, `reactor` y `renderSettingsButton` de [public/stark-ui.js](../../public/stark-ui.js). La cabecera global contiene menú, reactor, **HUGO**, sincronización y el acceso de ajustes existente. Toma unos 56 px de altura como referencia, sin sacrificar el tamaño táctil.
+Reutiliza `renderStarkHeader` y `reactor` de [public/stark-ui.js](../../public/stark-ui.js). La cabecera global contiene menú, reactor, **HUGO**, sincronización y el acceso de ajustes. Toma unos 56 px de altura como referencia, sin sacrificar el tamaño táctil.
 
 El título de pantalla no sustituye HUGO. La ruta de regreso y un único título principal se sitúan debajo en móvil. El fondo de una hoja modal es la página actual atenuada, con la misma cabecera. No reconstruyas una portada diferente detrás del diálogo.
 
-El botón de nube ya abre el perfil. El engranaje usa `settings` o `choose-settings` según el contexto que le pasa la aplicación: conserva esos destinos. No lo conviertas en un acceso a preferencias nuevas. El menú reutiliza las rutas y navegación existentes. Las pestañas y acordeones reorganizan contenido; cambiar de vista no debe reiniciar una ronda ni perder respuestas.
+El botón de nube abre el perfil. El engranaje y «Ajustes» del menú lateral abren el mismo diálogo y seleccionan el ejercicio del contexto cuando corresponde. El indicador de Administrador activo también abre ese panel. Los interruptores muestran «Activado» en verde y «Desactivado» en rojo.
 
 ## 6. Paneles y controles
 

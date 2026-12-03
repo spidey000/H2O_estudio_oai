@@ -5,7 +5,7 @@ import { renderEnglishIntro, renderEnglishQuestion } from './english-view.js';
 import { EXAMS, examPath, examProgress } from './exams.js';
 import { renderExamCard, renderExamPath, renderSimulationAnswers } from './exam-view.js';
 import { renderMathPractice, updateMathProgress, updateMathCard, updateMathEntry } from './practice-view.js';
-import { reactor, renderSettingsButton, renderStarkHeader } from './stark-ui.js';
+import { reactor, renderStarkHeader } from './stark-ui.js';
 import { activityArtwork, artwork, backLink, bedroomVocabulary, briefing, lessonArtwork, reactorStack, roundSegments, workshopArtwork } from './mission-ui.js';
 
 const icons = {
@@ -351,7 +351,6 @@ function renderSidebar() {
                   </button>
                   <div class="nav-exercise-actions" id="exercise-${exerciseId}" ${expandedExercises.has(exerciseId) ? '' : 'hidden'}>
                     <a class="nav-lesson" href="${exercisePath(lesson.table ?? null, mode)}" data-exercise-link ${currentExercise ? 'aria-current="page"' : ''}>Practicar</a>
-                    ${renderSettingsButton({ mode, table: lesson.table, label: `Ajustes de ${activityFor(mode).label}`, text: 'Ajustes' }, icon)}
                   </div></div>`;
               }).join('')}
             </div></div>`).join('')}${unit ? '</div>' : ''}`;
@@ -362,9 +361,9 @@ function renderSidebar() {
       <a class="nav-item${active('stats')}" href="#/progreso"${current('stats')}>${icon('chart', 19)}<span>Mi progreso</span></a>
     </nav>
     <div class="sidebar-bottom">
-      <button class="nav-item" data-action="choose-settings" type="button" aria-haspopup="dialog">${icon('gear', 19)}<span>Ajustes</span></button>
+      <button class="nav-item" data-action="settings" type="button" aria-haspopup="dialog">${icon('gear', 19)}<span>Ajustes</span></button>
       <button class="profile-button" data-action="profile" type="button">
-        <span class="avatar">H</span><span class="profile-details"><strong>Hugo</strong><small>Perfil de estudio</small></span>${icon('sliders', 16)}
+        <span class="avatar">H</span><span class="profile-details"><strong>Hugo</strong><small>Perfil de estudio</small></span>${icon('cloud', 16)}
       </button>
     </div>`;
 }
@@ -389,8 +388,7 @@ function renderTopbar() {
       : index === 0 ? `#/${route.subject}` : topicPath(route.lesson);
     return `<a href="${path}">${label}</a>${icon('chevron', 13)}`;
   }).join('');
-  const mode = route.page === 'exercise' ? route.mode : undefined;
-  selectors.topbar.innerHTML = renderStarkHeader({ mode, menuOpen, syncState, syncLabel: statusText(true), breadcrumbs, reviewing: isReview() }, icon);
+  selectors.topbar.innerHTML = renderStarkHeader({ menuOpen, syncState, syncLabel: statusText(true), breadcrumbs, reviewing: isReview() }, icon);
 }
 
 function statCard(symbol, label, value, style = '') {
@@ -461,7 +459,6 @@ function renderMath() {
   ${mathTab === 'combinada' ? `<section class="section-block mixed-card armor" aria-labelledby="mixed-title">
     <div class="section-heading">
       <div class="section-title"><h2 id="mixed-title">Práctica combinada</h2></div>
-      ${renderSettingsButton({ mode: 'mixed', label: 'Ajustes de Práctica combinada' }, icon)}
     </div>
     <p class="mixed-caption">Elige tus tablas</p>
     <form id="mixed-form">
@@ -507,7 +504,7 @@ function renderActivityCards(table, activities) {
     return `<article class="exercise-card" data-activity="${mode}">
       <div class="exercise-card-top"><span class="section-icon">${artwork(activityArtwork(mode, route.lesson?.table ? null : route.lesson?.id, table))}</span>
         <div>${info.skill ? `<p class="exercise-skill">${info.skill}</p>` : ''}<h3>${info.label}</h3><p>${info.description}</p></div>
-        ${renderSettingsButton({ mode, table, label: `Ajustes de ${info.label}` }, icon)}</div>
+      </div>
       ${english ? `<span class="activity-progress">${completed ? 'Ronda completada' : 'Primera ronda pendiente'}</span>` : ''}
       <div class="exercise-card-bottom"><span class="sub-label">${questions}</span><a class="button primary compact" href="${exercisePath(table, mode)}" data-exercise-link>${icon('play', 16)} ${inProgress ? 'Continuar' : 'Practicar'}</a></div>
       ${review?.due.length ? `<button class="button secondary compact spaced-review" type="button" data-action="spaced-review" data-mode="${mode}">${icon('refresh', 16)} Repasar ahora · ${review.due.length}</button>`
@@ -1221,12 +1218,12 @@ function enterExercise(hash) {
   navigate();
 }
 
-function openDialog(title, body, { style = '', art = 'settings-plate' } = {}) {
+function openDialog(title, body, { style = '', art } = {}) {
   pauseRound();
   const dialog = selectors.dialog;
   dialog.setAttribute('aria-labelledby', 'dialog-title');
   dialog.dataset.style = style;
-  dialog.innerHTML = `<div class="dialog-inner armor"><div class="dialog-heading">${artwork(art, 'dialog-art')}<h2 id="dialog-title">${title}</h2><button class="stark-control" data-action="close-dialog" type="button" aria-label="Cerrar diálogo">${icon('cross')}</button></div>${body}</div>`;
+  dialog.innerHTML = `<div class="dialog-inner armor"><div class="dialog-heading">${art ? artwork(art, 'dialog-art') : ''}<h2 id="dialog-title">${title}</h2><button class="stark-control" data-action="close-dialog" type="button" aria-label="Cerrar diálogo">${icon('cross')}</button></div>${body}</div>`;
   if (dialog.open) dialog.querySelector('.dialog-heading button').focus();
   else dialog.showModal();
 }
@@ -1253,42 +1250,49 @@ function toggleReview() {
   showToast('Administrador activo · sin guardar');
 }
 
-function administratorSetting() {
-  return `<section class="review-setting blue-panel">
-    ${artwork('administrator', 'review-setting-art')}
-    <div><h3>Administrador</h3><p>${isReview() ? 'La revisión termina al salir o recargar esta pestaña.' : 'Prueba cualquier ejercicio sin guardar respuestas ni cambiar el progreso de Hugo.'}</p>
-    <button class="button secondary" type="button" data-action="toggle-review">${isReview() ? 'Salir del modo administrador' : 'Activar modo administrador'}</button></div>
-  </section>`;
+function settingsSwitch(name, label, checked, description = '') {
+  const id = `switch-${name}`;
+  return `<label class="switch-label">
+    <span><span id="${id}-label">${label}</span>${description ? `<small id="${id}-description">${description}</small>` : ''}</span>
+    <span class="settings-switch">
+      <input type="checkbox" role="switch" name="${name}" aria-labelledby="${id}-label" ${description ? `aria-describedby="${id}-description"` : ''} ${checked ? 'checked' : ''}>
+      <span class="switch-track" aria-hidden="true"></span>
+      <span class="switch-status" aria-hidden="true"><span>Desactivado</span><span>Activado</span></span>
+    </span>
+  </label>`;
 }
 
-function chooseSettings() {
+function showSettings() {
   const subject = subjectFor(route.subject);
-  const subjects = route.exam || route.page === 'exams' ? [] : subject ? [subject] : SUBJECTS;
-  const groups = subjects.map(({ id, label, lessons }) => {
-    const visibleLessons = route.lesson ? [route.lesson] : lessons;
-    const options = visibleLessons.flatMap(lesson => lesson.modes.map(mode =>
-      `<option value="${lesson.table ?? ''}:${mode}">${lesson.label} · ${activityFor(mode).label}</option>`));
-    if (id === MATH_SUBJECT.id && !route.lesson) options.unshift('<option value=":mixed">Práctica combinada</option>');
+  const exam = route.exam ?? (route.page === 'exams' ? EXAMS[0] : null);
+  const mode = route.page === 'exercise' ? route.mode : exam?.stages[0]?.mode
+    ?? route.lesson?.modes[0] ?? (route.page === 'math' ? 'mixed' : subject?.lessons[0]?.modes[0]) ?? 'mixed';
+  const table = isTextMode(mode) || mode === 'mixed' ? null : route.table ?? route.lesson?.table ?? 1;
+  const selected = `${table ?? ''}:${mode}`;
+  const option = (value, label) => `<option value="${value}" ${value === selected ? 'selected' : ''}>${label}</option>`;
+  const groups = SUBJECTS.map(({ id, label, lessons }) => {
+    const options = lessons.flatMap(lesson => lesson.modes.map(mode =>
+      option(`${lesson.table ?? ''}:${mode}`, `${lesson.label} · ${activityFor(mode).label}`)));
+    if (id === MATH_SUBJECT.id) options.unshift(option(':mixed', 'Práctica combinada'));
     return `<optgroup label="${label}">${options.join('')}</optgroup>`;
   });
-  const exams = route.exam ? [route.exam] : EXAMS;
-  if (!subject || route.exam) {
-    for (const exam of exams) {
-      const options = exam.stages.map(({ mode }) => `<option value=":${mode}">${activityFor(mode).label}</option>`);
-      groups.push(`<optgroup label="Examen · ${exam.title}">${options.join('')}</optgroup>`);
-    }
+  for (const entry of EXAMS) {
+    const options = entry.stages.map(stage => option(`:${stage.mode}`, stage.label));
+    groups.push(`<optgroup label="Examen · ${entry.title}">${options.join('')}</optgroup>`);
   }
-  openDialog('Ajustes', `${administratorSetting()}<form id="choose-settings-form">
-    <label for="settings-exercise">Ejercicio</label>
-    <select id="settings-exercise" name="exercise" autofocus>${groups.join('')}</select>
-    <div class="dialog-actions"><button class="button primary" type="submit">Abrir ajustes</button></div>
-  </form>`);
+  openDialog('Ajustes', `<section class="review-setting blue-panel">
+      ${settingsSwitch('administrator', 'Modo Administrador', isReview(), 'Prueba ejercicios sin guardar resultados ni cambios.')}
+    </section>
+    <div class="settings-picker">
+      <label for="settings-exercise">Ejercicio</label>
+      <select id="settings-exercise" name="exercise">${groups.join('')}</select>
+    </div>
+    <div id="exercise-settings">${renderExerciseSettings(mode, table)}</div>`, { style: 'settings' });
 }
 
-function showSettings(mode, selectedTable) {
+function renderExerciseSettings(mode, table) {
   const mixed = mode === 'mixed';
   const english = isTextMode(mode);
-  const table = mixed || english ? null : selectedTable ?? route.table;
   const config = configFor(table, mode);
   const active = study.rounds[exerciseKey(table, mode)];
   const examActivity = studyActivity(mode)?.exam ? studyActivity(mode) : null;
@@ -1300,11 +1304,8 @@ function showSettings(mode, selectedTable) {
   }).join('')}</select></label>`;
   const canRestart = active && active.status !== 'complete' && (english || route.page !== 'math');
   const opts = (list, current) => list.map(number => `<option value="${number}" ${current === number ? 'selected' : ''}>${number}</option>`).join('');
-  const label = activityFor(mode).label;
-  const context = english ? `${LESSONS[studyActivity(mode)?.lesson]?.label ?? ENGLISH_LESSON.label} · ${label}` : mixed ? label : `Tabla del ${table} · ${label}`;
-  openDialog('Ajustes del ejercicio', `<p class="dialog-caption">${context}</p>
-    <form id="settings-form" data-mode="${mode}" ${table ? `data-table="${table}"` : ''}>
-      <h3 class="mission-label"><span>La ronda</span></h3>
+  return `<form id="settings-form" data-mode="${mode}" ${table ? `data-table="${table}"` : ''}>
+      <h3>La ronda</h3>
       <div class="form-grid">
         <label class="settings-count">Número de preguntas<select name="count">${opts(examActivity ? [examActivity.count] : english ? (isCoreEnglishMode(mode) ? [4, 6, 8] : [2, 3]) : [5, 10, 15, 20, 25, 30], config.count)}</select></label>
         ${english ? `<label>Orden de preguntas<select name="order"><option value="random" ${config.order === 'random' ? 'selected' : ''}>Al azar</option><option value="ordered" ${config.order === 'ordered' ? 'selected' : ''}>En orden</option></select></label>` : ''}
@@ -1315,24 +1316,25 @@ function showSettings(mode, selectedTable) {
         ${english ? '' : `<label>Desde<select name="min">${opts(TABLES, config.min)}</select></label>
         <label>Hasta<select name="max">${opts(TABLES, config.max)}</select></label>`}
       </div>
-      ${english ? '' : `<h3 class="mission-label"><span>Orden de los factores</span></h3><label class="switch-label"><span>Alternar el orden de los factores</span><input type="checkbox" name="swap" ${config.swap ? 'checked' : ''}></label><p class="settings-example">6 × 3 / 3 × 6</p>`}
-      ${english && !simulation ? `<label class="switch-label"><span>Ofrecer ayudas</span><input type="checkbox" name="hints" ${config.hints !== false ? 'checked' : ''}></label>
-      <label class="switch-label"><span>Mezclar las opciones</span><input type="checkbox" name="shuffleChoices" ${config.shuffleChoices !== false ? 'checked' : ''}></label>
-      <label class="switch-label"><span>Explicar la respuesta</span><input type="checkbox" name="explanations" ${config.explanations !== false ? 'checked' : ''}></label>` : ''}
-      ${english ? `<label class="switch-label"><span>Mostrar el cronómetro</span><input type="checkbox" name="timer" ${config.timer ? 'checked' : ''}></label>` :
-        `<h3 class="mission-label"><span>Tiempo</span></h3><label class="switch-label"><span>Activar temporizador</span><input type="checkbox" name="timer" ${config.timer ? 'checked' : ''}></label>
-        <label class="switch-label math-time-setting"><span>Segundos por pregunta</span><input type="number" inputmode="numeric" name="timeoutSeconds" min="1" max="${MAX_MATH_SECONDS}" step="1" required value="${config.timeoutSeconds ?? DEFAULT_MATH_SECONDS}" ${config.timer ? '' : 'disabled'}></label>`}
+      ${english ? '' : settingsSwitch('swap', 'Alternar el orden de los factores', config.swap)}
+      ${english && !simulation ? `<h3>Ayudas</h3>
+        ${settingsSwitch('hints', 'Ofrecer ayudas', config.hints !== false)}
+        ${settingsSwitch('shuffleChoices', 'Mezclar las opciones', config.shuffleChoices !== false)}
+        ${settingsSwitch('explanations', 'Explicar la respuesta', config.explanations !== false)}` : ''}
+      <h3>Tiempo</h3>
+      ${settingsSwitch('timer', english ? 'Mostrar el cronómetro' : 'Activar temporizador', config.timer)}
+      ${english ? '' : `<label class="math-time-setting"><span>Segundos por pregunta</span><input type="number" inputmode="numeric" name="timeoutSeconds" min="1" max="${MAX_MATH_SECONDS}" step="1" required value="${config.timeoutSeconds ?? DEFAULT_MATH_SECONDS}" ${config.timer ? '' : 'disabled'}></label>`}
       ${mixed || (active && active.status !== 'complete') ? `<div class="settings-note blue-panel">${icon('target',22)}<div>
         ${mixed ? '<p>Cada tabla elegida aparece al menos una vez por ronda.</p>' : ''}
         ${active && active.status !== 'complete' ? '<p>Estos ajustes se aplicarán al comenzar una ronda nueva.</p>' : ''}</div></div>` : ''}
       <p class="form-error" id="settings-error" role="alert"></p>
       <div class="dialog-actions"><button class="button primary" type="submit">${icon('check',22)} Guardar ajustes</button>${canRestart ? '<button class="button secondary" type="submit" name="restart" value="true">Guardar y empezar otra ronda</button>' : ''}</div>
-    </form>`, { style: 'settings' });
+    </form>`;
 }
 
 function showProfile() {
   if (isReview()) {
-    openDialog('Modo administrador', administratorSetting(), { art: 'identity-badge' });
+    showSettings();
     return;
   }
   const legacy = tokenPattern.test(readLegacy('token', ''));
@@ -1465,9 +1467,7 @@ document.addEventListener('click', async event => {
     document.querySelector(`[data-action="${action}"][data-value="${value}"]`)?.focus({ preventScroll: true });
   }
   if (action === 'profile') showProfile();
-  if (action === 'choose-settings') chooseSettings();
-  if (action === 'toggle-review') toggleReview();
-  if (action === 'settings') showSettings(mode, control.dataset.table ? Number(control.dataset.table) : undefined);
+  if (action === 'settings') showSettings();
   if (action === 'close-dialog') selectors.dialog.close();
   if (action === 'stats-tab') {
     statsTab = value;
@@ -1556,11 +1556,6 @@ document.addEventListener('submit', event => {
     updateMixedSelection(form);
     newRound('mixed');
   }
-  if (form.id === 'choose-settings-form') {
-    const [table, mode] = form.elements.exercise.value.split(':');
-    showSettings(mode, table ? Number(table) : undefined);
-    return;
-  }
   if (form.id !== 'settings-form') return;
   const { mode } = form.dataset;
   const english = isTextMode(mode);
@@ -1571,8 +1566,11 @@ document.addEventListener('submit', event => {
     count: Number(values.get('count')), order: english ? values.get('order') : 'random', timer: values.has('timer')
   };
   if (english) Object.assign(config, {
-    hints: values.has('hints'), explanations: values.has('explanations'), difficulty: values.get('difficulty') ?? 'auto',
-    shuffleChoices: values.has('shuffleChoices'), ...(isEnglishMode(mode) ? { audioRate: Number(values.get('audioRate')) } : {})
+    ...(form.elements.hints ? {
+      hints: values.has('hints'), explanations: values.has('explanations'), shuffleChoices: values.has('shuffleChoices')
+    } : {}),
+    difficulty: values.get('difficulty') ?? 'auto',
+    ...(isEnglishMode(mode) ? { audioRate: Number(values.get('audioRate')) } : {})
   });
   if (!english) {
     const seconds = Number(form.elements.timeoutSeconds.value);
@@ -1592,11 +1590,20 @@ document.addEventListener('submit', event => {
   selectors.dialog.close();
   if (event.submitter?.name === 'restart') newRound(mode, undefined, table);
   else if (route.page !== 'exercise') renderView();
-  showToast('Ajustes guardados');
+  showToast(isReview() ? 'Ajustes de prueba aplicados' : 'Ajustes guardados');
 });
 
 document.addEventListener('change', event => {
   const { form, name, checked } = event.target;
+  if (name === 'administrator' && event.target.closest('.review-setting')) {
+    toggleReview();
+    return;
+  }
+  if (event.target.id === 'settings-exercise') {
+    const [table, mode] = event.target.value.split(':');
+    document.querySelector('#exercise-settings').innerHTML = renderExerciseSettings(mode, table ? Number(table) : null);
+    return;
+  }
   const seconds = form?.id === 'settings-form' && form.elements.timeoutSeconds;
   if (name === 'timer' && seconds) seconds.disabled = !checked;
   if (event.target.form?.id === 'mixed-form') {

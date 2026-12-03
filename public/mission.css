@@ -353,15 +353,30 @@ body { background: var(--mission-bg); }
 .dialog-heading .stark-emblem { width: 36px; height: 36px; }
 .dialog-caption { color: var(--mission-muted); }
 .dialog .dialog-actions .button.primary { width: 100%; min-height: 47px; font-size: 1rem; }
-.dialog[data-style=settings] .settings-count { grid-column: 1 / -1; }
-.dialog[data-style=settings] .form-grid label { color: #ebf3fa; }
-#settings-form select,#settings-form input[type=number] { width: 100%; min-height: 38px; border: 1px solid #557f95; background-color: #122835; }
-.dialog .switch-label { min-height: 37px; border-color: #4a6374; font-size: .83rem; }
-.dialog input[type=checkbox] { appearance: none; width: 39px; height: 22px; background: #41474c; border: 1px solid #7e8992; border-radius: 18px; display: grid; place-items: center start; padding: 2px; margin: 0; }
-.dialog input[type=checkbox]::before { content: ''; width: 16px; height: 16px; border-radius: 50%; background: #f4fbfc; }
-.dialog input[type=checkbox]:checked { background: #147d89; border-color: #58eff5; place-items: center end; }
-.dialog .math-time-setting { display: grid; grid-template-columns: 1fr; gap: .22rem; }
-.settings-example { display: inline-block; border: 1px solid #4bafbb; border-radius: 20px; padding: .06rem .55rem; color: #b6fffa; font-size: .74rem; }
+#settings-form .settings-count { grid-column: 1 / -1; }
+.settings-picker, #settings-form label.math-time-setting { display: grid; gap: .24rem; font-size: .83rem; font-weight: 650; }
+.settings-picker { margin: .8rem 0; }
+#settings-form label.math-time-setting { margin-top: .55rem; }
+#settings-form :is(select, input[type=number]), .settings-picker select {
+  width: 100%; min-height: 44px; border: 1px solid #557f95; background-color: #122835;
+}
+#settings-form h3 { margin: .75rem 0 .4rem; color: var(--mission-gold); font-size: .9rem; }
+.dialog .switch-label { min-height: 44px; border-color: #4a6374; font-size: .86rem; cursor: pointer; }
+.review-setting { padding: .4rem .65rem; }
+.review-setting .switch-label { border: 0; font-weight: 750; }
+.review-setting small { display: block; color: var(--stark-muted); font-weight: 500; margin-top: .2rem; }
+.settings-switch {
+  position: relative; display: grid; flex: 0 0 78px; justify-items: center; align-content: center;
+  min-height: 44px; gap: .13rem; color: #ffc0c5; line-height: 1.1;
+}
+.settings-switch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.switch-track { display: grid; justify-items: start; width: 42px; border: 1px solid var(--stark-error); border-radius: 99px; padding: 2px; background: #811f35; }
+.switch-track::before { content: ''; width: 15px; height: 15px; border-radius: 50%; background: #fff3f4; }
+.settings-switch input:checked + .switch-track { justify-items: end; border-color: var(--stark-success); background: #146743; }
+.settings-switch input:focus-visible + .switch-track { outline: 2px solid var(--gold); outline-offset: 2px; }
+.switch-status { font-size: .64rem; font-weight: 750; }
+.switch-status span:last-child, .settings-switch input:checked ~ .switch-status span:first-child { display: none; }
+.settings-switch input:checked ~ .switch-status span:last-child { display: inline; color: #a4ffca; }
 .settings-note { display: flex; align-items: center; gap: .55rem; padding: .5rem; margin-top: .7rem; color: #e8f5fb; font-size: .76rem; border-color: #4695a9; }
 .settings-note svg { color: #62eff9; }
 .dialog[data-style=profile] { margin: auto auto 0; }
@@ -416,9 +431,8 @@ body { background: var(--mission-bg); }
 .home-history > summary > svg { visibility: hidden; }
 .home-history-link { position: absolute; right: .6rem; top: .82rem; z-index: 1; font-size: .73rem; }
 .home-history .section-title strong { font: 800 .85rem/1.1 'Barlow Condensed',sans-serif; }
-.exercise-card-top { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: .45rem; align-items: start; }
+.exercise-card-top { display: grid; grid-template-columns: auto minmax(0,1fr); gap: .45rem; align-items: start; }
 .exercise-card-top .section-icon { margin-top: .13rem; }
-.exercise-card-top .stark-control { min-width: 38px; min-height: 38px; }
 .exercise-card h3 { margin-top: .21rem; }
 .exercise-card p { margin: .17rem 0 .24rem; }
 #view[data-page=lesson] .exercise-card:first-child { border-color: #4df4ff; box-shadow: inset 0 0 0 1px #46dcea,0 0 10px #13d5ef66; }
@@ -452,7 +466,7 @@ body { background: var(--mission-bg); }
 .mission-heading .mission-back { min-height: 44px; margin-bottom: .12rem; }
 .mission-home .hero-content .button:not(:disabled) { min-height: 44px; }
 .mission-tabs button,.mixed-tools .button,.exercise-card-bottom .button,.lesson-all,.review-row .button,.level-overview li a,.mission-details summary,.stat-filters > summary,.stats-toolbar > select { min-height: 44px; }
-.exercise-card-top .stark-control,.stark-header-inner .stark-control { min-width: 44px; min-height: 44px; }
+.stark-header-inner .stark-control { min-width: 44px; min-height: 44px; }
 .mission-training .stark-return,.dialog .profile-close,.mission-prompt .english-transcript summary { min-height: 44px; }
 .math-training .stark-key { min-height: 48px; }
 #view .mission-tabs button[aria-pressed=true] { border-color: #3af0fc; background: linear-gradient(#123e4a,#09212d); color: #a0f8ff; box-shadow: inset 0 -1px #19e7f6,0 0 9px #21e6fa38; }
@@ -475,10 +489,6 @@ body { background: var(--mission-bg); }
 .dialog-heading .stark-control { min-width: 44px; min-height: 44px; }
 .dialog[data-style=settings] .dialog-heading::before,.dialog[data-style=profile] .dialog-heading::before { content:''; position: absolute; top: .53rem; left: calc(50% - 17px); width: 34px; height: 4px; background: #54ecf8; border-radius: 9px; box-shadow: 0 0 8px #2cf8f77a; }
 .dialog[data-style=settings] .dialog-inner,.dialog[data-style=profile] .dialog-inner { padding-top: 1.33rem; }
-.dialog[data-style=settings] .dialog-caption { margin-left: 2.45rem; }
-.dialog[data-style=settings] .switch-label { min-height: 44px; }
-.dialog .switch-label input[type=checkbox] { width: 44px; min-height: 25px; }
-.dialog .math-time-setting input { min-height: 44px !important; }
 @media (max-width: 41.99rem) {
   .dialog[data-style=settings] { margin: auto auto .2rem; }
 }

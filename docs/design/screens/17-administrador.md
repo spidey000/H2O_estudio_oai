@@ -2,9 +2,9 @@
 
 | Campo | Valor |
 | --- | --- |
-| Ruta de entrada | Menú principal → Ajustes → Administrador |
+| Ruta de entrada | Engranaje de la cabecera o Menú → Ajustes → Modo Administrador |
 | Tipo | Opción en el diálogo de ajustes existente |
-| Acción | Activar modo administrador o salir de la revisión |
+| Acción | Cambiar el interruptor de Modo Administrador |
 | Datos | Respuestas, ajustes y rondas de prueba en memoria de la pestaña |
 
 [Ilustración generada de la consola de revisión](../references/17-administrador.jpg).
