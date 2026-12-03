@@ -70,7 +70,7 @@ El botón de nube ya abre el perfil. El engranaje usa `settings` o `choose-setti
 
 Las tarjetas habituales usan navy, borde de 1 px, radio cercano a 16 px y separación clara. Reserva el marco de armadura para el panel principal, una cabecera o una hoja: chaflán orientativo de 12 px, franja burdeos estrecha y línea dorada fina. Sitúa ornamentación en capas de borde sin bloquear clics ni recortar foco o texto.
 
-Limita el brillo al reactor y, cuando ayude, al énfasis principal. Evita halos simultáneos en cada tarjeta y animación continua. El foco de teclado requiere un contorno sólido visible; un resplandor decorativo no lo sustituye.
+Limita el brillo al reactor y, cuando ayude, al énfasis principal. Evita halos simultáneos en cada tarjeta y animación continua. Al navegar con teclado, los botones muestran un contorno dorado sólido. Los toques y clics conservan su apariencia normal aunque la aplicación mueva el foco al abrir o cerrar un panel.
 
 La acción principal habilitada usa rojo y texto blanco. La secundaria usa superficie oscura y contorno discreto. Un control desactivado conserva texto legible, pierde halo y borde luminoso, y no responde visualmente como disponible. Mantén un único «Comprobar» por actividad.
 

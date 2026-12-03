@@ -46,6 +46,8 @@ button { color: inherit; }
 button:disabled { cursor: default; opacity: .43; }
 button, a, input, select { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+/* Focus restored by the app after a tap or click should look like pointer focus. */
+:root[data-pointer-focus] :is(button, .button, [role="button"], summary):focus-visible { outline: none; }
 h1, h2, h3, p { margin: 0; }
 svg { flex: 0 0 auto; vertical-align: middle; }
 .sr-only {

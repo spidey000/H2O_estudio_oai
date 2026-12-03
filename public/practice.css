@@ -231,7 +231,6 @@
 .stark-action svg { color: var(--stark-gold-light); }
 .stark-action.button:disabled { background: linear-gradient(#512332, #3a1723); border-color: #856148; opacity: 1; color: #e0bfc8; }
 .stark-action:disabled svg { color: #bca079; }
-.stark-key:focus-visible, .stark-action:focus-visible { outline: 2px solid var(--stark-cyan); outline-offset: 2px; }
 
 .stark-return {
   width: max-content; max-width: 100%; min-height: 44px; justify-self: center;

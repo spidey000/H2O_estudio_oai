@@ -1416,6 +1416,13 @@ function updateMixedSelection(form) {
   form.querySelector('[type="submit"]').disabled = !tables.length;
 }
 
+document.addEventListener('pointerdown', () => {
+  document.documentElement.setAttribute('data-pointer-focus', '');
+}, { capture: true, passive: true });
+document.addEventListener('keydown', () => {
+  document.documentElement.removeAttribute('data-pointer-focus');
+}, { capture: true });
+
 document.addEventListener('click', async event => {
   const control = event.target.closest('button');
   if (!control) {
