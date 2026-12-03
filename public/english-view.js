@@ -68,32 +68,38 @@ export function renderEnglishQuestion(item, round, icon, lesson, activity) {
   const { mode, status, draft, settings } = round;
   const language = lesson && lesson.subject !== 'ingles' ? 'es' : 'en';
   const listening = mode === 'listen' || activity?.kind === 'listen' || item.listening;
+  const fillBlank = language === 'en' && !listening && !item.words && item.prompt?.includes('___');
   const simulation = activity?.kind === 'simulation';
   const say = mode === 'dialogue' || item.say;
   const checkable = validEnglishAnswer(item, draft);
   const workedAudio = activity?.kind === 'order' && item.reply
     ? `<button class="button secondary compact" type="button" data-action="english-audio" data-value="${item.reply}">${icon('volume', 17)} Escuchar el modelo</button>` : '';
-  const title = {
+  const title = fillBlank ? 'Rellena el espacio' : {
     listen: '¿Qué has oído?',
     complete: 'Completa el mensaje',
     order: 'Construye la pregunta',
     dialogue: 'Contesta por radio'
-  }[mode] ?? (activity?.exam ? listening ? 'Escucha y elige' : item.words ? 'Ordena la frase' : 'Completa la etiqueta' :
+  }[mode] ?? (activity?.exam ? listening ? 'Escucha y elige' : item.words ? 'Ordena la frase' : 'Elige la respuesta' :
     activity?.label ?? 'Resuelve la misión');
   const audio = item.audio ? `<button type="button" class="mission-audio" data-action="english-audio" data-value="${item.audio}"><span>${icon('volume', listening ? 46 : 24)}</span>${listening ? 'Escuchar mensaje' : 'Escuchar pregunta'}</button>` : '';
   const art = listening ? 'listening-station' : simulation ? 'exam-console'
     : lesson?.id === 'agua' && /hielo|congel/.test(item.prompt) ? 'ice'
     : activityArtwork(mode, lesson?.id ?? 'to-be');
+  const answer = fillBlank ? item.choices[status === 'question' ? draft : item.correct]?.label : null;
+  const sentence = fillBlank ? item.prompt.replace('___', () => answer
+    ? `<span class="english-blank" data-filled>${answer}</span>`
+    : '<span class="english-blank"><span class="sr-only" lang="es">espacio en blanco</span></span>')
+    : item.prompt;
   const prompt = `${reactor()}<h2 class="english-prompt-title" id="english-prompt" tabindex="-1">${listening ? lesson?.id === 'bedroom' ? 'Escucha y elige el objeto.' : title : language === 'es' ? item.prompt : title}</h2>
     ${art ? artwork(art, 'question-art') : ''}
     ${item.clue && !listening ? `<div class="english-clue">${item.symbol ? `<span aria-hidden="true">${item.symbol}</span>` : ''}<p>${item.clue}</p></div>` : ''}
     ${activity?.instructions && lesson?.id !== 'bedroom' ? `<p class="english-instructions">${activity.instructions}</p>` : ''}
     ${item.passage ? `<blockquote class="english-passage" lang="en">${item.passage}</blockquote>` : ''}
-    ${item.prompt && !listening && language !== 'es' ? `<p class="english-sentence" lang="${language}">${item.prompt.replace('___', '<span class="english-blank">___</span>')}</p>` : ''}
+    ${sentence && !listening && language !== 'es' ? `<p class="english-sentence" lang="${language}">${sentence}</p>` : ''}
     ${audio}
     ${listening && !simulation ? `<details class="english-transcript"><summary>${icon('list',21)} Leer la transcripción en inglés ${icon('down',18)}</summary><p lang="en">${item.prompt}</p></details>` : ''}
     ${status === 'question' && settings?.hints !== false && !listening && !simulation ? `<details class="english-transcript study-hint"><summary>${icon('bulb',19)} Ver ayuda</summary><p>${lesson?.guide[0] ?? (mode === 'order' ? 'En las preguntas de sí o no, coloca am, is o are delante del sujeto.' : 'Con I usa am. Con he, she o it, usa is. Con you, we o they, usa are.')}</p>${workedAudio}</details>` : ''}`;
-  return `${briefing(`<div class="mission-prompt${listening ? ' listening-prompt' : ''}">${prompt}</div>`)}
+  return `${briefing(`<div class="mission-prompt${listening ? ' listening-prompt' : ''}${fillBlank ? ' fill-blank-prompt' : ''}">${prompt}</div>`)}
     ${item.words ? wordControls(item, draft, status) : choiceControls(item, draft, status, language, round)}
     ${status === 'question' ? `<button type="button" class="button primary english-check" data-action="english-check" ${checkable ? '' : 'disabled'}>${icon('check', 18)} ${simulation ? 'Guardar respuesta' : 'Comprobar'}</button>` : `
       <div class="english-feedback" role="status">
