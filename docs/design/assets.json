@@ -197,6 +197,18 @@
       "sha256": "5b77c0d8b4ef787a693b9af0978b3054aacda2ade677abdd7f68063caea82508"
     },
     {
+      "path": "captures/deploy-87b2014/18-pods-apertura.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 91776,
+      "sha256": "90158053c00ac46c10e33f134e1158ee9bd2c5543a0d428fc5d294322710762c"
+    },
+    {
+      "path": "captures/deploy-87b2014/18-refuerzos-incorporacion.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 97702,
+      "sha256": "2f8f4040cb8dd1c4bacf8912e65cfea035ae2ffb4272a8bab85f9bc024bc7045"
+    },
+    {
       "path": "captures/deploy-a77dc22/18-batalla-continua.jpg",
       "role": "verified-deployment-capture",
       "bytes": 95823,

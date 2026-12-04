@@ -25,3 +25,5 @@ Las construcciones bajas y el vehículo cargan modelos de Kenney. Los rascacielo
 [Captura del cruce 3D en producción](../captures/deploy-6e9bb46/18-cruce-3d.jpg) y [captura del final de la patrulla](../captures/deploy-20e1564/18-batalla-3d.jpg) a 390 px con datos de prueba.
 
 [Captura de la batalla durante la carrera continua](../captures/deploy-a77dc22/18-batalla-continua.jpg) a 390 px con datos de prueba.
+
+[Pods al abrirse](../captures/deploy-87b2014/18-pods-apertura.jpg) y [refuerzos incorporándose](../captures/deploy-87b2014/18-refuerzos-incorporacion.jpg) en producción a 390 px con datos de prueba.

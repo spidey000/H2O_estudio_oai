@@ -79,3 +79,5 @@ Las capturas originales tienen 390 px CSS de anchura, DPR 2, y altura completa c
 [Carrera de refuerzos en 3D a 390 px CSS](captures/deploy-6e9bb46/18-cruce-3d.jpg) · [Patrulla de Ultrón](captures/deploy-20e1564/18-batalla-3d.jpg).
 
 [Batalla durante la carrera continua a 390 px CSS](captures/deploy-a77dc22/18-batalla-continua.jpg).
+
+[Apertura de pods](captures/deploy-87b2014/18-pods-apertura.jpg) · [Refuerzos en marcha](captures/deploy-87b2014/18-refuerzos-incorporacion.jpg).
