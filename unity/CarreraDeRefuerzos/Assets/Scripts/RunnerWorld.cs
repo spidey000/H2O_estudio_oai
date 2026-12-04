@@ -100,6 +100,8 @@ namespace H2O.Runner
             var drone = Resources.Load<GameObject>("RunnerModels/Ultron") ?? Resources.Load<GameObject>("RunnerModels/Drone");
             var alliedArt = GetModelMaterials(false);
             var enemyArt = GetModelMaterials(true);
+            SetCharacterSurface(alliedArt,"IronMan");
+            SetCharacterSurface(enemyArt,"Ultron");
             allies = MakeActors(stark, alliedArt, CrowdLimit, "Armadura", false);
             joining = MakeActors(stark, alliedArt, 20, "Refuerzo", false);
             enemies = MakeActors(drone, enemyArt, CrowdLimit, "Dron", true);
@@ -329,6 +331,16 @@ namespace H2O.Runner
             };
         }
 
+        private void SetCharacterSurface(Dictionary<string,Material> paint, string name)
+        {
+            var atlas = Resources.Load<Texture2D>($"RunnerModels/{name}Albedo");
+            if (atlas == null) return;
+            var material = new Material(surface) { color = Color.white, mainTexture = atlas };
+            atlas.wrapMode = TextureWrapMode.Clamp;
+            paint[name.ToLowerInvariant()+"surface"] = material;
+            materials.Add(material);
+        }
+
         private static Transform Model(Transform parent, GameObject model, Vector3 position, float height, Vector3 rotation)
         {
             var container = Node(parent,model.name,position);
@@ -369,6 +381,12 @@ namespace H2O.Runner
                     foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
                     {
                         var slots = renderer.sharedMaterials;
+                        if (renderer is SkinnedMeshRenderer && paint.TryGetValue(prefab.name.ToLowerInvariant()+"surface",out var textured))
+                        {
+                            for (int m = 0; m < slots.Length; m++) slots[m] = textured;
+                            renderer.sharedMaterials = slots;
+                            continue;
+                        }
                         for (int m = 0; m < slots.Length; m++)
                             if (slots[m] != null && paint.TryGetValue(slots[m].name.ToLowerInvariant(),out var color)) slots[m] = color;
                         renderer.sharedMaterials = slots;
@@ -412,11 +430,17 @@ namespace H2O.Runner
             float step = moving ? Mathf.Sin(time*14f) * 28f : 0;
             actor.Visual.localPosition = new Vector3(0,Mathf.Abs(step)*.0025f,0);
             actor.Visual.localRotation = Quaternion.Euler(moving ? 9f : 0f,0,step*.08f);
-            if (actor.ArmL != null) actor.ArmL.localRotation = actor.A * Quaternion.Euler(step*.85f,0,0);
-            if (actor.ArmR != null) actor.ArmR.localRotation = actor.B * Quaternion.Euler(-step*.85f,0,0);
-            if (actor.LegL != null) actor.LegL.localRotation = actor.C * Quaternion.Euler(-step,0,0);
-            if (actor.LegR != null) actor.LegR.localRotation = actor.D * Quaternion.Euler(step,0,0);
+            var strideAxis = actor.Visual.right;
+            Swing(actor.ArmL,actor.A,strideAxis,step*.85f);
+            Swing(actor.ArmR,actor.B,strideAxis,-step*.85f);
+            Swing(actor.LegL,actor.C,strideAxis,-step);
+            Swing(actor.LegR,actor.D,strideAxis,step);
             if (actor.Animator != null) actor.Animator.speed = moving ? 1f : 0f;
+        }
+
+        private static void Swing(Transform limb, Quaternion rest, Vector3 axis, float angle)
+        {
+            if (limb != null) limb.localRotation = Quaternion.AngleAxis(angle,limb.parent.InverseTransformDirection(axis)) * rest;
         }
 
         private static void Crowd(Actor[] actors, int total, float x, float z, float time, bool enemy, bool moving)

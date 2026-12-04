@@ -6,22 +6,34 @@ Desliza horizontalmente o mantén pulsadas las flechas. Solo la multiplicación 
 
 ## Abrir en Unity
 
-Abre esta carpeta con Unity **6000.0.67f1**. Desde el menú **H2O → Abrir escena de Carrera de refuerzos**, abre la escena y pulsa Play. El propio proyecto prepara la ciudad y la interfaz durante el arranque. La exportación **H2O → Exportar juego web** requiere el módulo **Web Build Support** de la misma instalación.
+Abre esta carpeta con Unity **6000.0.67f1**. Desde **H2O → Abrir escena de Carrera de refuerzos**, abre la escena y pulsa Play. El proyecto prepara la ciudad y la interfaz durante el arranque. La exportación necesita **Web Build Support** y un Editor activado.
 
-El archivo `build-web.sh` usa el Editor instalado y activado. El resultado web es estático y puede desplegarse bajo `/carrera-unity/`. Para probarlo en local, sirve la carpeta con un servidor HTTP. El acceso desde H2O puede añadir `?tabla=6` para preseleccionar una tabla.
+## Publicar en H2O Estudio
+
+1. En Unity, usa **H2O → Exportar juego web**. El resultado queda en `BuildWeb`. La opción **Exportar juego web de prueba local** usa `BuildWebLocal` y sirve para probar con ambos personajes del usuario.
+2. Desde la raíz de H2O, ejecuta `node unity/CarreraDeRefuerzos/Tools/stage-web.mjs`. Puedes pasarle la ruta de un `BuildWeb` exportado en otro ordenador. El script comprueba que estén los archivos del reproductor y los copia a `public/carrera-unity/`, el directorio estático que ya sirve Vercel.
+3. Prueba `/carrera-unity/index.html?tabla=6` en el despliegue de previsualización de la rama. Comprueba en Chrome para Android y Safari para iPhone que el escuadrón se mueve al deslizar, los dos portales responden y la partida se recupera al recargar. La URL de producción prevista es `https://h2oestudiooai.vercel.app/carrera-unity/index.html?tabla=6`.
+
+También se puede exportar y probar desde un terminal, dentro de este proyecto.
 
 ```bash
 UNITY_EDITOR=/ruta/al/Editor/Unity ./build-web.sh
 python3 -m http.server 3000 --directory BuildWeb
 ```
 
-La variante guarda la ronda en `PlayerPrefs`, que Unity Web persiste en el navegador. La conexión con las estadísticas de Hugo queda pendiente para esta variante. [Requisitos de Unity Web](https://docs.unity.com/en-us/engine/6000.0/manual/platform-specific/webgl/intro/browsercompatibility)
+La variante guarda la ronda en `PlayerPrefs`, que Unity Web persiste en el navegador. La conexión con las estadísticas de Hugo queda pendiente para esta variante. [Requisitos de Unity Web](https://docs.unity.com/en-us/engine/6000.0/manual/platform-specific/webgl/intro/browsercompatibility) · [Despliegue de Unity Web](https://docs.unity.com/en-us/engine/6000.0/manual/platform-specific/webgl/building-distribution/deploying) · [Previsualizaciones de Vercel](https://vercel.com/docs/git/vercel-for-github)
 
 ## Modelos y créditos
 
+- El GLB aportado de Iron Man identifica a Aneeq Ayounas y la licencia CC BY 4.0 en sus metadatos. `IronMan.fbx` y `IronManAlbedo.png` son la adaptación para Unity. Conservan el color del original e incorporan una malla simplificada y articulaciones para la animación de carrera. La atribución aparece también en la página del juego. [Low Poly Iron Man](https://sketchfab.com/3d-models/low-poly-iron-man-97ea1d796c1843579109b2d1db99dd56) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- `ULTRON.fbx`, aportado por el usuario, está preparado para la prueba local. Coincide en formato y tamaño con la ficha de reecejordan076, que indica licencia editorial. La exportación pública usa `Drone.fbx`, el dron original de H2O, mientras se confirma el permiso para el Ultrón aportado. [Ficha de Ultrón](https://www.cgtrader.com/free-3d-models/character/sci-fi-character/ultron-avengers) · [Condiciones de CGTrader, sección 22](https://www.cgtrader.com/pages/terms-and-conditions)
 - El coche y las fachadas se adaptaron a FBX a partir de los modelos de Kenney que ya usa H2O. [Créditos y licencia CC0](../../public/assets/runner/CREDITS.md)
-- `Stark.fbx` y `Drone.fbx` reutilizan las armaduras originales de H2O, con pivotes en brazos y piernas. Son las mallas provisionales de esta variante. Los modelos externos listos para incorporar se colocan como `IronMan.prefab` y `Ultron.prefab` en `Assets/Resources/RunnerModels/`. El frente del prefab corresponde al eje local `+Z`. Para animación se puede usar un `Animator` con bucle de carrera sin movimiento de raíz o los pivotes `ArmL`, `ArmR`, `LegL`, `LegR`.
-- Para sustituirlos se localizaron dos modelos de autor. La descarga de Iron Man en Sketchfab pide una sesión autenticada. El Ultrón de CGTrader tiene descarga gratuita bajo las condiciones de esa ficha. [Iron Man de Aneeq Ayounas](https://sketchfab.com/3d-models/low-poly-iron-man-97ea1d796c1843579109b2d1db99dd56) · [Ultron Avengers](https://www.cgtrader.com/free-3d-models/character/sci-fi-character/ultron-avengers)
+
+Si trabajas desde un nuevo checkout, puedes volver a preparar los dos archivos que aportó el usuario ejecutando esto dentro del proyecto Unity con Blender 4.3. La exportación local se selecciona con `./build-web.sh --local`.
+
+```bash
+blender -b -P Tools/prepare-models.py -- /ruta/low_poly_iron_man.glb /ruta/ULTRON.fbx
+```
 
 ## Verificación
 

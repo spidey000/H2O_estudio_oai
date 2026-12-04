@@ -33,3 +33,5 @@ Las construcciones bajas y el vehículo cargan modelos de Kenney. Los rascacielo
 [Portales con la cámara elevada](../captures/deploy-5b962fb/18-portales-camara-elevada.jpg) y [combate con contadores y cifras de bajas](../captures/deploy-5b962fb/18-combate-marcadores.jpg) en producción a 390 px con datos de prueba.
 
 La [variante Unity](../../../unity/CarreraDeRefuerzos/README.md) reutiliza esta dirección visual con una avenida de seis carriles y dirección continua. Su cámara, ciudad 3D y lógica de partida se construyen en Unity. Conserva los dos portales por cruce, las cápsulas en movimiento, los totales sobre cada formación y las bajas animadas. La verificación en el navegador de una compilación real está pendiente de la activación del Editor.
+
+La variante usa el Iron Man aportado, con texturas y articulaciones de carrera adaptadas a Unity. El Ultrón aportado se reserva para pruebas locales mientras se confirma su licencia de publicación. La compilación pública conserva el dron de H2O en ese papel. [Modelos y publicación WebGL](../../../unity/CarreraDeRefuerzos/README.md)

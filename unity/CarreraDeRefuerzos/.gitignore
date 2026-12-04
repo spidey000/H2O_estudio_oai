@@ -7,3 +7,9 @@
 /Tools/bin/
 /Tools/obj/
 *.csproj.user
+/Assets/Resources/RunnerModels/Ultron.fbx
+/Assets/Resources/RunnerModels/Ultron.fbx.meta
+/Assets/Resources/RunnerModels/UltronAlbedo.png
+/Assets/Resources/RunnerModels/UltronAlbedo.png.meta
+/Assets/RunnerLocalPreview/
+/Assets/RunnerLocalPreview.meta
