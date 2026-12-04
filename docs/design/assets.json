@@ -197,6 +197,12 @@
       "sha256": "5b77c0d8b4ef787a693b9af0978b3054aacda2ade677abdd7f68063caea82508"
     },
     {
+      "path": "captures/deploy-a77dc22/18-batalla-continua.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 95823,
+      "sha256": "1d71f1b26fefb704dd541030a96e89fadef7ef81c91466ee8a9a9f396dcae494"
+    },
+    {
       "path": "captures/deploy-f32408a/01-inicio.jpg",
       "role": "verified-deployment-capture",
       "width": 390,
