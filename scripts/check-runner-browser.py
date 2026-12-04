@@ -1,0 +1,144 @@
+"""Smoke test the live runner without touching the actual profile.
+
+Usage: python scripts/check-runner-browser.py https://h2oestudiooai.vercel.app /tmp/runner-captures
+Requires Chromium and the Python Playwright package.
+"""
+
+import argparse
+import os
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+
+SEED = '12345678-1234-1234-1234-123456789012'
+EMPTY = {'entries': [], 'settings': {}, 'rounds': {}}
+
+
+def verify(browser, base, captures, width, height, webgl, private_model=None):
+    page = browser.new_page(viewport={'width': width, 'height': height}, is_mobile=width < 700, has_touch=width < 700)
+    errors, writes = [], []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+
+    def isolated_profile(route):
+        if route.request.method != 'GET':
+            writes.append(route.request.method)
+        route.fulfill(json=EMPTY)
+
+    page.route('**/api/progress*', isolated_profile)
+    if private_model:
+        page.route('**/drone.glb', lambda route: route.fulfill(path=private_model, content_type='model/gltf-binary'))
+    page.add_init_script(f"crypto.randomUUID=()=>'{SEED}'")
+    page.goto(base + '/#/matematicas')
+    page.wait_for_load_state('domcontentloaded')
+    page.locator('#topbar').get_by_role('button', name='Ajustes', exact=True).click()
+    page.get_by_role('switch', name='Modo Administrador').check()
+    page.goto(base + '/#/matematicas/escudron?tabla=6')
+    runner = page.locator('.runner')
+    expect(runner).to_have_attribute('data-renderer', '3d' if webgl else '2d', timeout=15000)
+    if webgl:
+        expect(runner).to_have_attribute('data-engine', 'babylon')
+        expect(runner).to_have_attribute('data-models', 'ready', timeout=24000)
+    page.get_by_label('Nivel').select_option('1')
+    gates = page.evaluate('''async id => (await import('/runner-model.js')).runnerCourse({id,tables:[6],level:1,version:2})''', SEED)
+    positions = page.evaluate('''async road => { const {propX,steerCm}=await import('/runner-road.js');
+      return road.map(gate => gate.map(object => Math.abs(propX(object))<.1 ? 0 : steerCm(propX(object)))); }''', [gate['road'] for gate in gates])
+    page.get_by_role('button', name='Iniciar nueva partida').click()
+    expect(runner).to_have_attribute('data-phase', 'road')
+    troops = page.locator('[data-runner-troops]')
+    expect(troops).to_have_text('12')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    slider = page.get_by_role('slider', name='Posición del escuadrón')
+    if width == 390:
+        bounds = page.locator('.runner-stage canvas').bounding_box()
+        x, y = bounds['x'] + bounds['width']/2, bounds['y'] + bounds['height']*.74
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x + 27, y, steps=4)
+        page.mouse.up()
+        displacement = int(slider.input_value())
+        assert 60 < displacement < 190, displacement
+        assert displacement % 215 != 0
+
+    def steer(value):
+        slider.evaluate('(input, position) => { input.value=position; input.dispatchEvent(new Event("input", {bubbles:true})); }', value)
+
+    def capture(name):
+        if captures:
+            page.locator('#toast').evaluate('(element) => { element.hidden = true; }')
+            page.screenshot(path=captures / f'{width}-{name}.png', animations='disabled')
+
+    rounds = len(gates) if width == 390 else 1
+    for index, gate in enumerate(gates[:rounds]):
+        for item, x in zip(gate['road'],positions[index]):
+            object_name = {'car':'Coche atravesado','pod':'Pod de refuerzos','rubble':'Escombros','trap':'Trampa de Ultrón'}[item['kind']]
+            expect(page.locator('.runner-road-alert')).to_contain_text(object_name,timeout=14000)
+            if index == 0 and item['kind'] == 'car' and width == 390:
+                steer(x)
+                expect(troops).to_have_text(str(12-item['amount']),timeout=10000)
+                expect(page.locator('.runner-delta[data-kind=loss]').first).to_have_text('−'+str(item['amount']))
+                capture('impacto')
+            else:
+                steer(x if item['kind']=='pod' else 565 if x<0 else -565)
+            if index == 0 and item['kind'] == 'pod' and width == 390:
+                expect(page.locator('.runner-delta[data-kind=gain]').first).to_have_text('+'+str(item['amount']),timeout=10000)
+        expect(runner).to_have_attribute('data-phase','gate',timeout=20000)
+        left=page.locator('.runner-portals button').first
+        right=page.locator('.runner-portals button').last
+        assert left.bounding_box()['height']>=44 and right.bounding_box()['height']>=44
+        assert left.bounding_box()['x']+left.bounding_box()['width'] < right.bounding_box()['x']
+        if index==0:
+            coords=left.bounding_box()
+            page.wait_for_timeout(350)
+            assert left.bounding_box()==coords
+            capture('portales')
+        answer=(next(value for value in gate['answers'] if value!=gate['product']) if index==0 and width==390 else gate['product'])
+        page.get_by_role('button',name=str(answer),exact=True).click()
+        expect(runner).to_have_attribute('data-phase','feedback',timeout=14000)
+        if answer==gate['product']:
+            expect(page.locator('.runner-message h2')).to_have_text('¡Pods desbloqueados!')
+            if width==390 and index==1: capture('refuerzos')
+        else:
+            expect(page.locator('.runner-message h2')).to_have_text('El portal no se abrió')
+        if gate['drones']:
+            expect(runner).to_have_attribute('data-phase','rally',timeout=12000)
+            if 'Desvío de rescate' in page.locator('.runner-message h2').inner_text():
+                expect(runner).to_have_attribute('data-phase','detour',timeout=12000)
+                detour=page.evaluate('''async object => (await import('/runner-road.js')).steerCm((await import('/runner-road.js')).propX(object))''',gate['detour'][0])
+                steer(detour)
+                expect(page.locator('.runner-road-alert')).to_contain_text('Trampa de Ultrón',timeout=14000)
+                steer(565 if detour<0 else -565)
+            expect(runner).to_have_attribute('data-phase','battle',timeout=16000)
+            expect(page.locator('.runner-delta[data-kind=loss]').first).to_be_visible(timeout=12000)
+            assert int(page.locator('[data-runner-drones]').inner_text()) < gate['drones']
+            if index==1: capture('combate')
+        expect(runner).to_have_attribute('data-phase','complete' if index==len(gates)-1 else 'road',timeout=15000)
+    if rounds>1: capture('mision-cumplida')
+    assert not errors, errors
+    assert not writes, writes
+    print(f'{width}×{height} {"Babylon.js" if webgl else "2D"}: {rounds} cruces verificados, Administrador sin escrituras.', flush=True)
+    page.close()
+
+
+def main():
+    cli=argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('base')
+    cli.add_argument('captures',type=Path)
+    cli.add_argument('--private-model',type=Path)
+    cli.add_argument('--mobile-only',action='store_true')
+    args=cli.parse_args()
+    args.captures.mkdir(parents=True,exist_ok=True)
+    with sync_playwright() as pw:
+        chromium=os.environ.get('CHROMIUM_EXECUTABLE','/usr/bin/chromium')
+        browser=pw.chromium.launch(executable_path=chromium,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+        for width,height in [(390,844)] if args.mobile_only else [(390,844),(320,620),(1280,920)]:
+            verify(browser,args.base.rstrip('/'),args.captures,width,height,True,args.private_model)
+        browser.close()
+        if not args.mobile_only:
+            browser=pw.chromium.launch(executable_path=chromium,args=['--no-sandbox','--disable-webgl'])
+            verify(browser,args.base.rstrip('/'),args.captures,360,700,False)
+            browser.close()
+
+
+if __name__ == '__main__':
+    main()

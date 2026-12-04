@@ -8,7 +8,7 @@
 
 **Diseño del juego** [Plan de multiplicaciones](../../H2O_STUDIO_JUEGOS_MULTIPLICACIONES.md)
 
-La cabecera común y el progreso de los cruces preceden a la ciudad. Los botones de carril y el desplazamiento sobre el escenario controlan el escuadrón. Los dos portales son botones activables por toque y teclado. La cámara elevada sigue al escuadrón en una escena WebGL 2 con geometría, iluminación y profundidad. Los números de las puertas se proyectan desde las posiciones 3D al lienzo. Elegir un portal hace que la formación cruce físicamente la puerta antes de aplicar el resultado. Las preguntas, los contadores, los avisos y los resultados son contenido de interfaz.
+La cabecera común y el progreso de los cruces preceden a la ciudad. Se dirige el escuadrón con un deslizamiento, un control continuo o las flechas del teclado. Los dos portales son botones activables por toque y teclado. La cámara elevada sigue al escuadrón en una escena Babylon.js sobre WebGL 2. La avenida tiene seis carriles y el movimiento lateral conserva posiciones intermedias. Los obstáculos móviles usan la posición de la formación y el ancho efectivo del objeto. Los números de las puertas se proyectan desde las posiciones 3D al lienzo. Elegir un portal hace que la formación cruce físicamente la puerta antes de aplicar el resultado. Las preguntas, los contadores, los avisos y los resultados son contenido de interfaz.
 
 Cada cruce tiene una operación y dos resultados. El acierto abre un grupo de pods que suma el producto en armaduras. Un error conserva el escuadrón y muestra la solución. El nivel Inicial muestra apoyo de grupos con tiempo libre. El nivel Experto tiene cinco cruces. Las fuerzas enemigas se fijan al generar el recorrido y el desvío de rescate da una oportunidad si el paso directo resulta insuficiente.
 
@@ -20,7 +20,7 @@ Cada formación lleva su total encima, con cian para las armaduras aliadas y roj
 
 La semilla y las decisiones guardadas permiten reconstruir la partida en otro dispositivo. El modo Administrador usa una partida de prueba. Los fallos de conducción y el tiempo agotado quedan en el estado del juego. Las respuestas elegidas aparecen en Mi progreso como selección de portales.
 
-Las construcciones bajas y el vehículo cargan modelos de Kenney. Los rascacielos, las armaduras y los obstáculos restantes usan geometría propia. En dispositivos sin WebGL 2, el juego ofrece una vista simplificada y la identifica en pantalla. [Créditos de recursos](../../../public/assets/runner/CREDITS.md)
+El vehículo carga un modelo de Kenney. Iron Man utiliza la malla de Aneeq Ayounas adaptada con texturas y articulaciones. Los drones conservan el modelo de H2O. Los rascacielos y los obstáculos restantes usan geometría propia. En dispositivos sin WebGL 2, el juego ofrece una vista simplificada y la identifica en pantalla. [Créditos de recursos](../../../public/assets/runner/CREDITS.md)
 
 [Captura histórica de la primera versión](../captures/deploy-545f9d7/18-carrera-refuerzos.jpg) a 390 px con datos de prueba.
 
@@ -31,3 +31,5 @@ Las construcciones bajas y el vehículo cargan modelos de Kenney. Los rascacielo
 [Pods al abrirse](../captures/deploy-87b2014/18-pods-apertura.jpg) y [refuerzos incorporándose](../captures/deploy-87b2014/18-refuerzos-incorporacion.jpg) en producción a 390 px con datos de prueba.
 
 [Portales con la cámara elevada](../captures/deploy-5b962fb/18-portales-camara-elevada.jpg) y [combate con contadores y cifras de bajas](../captures/deploy-5b962fb/18-combate-marcadores.jpg) en producción a 390 px con datos de prueba.
+
+Los halos usan `GlowLayer`, los impactos y refuerzos usan partículas de Babylon.js y el aviso en la calzada usa sus cajas de colisión. La evaluación del cruce y del impacto conserva un registro determinista para poder reanudarlo. La versión de ronda diferencia las partidas antiguas de las nuevas sin cambiar los identificadores de respuestas.

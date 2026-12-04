@@ -118,3 +118,54 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
   assert.equal(recruitmentFrame([full],batch.at+RECRUIT_DISTANCE+.1,0).incoming,0);
   console.log('Apertura gradual, incorporación a cada fila y recuento exacto de refuerzos.');
 }
+
+{
+  const { MAX_STEER, hitsProp, propX, steerCm } = await import('../public/runner-road.js');
+  const occupied = new Set();
+  let races = 0;
+  for (const level of [1,2,3]) for (let seed=1;seed<=105;seed++) {
+    let run={ id:`99887766-5432-1234-9876-${String(seed).padStart(12,'0')}`,
+      tables:[6,7,8], level, elapsed:0, limit:10, version:2, position:0, travel:0, events:[] };
+    const course=runnerCourse(run);
+    let state=restoreRunner(run,course);
+    let track=newTrack();
+    const action = event => {
+      const next = runnerEvent(run,course,state,event);
+      assert(next,`${event.type} failed at ${state.phase}`);
+      track=recordTravel(track,state,course[state.index],event);
+      ({run,state}=next);
+    };
+    assert.equal(runnerEvent(run,course,state,{type:'drive',value:MAX_STEER+1}),null);
+    for (let i=0;i<course.length;i++) {
+      const gate=course[i];
+      const steer = () => {
+        const obstacle=runnerRoad(gate,state)[state.road];
+        occupied.add(obstacle.lane);
+        const center=propX(obstacle);
+        const value=obstacle.kind==='pod' ? steerCm(center+.27) : center>0 ? -MAX_STEER : MAX_STEER;
+        assert.equal(hitsProp(obstacle,value,state.troops),obstacle.kind==='pod');
+        action({type:'drive',value});
+      };
+      while (state.phase==='road') steer();
+      action({type:'answer',value:gate.product,ms:1400});
+      action({type:'continue'});
+      if (state.phase==='rally') {
+        if (state.troops<=gate.drones) {
+          action({type:'detour'});
+          while (state.phase==='detour') steer();
+        }
+        action({type:'fight'});
+        assert(state.troops>0);
+        action({type:'continue'});
+      }
+    }
+    assert.equal(state.phase,'complete');
+    const saved=cleanRunner(JSON.parse(JSON.stringify({...run,position:-318,travel:701})));
+    assert.equal(saved.position,-318);
+    assert.equal(saved.travel,701);
+    assert.deepEqual(restoreRunner(saved,runnerCourse(saved)),state);
+    races++;
+  }
+  assert.equal(occupied.size,6);
+  console.log(`${races} partidas de seis carriles con colisiones continuas, recuperación y posiciones guardadas.`);
+}

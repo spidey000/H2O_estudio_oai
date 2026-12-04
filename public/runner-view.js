@@ -1,12 +1,16 @@
 import { RUNNER_NAME, RUNNER_KEY, RUNNER_PATH, runnerCourse, runnerEvent, restoreRunner, runnerAttempts, runnerRoad, neededReinforcements } from './runner-model.js';
 import { runnerFallback } from './runner-fallback.js';
 import { runnerOverlays } from './runner-overlays.js';
-import { LANE_WIDTH, recruitmentFrame } from './runner-formation.js';
+import { recruitmentFrame } from './runner-formation.js';
+import { driveX, LEGACY_LANE_WIDTH, MAX_STEER, ROAD_HALF, steerCm } from './runner-road.js';
 import { APPROACH, SPEED, TRAVEL, newTrack, recordTravel, roadFrame } from './runner-track.js';
 
 const difficulty = ['Inicial', 'Avanzado', 'Experto'];
 const numberList = new Intl.ListFormat('es', { type: 'conjunction' });
 const laneNames = ['izquierda', 'centro', 'derecha'];
+const gateSide = ROAD_HALF/2;
+const lateralSpeed = 14;
+const driveInstruction = 'Desliza sobre la calle o mantén pulsadas las flechas.';
 const roadNames = { car: 'Coche atravesado', rubble: 'Escombros', trap: 'Trampa de Ultrón', pod: 'Pod de refuerzos' };
 const approachDuration = APPROACH / SPEED;
 const crossingSpeed = SPEED * 1.65;
@@ -25,6 +29,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     <div class="runner-stage">
       <canvas aria-hidden="true"></canvas>
       <div class="runner-field" hidden>
+        <div class="runner-forecasts" aria-hidden="true"></div>
         <div class="runner-team"><span class="sr-only">Soldados de Hugo</span><b data-runner-troops></b><small data-runner-joining hidden></small></div>
         <div class="runner-enemies" hidden><span class="sr-only">Drones de Ultrón</span><b data-runner-drones></b></div>
       </div>
@@ -52,8 +57,9 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     track = recordTravel(track, previous, gate, event);
   });
   let lobby = true;
-  let lane = 1;
-  let visualLane = 0;
+  let targetX = 0;
+  let teamX = 0;
+  const keys = new Set();
   let drag = null;
   let crossing = null;
   let phaseTime = 0;
@@ -69,7 +75,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
   const driving = () => active() && ['road','detour'].includes(state.phase);
   const atGate = () => active() && state.phase === 'gate';
   const deciding = () => atGate() && phaseTime >= approachDuration;
-  const steering = () => driving() || (atGate() && !deciding()) || active() && ['feedback','rally'].includes(state.phase);
+  const steering = () => driving() || (atGate() && !deciding()) || active() && ['feedback','rally','battle'].includes(state.phase);
   function fallback() {
     const previousScene = scene;
     scene = null;
@@ -80,15 +86,17 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     const fallbackPaint = runnerFallback(canvas);
     paint = fallbackPaint;
     view.dataset.renderer = '2d';
+    delete view.dataset.engine;
     sceneStatus.textContent = 'Vista simplificada · WebGL 2 no disponible';
     sceneStatus.hidden = false;
   }
 
-  import('./runner-scene.js').then(({ runnerScene }) => {
+  import('./vendor/babylon-runner.js').then(({ runnerScene }) => {
     if (controller.signal.aborted) return;
     scene = runnerScene(canvas);
     paint = scene.draw;
     view.dataset.renderer = '3d';
+    view.dataset.engine = 'babylon';
     sceneStatus.hidden = true;
   }).catch(() => {
     if (!controller.signal.aborted) fallback();
@@ -102,15 +110,21 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
   const heading = (text, detail = '') => `<div class="runner-message" role="status"><h2 tabindex="-1">${text}</h2>${detail ? `<p>${detail}</p>` : ''}</div>`;
   const action = (id, label, style = 'primary') => `<button type="button" class="button ${style}" data-runner="${id}">${label}</button>`;
 
-  function renderLanes(note) {
-    if (!controls.querySelector('.runner-lanes')) {
-      controls.innerHTML = `<div class="runner-lanes" aria-label="Cambiar de carril">${laneNames.map((name,index) =>
-        `<button type="button" data-lane="${index}" aria-pressed="${index === lane}">${name}</button>`).join('')}</div>
+  function renderSteering(note) {
+    if (!controls.querySelector('.runner-steering')) {
+      controls.innerHTML = `<label class="runner-steering"><span>‹</span>
+        <input type="range" min="-${limitX()*100}" max="${limitX()*100}" value="${Math.round(targetX*100)}" aria-label="Posición del escuadrón"><span>›</span></label>
         <p class="runner-instruction"></p>`;
     }
-    const instruction = controls.querySelector('.runner-instruction');
-    if (instruction.textContent !== note) instruction.textContent = note;
+    controls.querySelector('.runner-instruction').textContent = note;
   }
+
+  const limitX = () => run?.version === 2 ? MAX_STEER/100 : LEGACY_LANE_WIDTH;
+  const setSteering = value => {
+    targetX = Math.max(-limitX(),Math.min(limitX(),value));
+    const slider = controls.querySelector('.runner-steering input');
+    if (slider) slider.value = Math.round(targetX*100);
+  };
 
   function render(focus = false) {
     hud.hidden = !active();
@@ -123,7 +137,8 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
         <div class="runner-fields"><label>Nivel<select name="level">${difficulty.map((name,i) => `<option value="${i+1}" ${i+1>maxLevel ? 'disabled' : ''} ${i+1===maxLevel ? 'selected' : ''}>${name}</option>`).join('')}</select></label>
         <label>Tiempo por cruce<select name="limit"><option value="0">Sin límite</option><option value="7">7 segundos</option><option value="10">10 segundos</option><option value="15">15 segundos</option><option value="20">20 segundos</option></select></label></div>
         <button type="submit" class="button ${state ? 'secondary' : 'primary'}" ${tables.length ? '' : 'disabled'}>Iniciar nueva partida</button>
-      </form>`;
+      </form><details class="runner-credits"><summary>Créditos</summary>
+      <p><a href="https://sketchfab.com/3d-models/low-poly-iron-man-97ea1d796c1843579109b2d1db99dd56">Low Poly Iron Man</a> de Aneeq Ayounas (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Adaptado con articulaciones y una malla simplificada. Vehículo de Kenney (CC0).</p></details>`;
       return;
     }
     const gate = course[state.index];
@@ -137,31 +152,31 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
       const road = runnerRoad(gate, state);
       const object = road[state.road];
       const delta = state.delta ? ` · ${state.delta > 0 ? '+' : '−'}${Math.abs(state.delta)} soldados` : '';
-      panel.innerHTML = `<p class="runner-road-alert" role="status">${roadNames[object.kind]} · ${laneNames[object.lane]}${delta}</p>`;
-      renderLanes('Desliza o toca un carril.');
+      panel.innerHTML = `<p class="runner-road-alert" role="status">${roadNames[object.kind]} · ${object.continuous ? `carril ${object.lane+1} de 6` : laneNames[object.lane]}${delta}</p>`;
+      renderSteering(driveInstruction);
     } else if (atGate() && !deciding()) {
       panel.innerHTML = '<p class="runner-road-alert" role="status">Portales a la vista</p>';
-      renderLanes('El escuadrón se aproxima al cruce.');
+      renderSteering('El escuadrón se aproxima al cruce.');
     } else if (deciding()) {
       panel.innerHTML = `<div class="runner-equation"><h2 tabindex="-1">${equation} = ?</h2>
         ${run.level === 1 && !run.limit ? `<p>${gate.table} pods · ${gate.factor} por pod</p>` : ''}
         ${run.limit ? '<small class="runner-clock" aria-label="Tiempo restante"></small>' : ''}</div>
         <div class="runner-portals" aria-label="Elige el portal correcto">${gate.answers.map((answer,index) => `<button type="button" data-answer="${index}"><span>${answer}</span></button>`).join('')}</div>`;
-      controls.innerHTML = '<p class="runner-instruction">Desliza o toca el portal correcto.</p>';
+      controls.innerHTML = '<p class="runner-instruction">Toca un resultado o desliza hacia su portal.</p>';
     } else if (state.phase === 'feedback') {
       const correct = state.choice === gate.product;
       panel.innerHTML = heading(correct ? '¡Pods desbloqueados!' : state.choice === null ? 'Tiempo agotado' : 'El portal no se abrió',
         `${equation} = ${gate.product}${correct ? ` · +${gate.product} soldados` : ''}`);
-      renderLanes(gate.drones ? `Próxima batalla: ${gate.drones} drones.` : 'El escuadrón sigue hacia el próximo cruce.');
+      renderSteering(gate.drones ? `Próxima batalla: ${gate.drones} drones.` : 'El escuadrón sigue hacia el próximo cruce.');
     } else if (state.phase === 'rally') {
       const rescue = needsRescue(gate);
       panel.innerHTML = heading(rescue ? 'Desvío de rescate' : boss ? 'Núcleo de Ultrón' : 'Patrulla de Ultrón',
         rescue ? `Hay un pod con +${neededReinforcements(state.troops, gate.drones)} soldados por delante.` :
           `${state.troops} soldados frente a ${gate.drones} drones`);
-      renderLanes(rescue ? 'Sigue al escuadrón por el desvío.' : 'El escuadrón entra en combate.');
+      renderSteering(rescue ? 'Sigue al escuadrón por el desvío.' : 'El escuadrón entra en combate.');
     } else if (state.phase === 'battle') {
       panel.innerHTML = heading('Batalla de armaduras', '<b data-battle-count></b>');
-      controls.innerHTML = '<p class="runner-instruction">La formación sigue avanzando.</p>';
+      renderSteering('La formación sigue avanzando.');
     } else if (state.phase === 'retreat') {
       panel.innerHTML = heading('Escuadrón replegado', 'J.A.R.V.I.S. ha puesto a salvo las armaduras.');
       controls.innerHTML = state.detour ? `<p>Se agotaron los refuerzos de este tramo.</p>
@@ -189,9 +204,10 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     const delta = next.state.troops - state.troops;
     track = recordTravel(track, state, gate, event);
     distance = track.distance;
-    if (event.type === 'drive' || event.type === 'answer') overlays.change(delta,distance,visualLane * LANE_WIDTH);
+    if (event.type === 'drive' || event.type === 'answer') overlays.change(delta,distance,teamX);
     if (state.phase === 'battle') battleLosses(Math.min(state.before,gate.drones),true);
     ({ run, state } = next);
+    if (run.version === 2) run = { ...run, position: steerCm(teamX) };
     phaseTime = 0;
     if (phaseChanged) {
       gateTime = 0;
@@ -199,7 +215,6 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
       drag = null;
     }
     if (state.phase === 'battle') {
-      lane = 1;
       reportedLosses = 0;
       lastBattleSignal = 0;
     }
@@ -213,7 +228,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     if (!deciding() || paused() || crossing) return;
     const ms = Math.min(3600000, Math.round(gateTime));
     const timedOut = run.limit && ms >= run.limit * 1000;
-    setLane(timedOut ? 1 : index === 0 ? 0 : 2);
+    setSteering(timedOut ? 0 : (index === 0 ? -1 : 1)*gateSide);
     crossing = { event: {
       type: 'answer', value: timedOut ? null : course[state.index].answers[index],
       ms: timedOut ? run.limit * 1000 : ms
@@ -224,19 +239,22 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     });
   }
 
-  function setLane(value) {
-    lane = Math.max(0, Math.min(2, value));
-    controls.querySelectorAll('[data-lane]').forEach((button,index) => button.setAttribute('aria-pressed', String(index === lane)));
-  }
-
   function flush(finishCrossing = false) {
     drag = null;
+    if (!active()) return;
     if (finishCrossing && crossing) {
       commit(crossing.event);
       return;
     }
     const elapsed = Math.min(3600000, Math.floor(gateTime));
-    if (deciding() && elapsed > run.elapsed) {
+    if (run.version === 2) {
+      const position = steerCm(teamX);
+      const travel = Math.floor(phaseTime);
+      if (run.position !== position || run.travel !== travel || deciding() && elapsed > run.elapsed) {
+        run = { ...run, position, travel, elapsed: deciding() ? elapsed : run.elapsed };
+        save(run);
+      }
+    } else if (deciding() && elapsed > run.elapsed) {
       run = { ...run, elapsed };
       save(run);
     }
@@ -263,7 +281,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     if (phaseTime < length / SPEED) return;
     const gate = course[state.index];
     if (phase === 'gate') render(true);
-    else if (driving()) commit({ type: 'drive', value: lane });
+    else if (driving()) commit({ type: 'drive', value: run.version === 2 ? steerCm(teamX) : Math.round(teamX/LEGACY_LANE_WIDTH)+1 });
     else if (phase === 'rally') commit({ type: needsRescue(gate) ? 'detour' : 'fight' });
     else if (phase === 'retreat') commit({ type: 'rescue' });
     else commit({ type: 'continue' });
@@ -272,7 +290,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
   function battleLosses(total, end = false) {
     if (total <= reportedLosses || !end && phaseTime-lastBattleSignal < 320) return;
     const change = reportedLosses-total;
-    overlays.change(change,distance,visualLane * LANE_WIDTH,false,-1.2);
+    overlays.change(change,distance,teamX,false,-1.2);
     overlays.change(change,distance,0,true);
     reportedLosses = total;
     lastBattleSignal = phaseTime;
@@ -286,7 +304,12 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     wasPaused = blocked;
     if (!blocked) {
       overlays.advance(dt);
-      if (active()) move(Math.min(dt,120), dt);
+      if (active()) {
+        if (steering() && !crossing && keys.size) setSteering(targetX + (Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))*lateralSpeed*Math.min(dt,120)/1000);
+        const diff = targetX-teamX;
+        teamX += Math.sign(diff)*Math.min(Math.abs(diff),lateralSpeed*Math.min(dt,120)/1000);
+        move(Math.min(dt,120), dt);
+      }
     }
     const phase = active() ? state.phase : 'lobby';
     const gate = active() ? course[state.index] : null;
@@ -298,7 +321,8 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     const moving = active() && !blocked && (!deciding() || Boolean(crossing)) &&
       phase !== 'complete' && !(phase === 'retreat' && state.detour);
     const battleTime = phase === 'battle' ? Math.min(1, phaseTime * SPEED / TRAVEL.battle) : 0;
-    const lost = phase === 'battle' ? Math.floor(Math.min(state.before,gate.drones)*battleTime) : 0;
+    const melee = Math.max(0,(battleTime-.46)/.54);
+    const lost = phase === 'battle' ? Math.floor(Math.min(state.before,gate.drones)*melee) : 0;
     const count = panel.querySelector('[data-battle-count]');
     if (count) {
       battleLosses(lost);
@@ -311,21 +335,21 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
       return;
     }
     lastPaint = now;
-    visualLane += (lane-1-visualLane) * .34;
     const world = active() ? roadFrame(track, state, gate, distance, course[state.index+1])
       : { objects: [], supply: [], portal: null };
     const troops = phase === 'battle' ? state.before-lost : active() ? state.troops : 12;
-    const recruitment = recruitmentFrame(active() ? track.batches : [], distance, visualLane * LANE_WIDTH);
+    const recruitment = recruitmentFrame(active() ? track.batches : [], distance, teamX);
     const formed = Math.max(0, troops - recruitment.incoming);
     const enemyVisible = active() && gate?.drones && ['feedback','rally','battle'].includes(phase);
-    const enemyZ = phase === 'battle' ? -10.6 + 10.5*battleTime :
+    const enemyZ = phase === 'battle' ? -10.6 + 10.1*Math.min(1,battleTime/.6) :
       -20.6 + phaseTime*SPEED - (phase === 'feedback' ? TRAVEL.feedback : 0);
     const drones = enemyVisible ? gate.drones - lost : 0;
-    const points = paint({ phase, distance, lane: visualLane, moving, ...world,
-      troops, recruitment, drones, battleTime, enemyZ,
+    const points = paint({ phase, distance, teamX, moving, ...world,
+      troops, recruitment, drones, battleTime, enemyZ, dt: Math.min(dt,66),
       impacts: overlays.impacts(distance), final: state?.index === course?.length-1 });
     overlays.render(points,formed,drones,recruitment.incoming,active());
-    if (points.portals.length && phase === 'gate') {
+    if (points.models) view.dataset.models = 'ready';
+    if (points.portals.length === 2 && phase === 'gate') {
       panel.querySelectorAll('[data-answer]').forEach((button,index) => {
         button.style.setProperty('--gate-x', `${points.portals[index].x.toFixed(2)}%`);
         button.style.setProperty('--gate-y', `${points.portals[index].y.toFixed(2)}%`);
@@ -339,13 +363,13 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     event.preventDefault();
     const settings = new FormData(event.target);
     if (!tables.length || ![1,2,3].includes(Number(settings.get('level'))) || Number(settings.get('level')) > maxLevel) return;
-    run = { id: crypto.randomUUID(), tables, level: Number(settings.get('level')), limit: Number(settings.get('limit')), elapsed: 0, events: [] };
+    run = { id: crypto.randomUUID(), tables, level: Number(settings.get('level')), limit: Number(settings.get('limit')), elapsed: 0, events: [], version: 2, position: 0, travel: 0 };
     course = runnerCourse(run);
     state = restoreRunner(run, course);
     track = newTrack();
     overlays.clear();
     lobby = false;
-    lane = 1;
+    targetX = teamX = 0;
     phaseTime = distance = gateTime = 0;
     save(run);
     render(true);
@@ -354,16 +378,15 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
   root.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button || paused()) return;
-    if (button.hasAttribute('data-lane') && steering()) setLane(Number(button.dataset.lane));
     if (button.hasAttribute('data-answer')) choose(Number(button.dataset.answer));
     const actionId = button.dataset.runner;
     if (actionId === 'resume' && lobby && run && state) {
       lobby = false;
-      phaseTime = state.phase === 'gate' ? approachDuration : 0;
+      phaseTime = run.version === 2 ? Math.min(run.travel ?? 0,(TRAVEL[state.phase] ?? 0)/SPEED) : state.phase === 'gate' ? approachDuration : 0;
+      if (state.phase === 'gate' && (run.elapsed || phaseTime >= approachDuration-1)) phaseTime = approachDuration;
       gateTime = run.elapsed;
-      distance = track.distance + (state.phase === 'gate' ? APPROACH : 0);
-      lane = run.events.findLast(event => event.type === 'drive')?.value ?? 1;
-      visualLane = lane-1;
+      distance = track.distance + phaseTime*SPEED;
+      targetX = teamX = run.version === 2 ? driveX(run.position ?? 0,true) : driveX(run.events.findLast(event => event.type === 'drive')?.value ?? 1,false);
       render(true);
     } else if (actionId === 'lobby') {
       lobby = true;
@@ -373,13 +396,17 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     }
   },options);
 
+  root.addEventListener('input', event => {
+    if (steering() && !paused() && event.target.matches('.runner-steering input')) setSteering(Number(event.target.value)/100);
+  },options);
   stage.addEventListener('pointerdown', event => {
-    if (event.target !== canvas || (!steering() && !deciding()) || paused() || crossing) return;
-    drag = { id: event.pointerId, x: event.clientX, lane, portal: deciding() };
+    if (drag || !event.isPrimary || event.button !== 0 || event.target !== canvas || (!steering() && !deciding()) || paused() || crossing) return;
+    drag = { id: event.pointerId, x: event.clientX, start: targetX, portal: deciding() };
     stage.setPointerCapture(event.pointerId);
   },options);
   stage.addEventListener('pointermove', event => {
-    if (drag?.id === event.pointerId && !drag.portal) setLane(drag.lane+Math.round((event.clientX-drag.x)/(canvas.clientWidth*.19)));
+    if (drag?.id === event.pointerId && !drag.portal && steering() && !paused())
+      setSteering(drag.start + (event.clientX-drag.x)*2.65*limitX()/canvas.clientWidth);
   },options);
   stage.addEventListener('pointerup', event => {
     if (drag?.id !== event.pointerId) return;
@@ -387,19 +414,22 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     const wasPortal = drag.portal;
     drag = null;
     if (wasPortal && Math.abs(movement) >= 26) choose(movement < 0 ? 0 : 1);
-    if (!wasPortal && Math.abs(movement) < 8) setLane(Math.floor((event.clientX-canvas.getBoundingClientRect().left)/canvas.clientWidth*3));
+    else if (!wasPortal && steering() && !paused() && Math.abs(movement) < 7)
+      setSteering(((event.clientX-canvas.getBoundingClientRect().left)/canvas.clientWidth-.5)*2*limitX());
   },options);
   stage.addEventListener('pointercancel', () => { drag = null; },options);
+  stage.addEventListener('lostpointercapture', () => { drag = null; },options);
   document.addEventListener('keydown', event => {
-    if (!active() || paused() || event.altKey || event.ctrlKey || event.metaKey ||
+    if (!active() || paused() || crossing || event.altKey || event.ctrlKey || event.metaKey ||
         event.target.closest('a,select,input,textarea') || !['ArrowLeft','ArrowRight'].includes(event.key)) return;
-    if ((!steering() && !deciding()) || crossing) return;
+    if ((!steering() && !deciding())) return;
     event.preventDefault();
-    const step = event.key === 'ArrowLeft' ? -1 : 1;
-    if (steering()) setLane(lane+step);
-    else panel.querySelector(`[data-answer="${step === -1 ? 0 : 1}"]`)?.focus({ preventScroll: true });
+    if (steering()) keys.add(event.key);
+    else panel.querySelector(`[data-answer="${event.key === 'ArrowLeft' ? 0 : 1}"]`)?.focus({ preventScroll: true });
   },options);
-  document.addEventListener('visibilitychange', () => { previous = performance.now(); drag = null; },options);
+  document.addEventListener('keyup', event => keys.delete(event.key),options);
+  window.addEventListener('blur', () => keys.clear(),options);
+  document.addEventListener('visibilitychange', () => { previous = performance.now(); drag = null; keys.clear(); },options);
   render();
   frame = requestAnimationFrame(tick);
   return {

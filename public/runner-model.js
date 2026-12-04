@@ -1,3 +1,5 @@
+import { hitsProp, LANES, MAX_STEER } from './runner-road.js';
+
 export const RUNNER_NAME = 'Carrera de refuerzos';
 export const RUNNER_PATH = '#/matematicas/escudron';
 export const RUNNER_KEY = 'mixed:runner';
@@ -17,8 +19,10 @@ function randomFor(seed) {
   };
 }
 
-export function runnerCourse({ id, tables, level }) {
+export function runnerCourse({ id, tables, level, version }) {
   const random = randomFor(id);
+  const continuous = version === 2;
+  const lanes = continuous ? LANES : 3;
   const gates = [];
   const count = level === 3 ? 5 : 4;
   const pool = tables.flatMap(table => tableNumbers.map(factor => ({ table, factor })));
@@ -33,19 +37,19 @@ export function runnerCourse({ id, tables, level }) {
     const answers = [product, table * neighbour];
     if (random(2)) answers.reverse();
     const road = [
-      { kind: index % 2 ? 'rubble' : 'car', lane: random(3), amount: 2 + Number(level > 1) },
-      { kind: 'pod', lane: random(3), amount: 2 + random(3) },
-      ...(level > 1 ? [{ kind: 'trap', lane: random(3), amount: level + 1 }] : [])
+      { kind: index % 2 ? 'rubble' : 'car', lane: random(lanes), amount: 2 + Number(level > 1) },
+      { kind: 'pod', lane: random(lanes), amount: 2 + random(3) },
+      ...(level > 1 || continuous && index > 0 ? [{ kind: 'trap', lane: random(lanes), amount: level + 1 }] : [])
     ];
-    gates.push({ ...question, product, answers, road, flipped: level === 3 && random(2) === 1, drones: 0 });
+    gates.push({ ...question, product, answers, road: continuous ? road.map(prop => ({ ...prop, continuous })) : road, flipped: level === 3 && random(2) === 1, drones: 0 });
   }
   gates[1].drones = startTroops + gates[0].product + Math.floor((gates[1].product - 1) / 2);
   const remaining = gates.reduce((total, gate) => total + gate.product, startTroops - gates[1].drones);
   gates.at(-1).drones = Math.max(1, remaining - Math.max(1, Math.ceil(gates.at(-1).product / 2)));
   for (const gate of gates) {
     if (!gate.drones) continue;
-    const lane = random(3);
-    gate.detour = [{ kind: 'pod', lane }, { kind: 'trap', lane, amount: 4 }];
+    const lane = random(lanes);
+    gate.detour = [{ kind: 'pod', lane, continuous }, { kind: 'trap', lane, amount: 4, continuous }];
   }
   return gates;
 }
@@ -67,10 +71,11 @@ function transition(state, event, course, limit) {
   const gate = course[state.index];
   const { type, value } = event;
   if (state.phase === 'road' || state.phase === 'detour') {
-    if (type !== 'drive' || !isInteger(value, 0, 2)) return null;
-    const road = runnerRoad(gate, state);
+    const road = runnerRoad(gate,state);
     const object = road[state.road];
-    const hit = object.lane === value;
+    const edge = object.continuous ? MAX_STEER : 2;
+    if (type !== 'drive' || !isInteger(value, object.continuous ? -edge : 0, edge)) return null;
+    const hit = hitsProp(object,value,state.troops);
     const delta = hit ? object.kind === 'pod' ? object.amount : -Math.min(state.troops, object.amount) : 0;
     const index = state.road + 1;
     return { ...state, road: index, troops: state.troops + delta, delta,
@@ -121,7 +126,7 @@ export function runnerEvent(run, course, state, event) {
   if (run.events.length >= maxEvents) return null;
   const next = transition(state, event, course, run.limit);
   if (!next) return null;
-  return { state: next, run: { ...run, events: [...run.events, event], elapsed: 0 } };
+  return { state: next, run: { ...run, events: [...run.events, event], elapsed: 0, ...(run.version === 2 ? { travel: 0 } : {}) } };
 }
 
 export function cleanRunner(value) {
@@ -131,11 +136,14 @@ export function cleanRunner(value) {
       !isInteger(value.limit, 0, 120) || !isInteger(value.elapsed, 0, 3600000) ||
       !Array.isArray(value.events) || value.events.length > maxEvents ||
       !value.events.every(event => event && typeof event.type === 'string')) return null;
-  const { id, tables, level, limit, elapsed, updated } = value;
+  const { id, tables, level, limit, elapsed, updated, version, position, travel } = value;
+  if (version !== undefined && version !== 2 || version === 2 &&
+      (!isInteger(position ?? 0, -MAX_STEER, MAX_STEER) || !isInteger(travel ?? 0, 0, 10000))) return null;
   const events = value.events.map(({ type, value, ms }) => ({
     type, ...(['drive', 'answer'].includes(type) ? { value } : {}), ...(type === 'answer' ? { ms } : {})
   }));
-  const run = { id, tables, level, limit, elapsed, events, updated };
+  const run = { id, tables, level, limit, elapsed, events, updated,
+    ...(version === 2 ? { version, position: position ?? 0, travel: travel ?? 0 } : {}) };
   return restoreRunner(run, runnerCourse(run)) ? run : null;
 }
 

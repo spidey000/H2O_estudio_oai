@@ -1,444 +1,345 @@
-import {
-  Box3, BoxGeometry, CanvasTexture, CircleGeometry, CylinderGeometry, ExtrudeGeometry,
-  GLTFLoader, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D,
-  PlaneGeometry, Shape, SRGBColorSpace, TorusGeometry, Vector3
-} from './vendor/three-runner.js';
+import { Color3 } from '@babylonjs/core/Maths/math.color.js';
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.js';
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.js';
+import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder.js';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
+import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader.js';
+import { formationSlot, MAX_ALLIES, podOpening } from './runner-formation.js';
+import { ROAD_HALF, LANE_WIDTH } from './runner-road.js';
 
-import { armorGeometry, armorParts } from './runner-armor.js';
-import { formationSlot, LANE_WIDTH, MAX_ALLIES, podOpening } from './runner-formation.js';
-export const GATE_LANE = 2.72;
+export const color = hex => Color3.FromHexString(hex);
+const podPositions = [-1,1];
+const assetRoot = '/assets/runner/';
 
-const box = new BoxGeometry(1, 1, 1);
-const facets = new CylinderGeometry(.52, .66, 1, 5);
-const tube = new CylinderGeometry(1, 1, 1, 10);
-const rock = new CylinderGeometry(.2, .7, 1, 5);
-const shadow = new CircleGeometry(1, 16);
-const modelFolder = '/assets/runner/';
-const metal = (color, roughness = .51, metalness = .27) => new MeshStandardMaterial({ color, roughness, metalness });
-const luminous = (color, opacity = 1) => new MeshBasicMaterial({
-  color, opacity, transparent: opacity !== 1, depthWrite: opacity === 1, toneMapped: false
-});
-const object = new Object3D();
-
-function random(seed) {
-  return () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
+export function material(scene, hex, { glow = 0, alpha = 1, texture = null } = {}) {
+  const mat = new StandardMaterial(hex,scene);
+  mat.diffuseColor = color(hex);
+  mat.specularColor = new Color3(.13,.14,.17);
+  mat.emissiveColor = color(hex).scale(glow);
+  mat.alpha = alpha;
+  if (texture) mat.diffuseTexture = texture;
+  return mat;
 }
 
-function tex(width, height, draw) {
-  const canvas = Object.assign(document.createElement('canvas'), { width, height });
-  draw(canvas.getContext('2d'));
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
-}
+const node = (scene,name,parent) => {
+  const anchor = new TransformNode(name,scene);
+  if (parent) anchor.parent = parent;
+  return anchor;
+};
 
-function facadeTexture(seed, shades) {
-  const next = random(seed);
-  return tex(128, 256, ctx => {
-    const [wall, grid, dark] = shades;
-    ctx.fillStyle = wall; ctx.fillRect(0, 0, 128, 256);
-    for (let y = 0; y < 256; y += 16) {
-      ctx.fillStyle = grid; ctx.fillRect(0, y, 128, 2);
-      for (let x = 7; x < 128; x += 16) {
-        const picked = next();
-        ctx.fillStyle = '#181e2a'; ctx.fillRect(x-1, y+4, 10, 10);
-        ctx.fillStyle = picked < .11 ? '#e5a56a' : picked < .18 ? '#6aa2b4' : dark;
-        ctx.fillRect(x, y+5, 8, 8);
-        ctx.fillStyle = '#111a2466'; ctx.fillRect(x+4, y+5, 1, 8);
-      }
-    }
-    for (let i = 0; i < 1800; i++) {
-      ctx.fillStyle = next() < .5 ? '#1d16261f' : '#fcb89820';
-      ctx.fillRect(next()*128, next()*256, 1+next()*4, 1+next()*9);
-    }
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#1c1725b0';
-    ctx.beginPath(); ctx.moveTo(98,0); ctx.lineTo(82,40); ctx.lineTo(96,65); ctx.lineTo(80,94); ctx.stroke();
-  });
-}
-
-function roadTexture() {
-  const next = random(99);
-  return tex(512, 512, ctx => {
-    ctx.fillStyle = '#484352'; ctx.fillRect(0,0,512,512);
-    for (let i = 0; i < 22000; i++) {
-      ctx.fillStyle = next() < .51 ? '#25212a28' : '#d9ac8e23';
-      ctx.fillRect(next()*512, next()*512, 1+next()*2, 1+next()*3);
-    }
-    const marks = [176,336];
-    ctx.fillStyle = '#c9b396';
-    for (const x of marks) {
-      for (let y = 7; y<512; y+=128) {
-        ctx.fillRect(x,y,5,50);
-        ctx.fillStyle = '#897575'; ctx.fillRect(x+1,y+11,3,7); ctx.fillStyle = '#c9b396';
-      }
-    }
-    ctx.fillStyle = '#b58d69';
-    ctx.fillRect(12,0,3,512); ctx.fillRect(497,0,3,512);
-    for (let i=0;i<15;i++) {
-      const x = next()*512, y = next()*512, step = next()<.5 ? -1 : 1;
-      ctx.strokeStyle = '#231e2aad'; ctx.lineWidth = 1+next()*3;
-      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+step*20,y+22); ctx.lineTo(x+step*34,y+19);
-      ctx.lineTo(x+step*55,y+53); ctx.lineTo(x+step*(78+next()*33),y+49); ctx.stroke();
-    }
-  });
-}
-
-function place(group, geometry, material, x, y, z, width, height, depth, angle = 0) {
-  const mesh = new Mesh(geometry,material);
+export function block(scene,parent,mat,x,y,z,w,h,d) {
+  const mesh = CreateBox('placa',{ width:w,height:h,depth:d },scene);
+  mesh.material = mat;
+  mesh.parent = parent;
   mesh.position.set(x,y,z);
-  mesh.scale.set(width,height,depth);
-  mesh.rotation.y = angle;
-  group.add(mesh);
+  mesh.isPickable = false;
   return mesh;
 }
 
-function instance(mesh, index, x, y, z, sx, sy, sz, angle = 0, tilt = 0, roll = 0) {
-  object.position.set(x,y,z);
-  object.rotation.set(tilt,angle,roll,'YXZ');
-  object.scale.set(sx,sy,sz);
-  object.updateMatrix();
-  mesh.setMatrixAt(index, object.matrix);
+function cylinder(scene,parent,mat,x,y,z,diameter,height,tessellation=10) {
+  const mesh=CreateCylinder('disco',{ diameter,height,tessellation },scene);
+  mesh.material=mat; mesh.parent=parent; mesh.position.set(x,y,z); mesh.isPickable=false;
+  return mesh;
 }
 
-function model(loader, file, fill, size) {
-  const group = new Group();
-  group.add(fill);
-  loader.load(modelFolder + file, ({ scene }) => {
-    if (!group.parent || group.userData.disposed) {
-      disposeGroup(scene);
-      return;
-    }
-    const bounds = new Box3().setFromObject(scene);
-    const dimensions = bounds.getSize(new Vector3());
-    if (!dimensions.x || !dimensions.y || !dimensions.z) return;
-    const center = bounds.getCenter(new Vector3());
-    const scale = new Vector3(size[0]/dimensions.x,size[1]/dimensions.y,size[2]/dimensions.z);
-    const holder = new Group();
-    holder.scale.copy(scale);
-    scene.position.sub(new Vector3(center.x,bounds.min.y,center.z));
-    holder.add(scene);
-    fill.visible = false;
-    group.add(holder);
-  }, undefined, () => { /* Keep solid geometry when a model cannot be fetched. */ });
-  return group;
+export function hoop(scene,parent,mat,diameter=1.2) {
+  const mesh=CreateTorus('halo',{ diameter,thickness:.048,tessellation:30 },scene);
+  mesh.material=mat; mesh.parent=parent; mesh.isPickable=false;
+  return mesh;
 }
 
-function disposeGroup(group, reusable = []) {
-  const resources = new Set();
-  group.traverse(mesh => {
-    if (!mesh.isMesh) return;
-    resources.add(mesh.geometry);
-    for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-      resources.add(material);
-      for (const resource of Object.values(material)) if (resource?.isTexture) resources.add(resource);
-    }
-    if (mesh.isInstancedMesh) resources.add(mesh);
-  });
-  for (const resource of resources) if (!reusable.includes(resource)) resource.dispose();
-}
-
-export function destroyWorld(scene) {
-  // Primitive geometries are shared by all sessions in this module.
-  scene.traverse(object => { object.userData.disposed = true; });
-  disposeGroup(scene, [box, facets, tube, rock, shadow, ...armorGeometry]);
-}
-
-export function makeCity(scene) {
-  const scenery = new Group();
-  scene.add(scenery);
-  const road = new MeshStandardMaterial({ map: roadTexture(), roughness: .99, color: 0xc3b3bd });
-  const tileSize = 14;
-  const tileTotal = 11;
-  const tileGeometry = new PlaneGeometry(LANE_WIDTH*3.23,tileSize);
-  const paths = Array.from({ length: tileTotal }, (_, index) =>
-    place(scenery,tileGeometry,road,0,-.015,-index*tileSize,1,1,1));
-  for (const tile of paths) tile.rotation.x = -Math.PI/2;
-  const sidewalk = metal(0x73656e,.94,.04);
-  const curb = metal(0x96776c,.86,.04);
-  for (const side of [-1,1]) {
-    place(scenery,box,sidewalk,side*7.5,-.05,-59,5.9,.13,180);
-    place(scenery,box,curb,side*4.68,.04,-59,.22,.21,180);
-  }
-
-  const facades = [
-    new MeshStandardMaterial({ map: facadeTexture(112,['#575261','#726675','#38414d']), roughness: .91 }),
-    new MeshStandardMaterial({ map: facadeTexture(221,['#68606b','#7b6f72','#454351']), roughness: .89 }),
-    new MeshStandardMaterial({ map: facadeTexture(337,['#4d5364','#62647a','#333c4b']), roughness: .92 })
-  ];
-  const roof = metal(0x42404c,.92,.07);
-  const glass = metal(0x474455,.81,.21);
-  const next = random(704);
-  const blockCount = 15, span = blockCount * 8;
-  const buildings = facades.map(material => new InstancedMesh(box,material,blockCount*2));
-  const tops = new InstancedMesh(box,roof,blockCount*4);
-  const slabs = new InstancedMesh(rock,glass,blockCount*10);
-  const lamps = new InstancedMesh(box,metal(0x353b47,.7,.5),blockCount*2);
-  const lampHeads = new InstancedMesh(box,luminous(0xffc898),blockCount*2);
-  const skyline = facades.map(material => new InstancedMesh(box,material,blockCount*2));
-  const instances = [...buildings,...skyline,tops,slabs,lamps,lampHeads];
-  instances.forEach(mesh => { mesh.frustumCulled = false; scenery.add(mesh); });
-  const blocks = Array.from({ length: blockCount*2 }, (_, index) => {
-    const side = index < blockCount ? -1 : 1;
-    const x = side*(8.7+next()*2.2);
-    return { x, side, index, width: 4.3+next()*4.1, height: 8+next()*23, depth: 4+next()*3.5,
-      z: -(index%blockCount)*8-next()*2.4, rise: next()*12 };
-  });
-  const loader = new GLTFLoader();
-  const streetModels = ['building-small-a.glb','building-small-d.glb'].map((file,index) => {
-    const fill = new Group();
-    place(fill,box,roof,0,1.3,0,3.8,2.6,3);
-    const building = model(loader,file,fill,[3.8,2.6,3]);
-    building.position.x = index ? 7.1 : -7.1;
-    scenery.add(building);
-    return building;
-  });
-
-  function animate(distance) {
-    for (let i=0;i<tileTotal;i++) paths[i].position.z = 16 - ((i*tileSize-distance)%(tileSize*tileTotal)+tileSize*tileTotal)%(tileSize*tileTotal);
-    const slots = [0,0,0];
-    for (const b of blocks) {
-      const z = 20-((20-b.z-distance)%span+span)%span;
-      const style = b.index%3;
-      const slot = slots[style]++;
-      instance(buildings[style],slot,b.x,b.height/2,z,b.width,b.height,b.depth);
-      instance(skyline[style],slot,b.x*2.1,(b.height+b.rise)*.5,z-5,b.width*1.25,b.height+b.rise,b.depth*1.5);
-      instance(tops,b.index*2,b.x,b.height+.12,z,b.width*1.04,.24,b.depth*1.035);
-      instance(tops,b.index*2+1,b.x+b.side*.8,b.height+.7,z-.7,b.width*.41,1.4,b.depth*.4);
-      instance(slabs,b.index*5+4,b.x-b.side*b.width*.48,.6,z+1.25,b.width*.52,1.7,b.depth*.60,b.side*.28);
-      const verge = b.side*5.15;
-      instance(lamps,b.index,verge,1.46,z,.09,2.92,.1);
-      instance(lampHeads,b.index,verge-b.side*.17,2.9,z,.36,.076,.19);
-      for (let j=0;j<4;j++) {
-        const side = b.side*(4.83+j*.26);
-        instance(slabs,b.index*5+j,side,.15+j*.075,z+j*.44,.65-j*.06,.48+j*.055,.47,j+.12*z);
-      }
-    }
-    for (let i=0;i<buildings.length;i++) {
-      buildings[i].count = slots[i];
-      skyline[i].count = slots[i];
-    }
-    for (const mesh of instances) mesh.instanceMatrix.needsUpdate = true;
-    streetModels.forEach((building,index) => {
-      const z = (distance+index*39)%85;
-      building.position.z = z-65;
-    });
-  }
-  return animate;
-}
-
-function cutShape(width, height, cut) {
-  const shape = new Shape();
-  shape.moveTo(-width/2+cut,0); shape.lineTo(width/2-cut,0);
-  shape.lineTo(width/2,cut); shape.lineTo(width/2,height-cut); shape.lineTo(width/2-cut,height);
-  shape.lineTo(-width/2+cut,height); shape.lineTo(-width/2,height-cut); shape.lineTo(-width/2,cut);
-  shape.closePath();
-  return shape;
-}
-
-export function makeGates(scene) {
-  const frame = cutShape(3.9,3.75,.65);
-  const opening = cutShape(3.23,3.10,.53);
-  opening.curves.forEach(curve => {
-    curve.v1.y += .33; curve.v2.y += .33;
-  });
-  frame.holes.push(opening);
-  const shape = new ExtrudeGeometry(frame,{ depth:.48,bevelEnabled:false });
-  const inner = new ExtrudeGeometry(opening,{ depth:.035,bevelEnabled:false });
-  const frameMetal = metal(0x425968,.34,.72);
-  const slab = metal(0x283941,.58,.52);
-  const cyan = luminous(0x61ffef);
-  const sea = luminous(0x0d807d,.27);
-  const teal = luminous(0x49fff2,.36);
-  const rim = new TorusGeometry(.9,.032,5,36);
-  return [-1,1].map(side => {
-    const group = new Group();
-    group.position.x = side*GATE_LANE;
-    scene.add(group);
-    place(group,box,slab,0,.06,0,4.14,.12,2.2);
-    place(group,shape,frameMetal,0,.12,-.15,1,1,1);
-    place(group,inner,sea,0,.12,-.18,1,1,1);
-    const points = [[-1.11,.36],[1.11,.36],[1.65,.91],[1.65,2.80],[1.11,3.35],[-1.11,3.35],[-1.65,2.80],[-1.65,.91]];
-    points.forEach(([ax,ay],i) => {
-      const [bx,by] = points[(i+1)%points.length];
-      const line = place(group,box,cyan,(ax+bx)/2,(ay+by)/2,.36,Math.hypot(ax-bx,ay-by),.065,.055);
-      line.rotation.z = Math.atan2(by-ay,bx-ax);
-    });
-    place(group,rim,teal,0,1.86,.2,1.33,1.18,1);
-    place(group,box,cyan,0,.16,.99,3.38,.034,.14);
-    return group;
-  });
-}
-
-function makePod(shell, armour, energy) {
-  const group = new Group();
-  place(group,box,armour,0,.1,0,1.08,.2,.91);
-  place(group,box,shell,0,.75,-.30,.94,1.35,.13);
-  place(group,box,armour,0,1.47,0,1.04,.18,.83);
-  for (const x of [-.47,.47]) place(group,box,shell,x,.78,-.04,.12,1.29,.69);
-  const cabin = place(group,box,energy,0,.79,-.205,.69,1.05,.08);
-  const doors = [-1,1].map(side => {
-    const pivot = new Group();
-    pivot.position.set(side*.44,.2,.37);
-    group.add(pivot);
-    const x = -side*.22;
-    place(pivot,box,shell,x,.11,0,.44,.22,.11);
-    place(pivot,box,shell,x,1.12,0,.44,.19,.11);
-    place(pivot,box,energy,x,.65,0,.36,.91,.065);
-    place(pivot,box,armour,-side*.065,.65,.045,.095,1.05,.065);
-    return pivot;
-  });
-  return { group, open(fraction) {
-    doors.forEach((pivot,index) => { pivot.rotation.y = (index ? 1 : -1) * fraction * 1.64; });
-    cabin.scale.x = .69 * (1 - fraction * .55);
-    cabin.scale.y = 1.05 * (1 - fraction * .72);
-  } };
-}
-
-export function makeProps(scene) {
-  const rubble = metal(0x8c7774,.98,.05);
-  const rebar = metal(0x36353d,.63,.64);
-  const shell = metal(0x8597a1,.42,.49);
-  const podGlow = luminous(0x51f9ed,.62);
-  const trapGlow = luminous(0xff554d,.78);
-  const loader = new GLTFLoader();
-  return Array.from({ length: 4 }, () => {
-    const anchor = new Group();
-    scene.add(anchor);
-    const debris = new Group(), trap = new Group(), carFallback = new Group();
-    const pod = makePod(shell,rebar,podGlow);
-    for (let i=0;i<8;i++) {
-      place(debris,rock,rubble,(i%4-1.5)*.51,.19+(i%3)*.10,(i%3-1)*.52,.38+(i%2)*.49,.31+i*.041,.54,i);
-    }
-    for (let i=0;i<3;i++) {
-      const beam = place(debris,box,rebar,(i-1)*.26,.36,-.09,.035,.92,.035);
-      beam.rotation.x = .8; beam.rotation.z = i*.38;
-    }
-    place(trap,box,rebar,0,.052,0,2.18,.1,2.05);
-    for (let i=-3;i<=3;i++) place(trap,box,trapGlow,i*.29,.12,0,.09,.028,1.76);
-    place(trap,box,trapGlow,0,.13,-.97,2.06,.04,.055);
-    place(trap,box,trapGlow,0,.13,.97,2.06,.04,.055);
-    place(carFallback,box,rebar,0,.42,0,2.5,.75,1.63);
-    place(carFallback,box,metal(0x8b3c39),.16,.85,.11,1.36,.55,1.52);
-    const car = model(loader,'vehicle-truck-red.glb',carFallback,[2.8,1.45,1.66]);
-    car.rotation.y = .39;
-    anchor.add(car,debris,trap,pod.group);
-    const parts = { car, rubble: debris, trap, pod: pod.group };
-    return { anchor, parts, openPod: pod.open };
-  });
-}
-
-export function makeGateSupply(scene) {
-  const shell = metal(0x5d7786,.44,.47);
-  const armour = metal(0x31424f,.56,.58);
-  const energy = luminous(0x63ffe1,.65);
-  const pods = Array.from({ length: 10 }, () => {
-    const pod = makePod(shell,armour,energy);
-    pod.group.scale.setScalar(.91);
-    scene.add(pod.group);
-    return pod;
-  });
-  return supply => pods.forEach(({ group,open },index) => {
-    const state = supply[index];
-    group.visible = Boolean(state && state.z < 18);
-    if (!group.visible) return;
-    group.position.set(state.x,0,state.z);
-    open(podOpening(state.age,index));
-  });
-}
-
-export function makeCore(scene) {
-  const group = new Group();
-  scene.add(group);
-  const casing = metal(0x3f4554,.4,.6);
-  const hot = luminous(0xff705f);
-  place(group,tube,casing,0,.3,0,3.55,.6,3.55);
-  place(group,facets,casing,0,2,0,2.42,3.5,2.42);
-  place(group,tube,hot,0,2.36,0,1.22,1.9,1.22);
-  place(group,tube,casing,0,3.6,0,2.15,.35,2.15);
-  for (const x of [-2.5,2.5]) place(group,box,casing,x,1.15,0,.31,2.4,.31);
-  const coreRing = place(group,new TorusGeometry(1.43,.052,6,36),hot,0,2.29,0,1,1,1);
-  coreRing.rotation.x = Math.PI/2;
-  return group;
-}
-
-export function makeSquad(scene, enemies = false) {
-  const colors = enemies ? [0x788898,0x263348,0xa5adbd,0xff7967,0xa4b6c1,0xff4b53,0x475675]
-    : [0xc42343,0x322738,0xcd2342,0xa2ffff,0xf2bc60,0x61ffeb,0x8c1f31];
-  const [plate,joint,crown,visor,trim,reactor,accent] = colors;
-  const materials = { plate: metal(plate,.33,.41), joint: metal(joint,.79,.19), crown: metal(crown,.31,.40),
-    visor: luminous(visor), trim: metal(trim,.34,.39), reactor: luminous(reactor), accent: metal(accent,.48,.36) };
-  const bodyParts = armorParts(enemies);
-  const limit = enemies ? 30 : MAX_ALLIES;
-  const capacity = limit + 24;
-  const meshes = bodyParts.map(([geometry,key]) => new InstancedMesh(geometry,materials[key],capacity));
-  const shadows = new InstancedMesh(shadow,luminous(0x111422,.29),capacity);
-  const instances = [...meshes,shadows];
-  const baseScale = enemies ? .91 : .94;
-  for (const mesh of instances) { mesh.frustumCulled=false; scene.add(mesh); }
-  let previousCount = 0, previousDistance = 0;
-  let departing = [];
-
-  function drawActor(index, id, pose, distance, moving, reduceMotion) {
-    const { x, z, yaw = enemies ? Math.PI : 0, scale: multiplier = 1 } = pose;
-    const scale = baseScale * multiplier;
-    const phase = id * 1.36 + distance * 1.42;
-    const stride = reduceMotion || !moving ? 0 : Math.sin(phase) * .24;
-    const rise = reduceMotion || !moving ? 0 : Math.abs(Math.sin(phase)) * .095;
-    const cos = Math.cos(yaw), sin = Math.sin(yaw);
-    object.position.set(x,.022,z);
-    object.rotation.set(-Math.PI/2,0,0);
-    object.scale.set(scale*.49,scale*.37,1);
-    object.updateMatrix();
-    shadows.setMatrixAt(index,object.matrix);
-    for (let j=0;j<bodyParts.length;j++) {
-      const [,, dx,dy,dz,sx,sy,sz,limb = 0,roll = 0] = bodyParts[j];
-      const swing = stride*limb;
-      const front = dz + swing;
-      instance(meshes[j],index,x+(dx*cos+front*sin)*scale,(dy+rise+Math.max(0,-swing)*.20)*scale,
-        z+(front*cos-dx*sin)*scale,sx*scale,sy*scale,sz*scale,yaw,swing*.75,roll);
-    }
-  }
-
-  return (troops, x, z, distance, moving, reduceMotion, recruitment, reset = false) => {
-    const visible = Math.min(limit,troops);
-    if (reset || distance < previousDistance) {
-      previousCount = visible;
-      departing = [];
-    }
-    for (let i=visible;i<previousCount;i++) {
-      const start = formationSlot(i,x,z,enemies);
-      departing.push({ id: i, at: distance, ...start });
-    }
-    departing = departing.filter(actor => distance-actor.at < 3.7);
-    previousCount = visible;
-    previousDistance = distance;
-    let used = 0;
-    for (let i=0;i<visible;i++) {
-      const pose = recruitment?.slots.has(i) ? recruitment.slots.get(i) : formationSlot(i,x,z,enemies);
-      if (pose) drawActor(used++,i,pose,distance,moving,reduceMotion);
-    }
-    for (const pose of recruitment?.overflow ?? []) {
-      if (used >= capacity) break;
-      drawActor(used,used,pose,distance,moving,reduceMotion);
-      used++;
-    }
-    for (const actor of departing) {
-      if (used >= capacity) break;
-      const travel = distance - actor.at;
-      const side = actor.id % 2 ? -1 : 1;
-      drawActor(used++,actor.id,{ x: actor.x + side*travel*.15, z: actor.z + travel,
-        yaw: (enemies ? Math.PI : 0) + side*travel*.22, scale: 1 - travel/3.7 },distance,false,reduceMotion);
-    }
-    for (const mesh of instances) {
-      mesh.count=used;
-      mesh.instanceMatrix.needsUpdate=true;
-    }
+function randomMaker(seed) {
+  return () => {
+    seed = (Math.imul(seed,1664525)+1013904223)>>>0;
+    return seed/4294967296;
   };
 }
 
-export { luminous, place, box };
+function facade(scene,seed) {
+  const texture=new DynamicTexture('Fachada en ruinas',{width:256,height:512},scene,true);
+  const paint=texture.getContext();
+  const random=randomMaker(seed);
+  paint.fillStyle=seed%2 ? '#373649' : '#3f3944'; paint.fillRect(0,0,256,512);
+  for (let i=0;i<1900;i++) {
+    paint.fillStyle=random()>.5?'#b59d9a24':'#13141e2e'; paint.fillRect(random()*256,random()*512,1+random()*11,1+random()*3);
+  }
+  for (let row=0;row<13;row++) {
+    const y=row*39+6;
+    paint.fillStyle='#827279'; paint.fillRect(0,y+26,256,3);
+    for (let col=0;col<7;col++) {
+      const x=col*36+8, bright=random()>.87;
+      paint.fillStyle='#151c29'; paint.fillRect(x-2,y-2,24,24);
+      paint.fillStyle=bright?'#df9f73':random()>.5?'#374355':'#202638'; paint.fillRect(x,y,20,20);
+      paint.fillStyle=bright?'#7e514a':'#74819a'; paint.fillRect(x+10,y,1,20);
+    }
+  }
+  texture.update(false);
+  return texture;
+}
+
+function combine(scene, anchor, list) {
+  if (!list.length) return;
+  const mesh=Mesh.MergeMeshes(list,true,true,undefined,false,true);
+  if (mesh) { mesh.parent=anchor; mesh.isPickable=false; }
+}
+
+export function city(scene) {
+  const random = randomMaker(11784);
+  const base = material(scene,'#45404b');
+  const pavement=material(scene,'#72615d');
+  const steel=material(scene,'#424554');
+  const fracture=material(scene,'#322c34');
+  const lane=material(scene,'#ba9b82',{ glow:.09 });
+  const gold=material(scene,'#dc9c53',{ glow:.15 });
+  const light=material(scene,'#ffa264',{ glow:.8 });
+  const facades=[773,488].map(seed=>material(scene,'#e1c7c2',{texture:facade(scene,seed)}));
+  const length=19;
+  const chunks=Array.from({ length:10 }, (_,index) => {
+    const anchor=node(scene,`manzana ${index}`);
+    const meshes=[];
+    const piece=(mat,...args)=>{ const mesh=block(scene,anchor,mat,...args); meshes.push(mesh); return mesh; };
+    piece(base,0,-.20,0,ROAD_HALF*2+.38,.35,length+.025);
+    for (let j=0;j<7;j++) {
+      const direction=(random()-.5)*2.1, x=(random()-.5)*(ROAD_HALF*2-1), z=(random()-.5)*16;
+      piece(fracture,x,.001,z,.025,.009,.38+random()*.97).rotation.y=direction;
+      piece(fracture,x+.12,.002,z+.19,.026,.008,.36+random()*.38).rotation.y=direction+.62;
+    }
+    for (let i=1;i<6;i++) {
+      const x=-ROAD_HALF+i*LANE_WIDTH;
+      for (let j=-7.5;j<9;j+=3.8) piece(i===3?gold:lane,x,.007,j,.083,.012,1.66);
+    }
+    for (const side of podPositions) {
+      piece(pavement,side*(ROAD_HALF+.86),-.08,0,1.64,.28,length+.03);
+      piece(lane,side*(ROAD_HALF+.16),.07,0,.13,.21,length+.02);
+      for (let j=0;j<2;j++) {
+        const x=side*(11.7+random()*2),z=(j ? 4.65 : -4.85)+random()*1.3;
+        const width=5.8+random()*2, depth=6.9+random()*1.3, h=8+random()*14;
+        const tower=piece(facades[(j+index)%2],x,h/2,z,width,h,depth);
+        tower.rotation.z=(random()-.5)*.045;
+        piece(steel,x,h+.13,z,width*1.04,.36,depth*1.04).rotation.z=tower.rotation.z;
+        if (j===0 && index%2===0) {
+          piece(base,x-side*2.7,h*.52,z+.11,.7,1.7,depth*.8).rotation.x=.1;
+          piece(pavement,x-side*1.6,h*.82,z,width*.6,.18,depth*.87).rotation.z=side*.16;
+        }
+        for (let k=0;k<6;k++) {
+          const rubble=piece(k%2?pavement:steel,side*(7.02+random()*2.2),.12,z+(random()-.5)*6,.4+random()*.84,.2+random()*.38,.37+random()*.6);
+          rubble.rotation.set(random(),random()*3,random()*.4);
+        }
+      }
+      const post=piece(steel,side*7.42,1.52,2.4,.11,3.8,.12);
+      post.rotation.z=side*.13;
+      piece(light,side*7.05,3.4,2.4,.35,.12,.19);
+    }
+    combine(scene,anchor,meshes);
+    return anchor;
+  });
+  let segment = null;
+  return distance => {
+    const next=Math.floor(distance/length);
+    if (segment===next) { for (const entry of chunks) entry.position.z+=distance-entry.metadata; }
+    else for (let offset=-2;offset<chunks.length-2;offset++) {
+      const index=next+offset;
+      const entry=chunks[((index%chunks.length)+chunks.length)%chunks.length];
+      entry.position.z=distance-index*length;
+    }
+    for (const entry of chunks) entry.metadata=distance;
+    segment=next;
+  };
+}
+
+function barBetween(scene,parent,mat,a,b,width,depth) {
+  const dx=b[0]-a[0],dy=b[1]-a[1];
+  const beam=block(scene,parent,mat,(a[0]+b[0])/2,(a[1]+b[1])/2,0,width,Math.hypot(dx,dy),depth);
+  beam.rotation.z=-Math.atan2(dx,dy);
+  return beam;
+}
+
+export function gates(scene,palette) {
+  const root=node(scene,'Cruce doble');
+  const glass=[];
+  for (const side of podPositions) {
+    const frame=node(scene,'Portal',root);
+    frame.position.x=side*ROAD_HALF/2;
+    const wall=block(scene,frame,palette.glass,0,1.26,.014,ROAD_HALF-.44,2.37,.06);
+    glass.push(wall);
+    const border=[[-3.04,.08],[-3.04,1.85],[-2.50,2.54],[2.50,2.54],[3.04,1.85],[3.04,.08]];
+    for (let i=1;i<border.length;i++) {
+      barBetween(scene,frame,palette.steel,border[i-1],border[i],.28,.65);
+      const accent=barBetween(scene,frame,palette.cyan,border[i-1],border[i],.064,.038);
+      accent.position.z=.37;
+    }
+    block(scene,frame,palette.cyan,0,.022,0,ROAD_HALF-.32,.045,1.1);
+    for (let i=0;i<9;i++) block(scene,frame,palette.glass,(i-4)*.63,.67,.11,.027,1.32,.095);
+  }
+  return { root, glass };
+}
+
+export function pod(scene,palette,parent) {
+  const root=node(scene,'Cápsula Stark',parent);
+  const lids=[];
+  block(scene,root,palette.steel,0,.30,0,1.38,.54,1.10);
+  block(scene,root,palette.gold,0,.13,0,1.46,.17,1.20);
+  block(scene,root,palette.cyan,0,.52,0,1.24,.037,.94);
+  block(scene,root,palette.cyan,0,.33,.567,.54,.11,.035);
+  for (const side of podPositions) {
+    const hinge=node(scene,'Bisagra',root);
+    hinge.position.set(side*.69,.61,0);
+    block(scene,hinge,palette.steel,-side*.33,.064,0,.68,.18,1.09);
+    block(scene,hinge,palette.cyan,-side*.31,.158,.17,.48,.034,.09);
+    lids.push(hinge);
+  }
+  return {
+    root,
+    pose(open) { lids[0].rotation.z=open*1.77; lids[1].rotation.z=-open*1.77; }
+  };
+}
+
+export function propSet(scene,palette) {
+  let wreckLibrary;
+  let alive=true;
+  LoadAssetContainerAsync(assetRoot+'vehicle-truck-red.glb',scene).then(asset=>{
+    if (alive) wreckLibrary=asset;
+    else asset.dispose();
+  }).catch(()=>{});
+  const random=randomMaker(301);
+  const props=Array.from({ length:12 },()=>{
+    const root=node(scene,'Objeto de calle');
+    const supply=pod(scene,palette,root);
+    const car=node(scene,'Vehículo atravesado',root);
+    const placeholder=node(scene,'Carrocería',car);
+    block(scene,placeholder,palette.red,0,.43,0,2.3,.65,1.32);
+    block(scene,placeholder,palette.steel,-.19,.88,0,1.18,.43,1.27);
+    block(scene,placeholder,palette.amber,.31,.47,.68,.91,.085,.032);
+    car.rotation.y=.36;
+    const rubble=node(scene,'Escombros',root);
+    for (let i=0;i<9;i++) {
+      const rock=block(scene,rubble,i%2?palette.gravel:palette.steel,(random()-.5)*1.6,.18+(i%3)*.10,(random()-.5)*1.16,.22+random()*.69,.22+random()*.31,.35+random()*.52);
+      rock.rotation.set(random(),random()*3,random()*.4);
+    }
+    const trap=node(scene,'Barrera móvil',root);
+    const pivot=node(scene,'Brazo',trap); pivot.position.y=.84;
+    cylinder(scene,trap,palette.steel,0,.29,0,.60,.56);
+    hoop(scene,trap,palette.red,1.78).position.y=.02;
+    block(scene,pivot,palette.steel,0,0,0,1.82,.33,.29);
+    for (let i=-2;i<=2;i++) block(scene,pivot,i%2?palette.amber:palette.red,i*.31,0,.164,.087,.28,.036).rotation.z=-.42;
+    const marker=hoop(scene,root,palette.amber,2.1);
+    marker.position.y=.028;
+    return { root,supply,car,rubble,trap,pivot,marker,placeholder, imported:false };
+  });
+  return {
+    draw(objects,distance,threat) {
+      props.forEach((prop,index)=>{
+        const item=objects[index];
+        prop.root.setEnabled(Boolean(item) && item.z > -102);
+        if (!item || item.z < -102) return;
+        prop.root.position.set(item.x,0,item.z);
+        prop.car.setEnabled(item.kind==='car'); prop.trap.setEnabled(item.kind==='trap');
+        prop.rubble.setEnabled(item.kind==='rubble'); prop.supply.root.setEnabled(item.kind==='pod');
+        prop.marker.setEnabled(threat===item);
+        prop.marker.material=item.kind==='pod'?palette.cyan:palette.amber;
+        if (item.kind==='car' && wreckLibrary && !prop.imported) {
+          prop.imported=true;
+          const {rootNodes}=wreckLibrary.instantiateModelsToScene(undefined,false);
+          for (const model of rootNodes) { const scaled=node(scene,'Vehículo Kenney',prop.car); scaled.scaling.setAll(2.42); scaled.rotation.y=1.15; model.parent=scaled; }
+          prop.placeholder.setEnabled(false);
+        }
+        prop.pivot.rotation.y=distance*.64;
+        prop.supply.pose(item.collected ? podOpening(item.z) : 0);
+      });
+    },
+    dispose() { alive=false; wreckLibrary?.dispose(); }
+  };
+}
+
+const jointNames=['ArmL','ArmR','LegL','LegR'];
+const stride=[.42,-.42,-.53,.53];
+const rotation=new Quaternion();
+
+function modeled(scene,parent,asset,hostile) {
+  const pivot=node(scene,'Corredor articulado',parent);
+  const {rootNodes}=asset.instantiateModelsToScene(name=>name,false,{doNotInstantiate:true});
+  for (const root of rootNodes) root.parent=pivot;
+  const {min,max}=pivot.getHierarchyBoundingVectors(true);
+  const fit=1.72/Math.max(.4,max.y-min.y);
+  pivot.scaling.setAll(fit);
+  pivot.position.set(-(max.x+min.x)*fit/2,-min.y*fit,-(max.z+min.z)*fit/2);
+  const limbs=[];
+  for (const transform of pivot.getChildTransformNodes()) {
+    const slot=jointNames.indexOf(transform.name);
+    if (slot===-1) continue;
+    const base=transform.rotationQuaternion?.clone() ?? Quaternion.FromEulerVector(transform.rotation);
+    transform.rotationQuaternion=base.clone();
+    const inverse=Matrix.Invert(transform.computeWorldMatrix(true));
+    const axis=Vector3.TransformNormal(Vector3.Right(),inverse).normalize();
+    limbs.push({ transform, base, axis, step: stride[slot] });
+  }
+  if (!hostile) pivot.rotation.y=Math.PI;
+  return limbs;
+}
+
+export function squad(scene,palette,hostile=false) {
+  const cap=hostile ? 28 : MAX_ALLIES;
+  const assets=[];
+  const pool=[];
+  let alive=true;
+  const body=hostile?palette.steel:palette.red;
+  const visor=hostile?palette.amber:palette.cyan;
+  const trim=hostile?palette.gravel:palette.gold;
+  LoadAssetContainerAsync(assetRoot+(hostile?'drone.glb':'ironman.glb'),scene).then(asset=>{
+    if (alive) assets[0]=asset;
+    else asset.dispose();
+  }).catch(()=>{});
+  const make=()=>{
+    const root=node(scene,hostile?'Dron de patrulla':'Iron Man');
+    const fallback=node(scene,'Armadura de reserva',root);
+    block(scene,fallback,body,0,.83,0,.57,.53,.35);
+    block(scene,fallback,trim,0,1.26,0,.40,.34,.33);
+    block(scene,fallback,visor,0,1.28,hostile?.17:-.17,.23,.062,.032);
+    const limbs=podPositions.flatMap(side=>[
+      block(scene,fallback,trim,side*.37,.81,0,.14,.51,.19),
+      block(scene,fallback,body,side*.15,.35,.005,.19,.68,.21)
+    ]);
+    const actor={root,fallback,limbs,model:null};
+    pool.push(actor);
+    return actor;
+  };
+  function pose(i, point, day, moving, clash) {
+    const actor=pool[i] ?? make();
+    if (!assets[0] && actor.model) { actor.model=null; actor.fallback.setEnabled(true); }
+    if (assets[0] && !actor.model) {
+      actor.model=modeled(scene,actor.root,assets[0],hostile);
+      actor.fallback.setEnabled(false);
+    }
+    const swing=moving ? Math.sin(day*1.5+i*.63) : 0;
+    actor.root.setEnabled(true);
+    actor.root.position.set(point.x,Math.abs(swing)*.065,point.z+clash*Math.sin(day*3+i)*.22);
+    actor.root.rotation.y=(point.yaw ?? 0)+(clash ? Math.sin(day*1.8+i)*.23 : 0);
+    actor.root.scaling.setAll(point.scale ?? 1);
+    if (actor.model) {
+      for (const limb of actor.model) {
+        Quaternion.RotationAxisToRef(limb.axis,swing*limb.step,rotation);
+        limb.base.multiplyToRef(rotation,limb.transform.rotationQuaternion);
+      }
+    } else actor.limbs.forEach((limb,index)=>{ limb.rotation.x=swing*stride[index]; });
+  }
+  return {
+    get loaded() { return Boolean(assets[0]); },
+    draw(total,x,z,day,moving,recruitment,clash=0) {
+      let i=0;
+      for (let slot=0;slot<Math.min(cap,total);slot++) {
+        const point=recruitment?.slots.has(slot)?recruitment.slots.get(slot):formationSlot(slot,x,z,hostile);
+        if (point) pose(i++,point,day,moving,clash);
+      }
+      for (const point of recruitment?.overflow ?? []) {
+        if (i>=cap+8) break;
+        pose(i++,point,day,true,0);
+      }
+      for (;i<pool.length;i++) pool[i].root.setEnabled(false);
+    },
+    dispose() { alive=false; assets[0]?.dispose(); }
+  };
+}

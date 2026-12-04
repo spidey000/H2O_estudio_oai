@@ -127,9 +127,13 @@ function newerRound(previous, next) {
 
 function newerRunner(previous, next) {
   if (previous?.id !== next.id) return !previous || next.updated > previous.updated;
-  if (previous.events.length > next.events.length || previous.events.some((event, index) =>
+  if (previous.version !== next.version || previous.events.length > next.events.length || previous.events.some((event, index) =>
     JSON.stringify(event) !== JSON.stringify(next.events[index]))) return false;
-  return next.events.length > previous.events.length || next.elapsed > previous.elapsed;
+  if (next.events.length > previous.events.length) return true;
+  if (next.version !== 2) return next.elapsed > previous.elapsed;
+  if (next.elapsed !== previous.elapsed) return next.elapsed > previous.elapsed;
+  if (next.travel !== previous.travel) return next.travel > previous.travel;
+  return next.position !== previous.position && next.updated > previous.updated;
 }
 
 async function saveProfile(pathname, updates) {

@@ -39,9 +39,10 @@
 .runner-fields, .runner-results { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .44rem; }
 .runner-fields label { min-width: 0; font-size: .83rem; font-weight: 700; }
 .runner-fields select { width: 100%; min-height: 44px; margin-top: .25rem; }
-.runner-lanes { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .35rem; }
-.runner-lanes button { min-height: 44px; padding: .2rem; border: 1px solid #517284; border-radius: .5rem; background: #152732; color: var(--stark-text); }
-.runner-lanes button[aria-pressed=true] { border-color: var(--stark-cyan); background: #124151; font-weight: 750; }
+.runner-steering { display: grid; grid-template-columns: 2rem minmax(0,1fr) 2rem; align-items: center; min-height: 44px; border: 1px solid #416476; border-radius: .55rem; background: #102331; color: var(--stark-cyan); text-align: center; }
+.runner-steering span { font-size: 1.24rem; }
+.runner-steering input { color: var(--stark-cyan); accent-color: var(--stark-cyan); width: 100%; min-width: 0; min-height: 44px; margin: 0; touch-action: none; }
+.runner-forecasts span { position: absolute; transform: translate(-50%,-50%); font: 800 clamp(.9rem,5vw,1.55rem)/1 var(--heading); color: #e8ffff; text-shadow: 0 2px 6px #001821; }
 .runner-results { margin: 0; }
 .runner-results div { padding: .38rem .55rem; border: 1px solid #385366; border-radius: .5rem; background: #0f202c; }
 .runner-results dt { color: var(--stark-muted); font-size: .78rem; }
@@ -61,7 +62,7 @@
   color: #e4ecf7; background: #101923ef; border: 1px solid #536775; border-radius: .4rem;
   padding: .35rem; text-align: center; font-size: .73rem; pointer-events: none;
 }
-.runner[data-renderer="3d"] .runner-stage { height: clamp(310px, 61svh, 570px); }
+.runner[data-renderer="3d"] .runner-stage { height: clamp(310px, 66svh, 620px); }
 .runner[data-renderer="3d"][data-phase="lobby"] .runner-stage { height: clamp(230px, 43svh, 400px); }
 .runner[data-renderer="3d"] .runner-portals { inset: 0; display: block; }
 .runner[data-renderer="3d"] .runner-portals button {
@@ -101,3 +102,7 @@
 }
 .runner-delta[data-kind="gain"] { color: #9fffd2; }
 .runner-delta[data-kind="loss"] { color: #ff9a83; }
+
+.runner-credits { color: var(--stark-muted); font-size: .79rem; }
+.runner-credits summary { min-height: 44px; align-content: center; cursor: pointer; }
+.runner-credits a { color: var(--stark-cyan); }

@@ -1,4 +1,5 @@
-import { formationSlot, LANE_WIDTH, MAX_ALLIES, podOpening } from './runner-formation.js';
+import { ROAD_HALF } from './runner-road.js';
+import { formationSlot, MAX_ALLIES, podOpening } from './runner-formation.js';
 
 const asset = name => Object.assign(new Image(), { src: `/assets/runner/${name}.webp` });
 
@@ -69,7 +70,7 @@ export function runnerFallback(canvas) {
   const images = ['tower-a', 'tower-b', 'wreck'].map(asset);
   const avenue = asset('avenue');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  return ({ distance, lane, moving, troops, drones, objects, supply, recruitment, enemyZ, impacts }) => {
+  return ({ distance, teamX, moving, troops, drones, objects, supply, recruitment, enemyZ, impacts }) => {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width || !height) return { portals: [] };
@@ -128,14 +129,14 @@ export function runnerFallback(canvas) {
     }
     for (let i = 0; i < 10; i++) {
       const z = ((i/10 + (distance/42)%1)%1) ** 2;
-      for (const side of [-.333,.333]) {
+      for (const side of [-2/3,-1/3,0,1/3,2/3]) {
         polygon(ctx,'#b09a795f',[point(side-.009,z),point(side+.009,z),point(side+.009,z+.025),point(side-.009,z+.025)]);
       }
     }
     for (let i = objects.length - 1; i >= 0; i--) {
-      const { kind, lane: side, amount, z, collected } = objects[i];
+      const { kind, x: position, amount, z, collected } = objects[i];
       const dep = Math.max(.02, .79 + z*.031);
-      const [x,y] = point((side-1)*.66, dep);
+      const [x,y] = point(position/ROAD_HALF, dep);
       const size = (.3 + dep*.88)*Math.min(1.5,width/370);
       if (kind === 'pod') pod(ctx,x,y,size,collected ? podOpening(z) : 0);
       if (kind === 'car') {
@@ -162,7 +163,7 @@ export function runnerFallback(canvas) {
     const depth = z => Math.max(.04,.79+z*.037);
     for (const { x,z,gain,life } of impacts) {
       if (reduce.matches) break;
-      const [px,py] = point(x/LANE_WIDTH*.62,depth(z));
+      const [px,py] = point(x/ROAD_HALF,depth(z));
       ctx.globalAlpha=1-life;
       glow(ctx,px,py,12+life*30,gain ? '#49ebc294' : '#f8654bbd');
       ctx.globalAlpha=1;
@@ -171,7 +172,7 @@ export function runnerFallback(canvas) {
       for (let i = Math.min(20,drones)-1; i >= 0; i--) {
         const pose=formationSlot(i,0,enemyZ,true);
         const d=depth(pose.z);
-        const [px,py]=point(pose.x/LANE_WIDTH*.62,d);
+        const [px,py]=point(pose.x/ROAD_HALF,d);
         const step = reduce.matches ? 0 : Math.sin(distance*1.6+i*2)*2.1;
         armor(ctx,px,py,Math.min(width/330,1.55)*(.42+d*.83),true,step);
       }
@@ -180,18 +181,18 @@ export function runnerFallback(canvas) {
       const capsule = supply[i];
       if (capsule.z >= 18) continue;
       const depth = Math.max(.02,.79+capsule.z*.031);
-      const [x,y] = point(capsule.x / LANE_WIDTH * .62,depth);
+      const [x,y] = point(capsule.x / ROAD_HALF,depth);
       pod(ctx,x,y,(.3 + depth*.72)*Math.min(1.35,width/345),podOpening(capsule.age,i));
     }
     const actors = [...recruitment.overflow];
     for (let i=0;i<Math.min(MAX_ALLIES,troops);i++) {
-      const pose = recruitment.slots.has(i) ? recruitment.slots.get(i) : formationSlot(i,lane*LANE_WIDTH);
+      const pose = recruitment.slots.has(i) ? recruitment.slots.get(i) : formationSlot(i,teamX);
       if (pose) actors.push(pose);
     }
     actors.sort((a,b) => a.z-b.z);
     actors.forEach(({ x,z,scale = 1 },index) => {
       const depth = Math.max(.04,.79+z*.037);
-      const [px,py] = point(x / LANE_WIDTH * .62,depth);
+      const [px,py] = point(x / ROAD_HALF,depth);
       const step = reduce.matches || !moving ? 0 : Math.sin(distance*1.8+index*2)*2.1;
       armor(ctx,px,py+step*.36,Math.min(width/330,1.55)*(.42 + depth*.83)*scale,false,step);
     });
@@ -202,6 +203,6 @@ export function runnerFallback(canvas) {
       const [px,py]=point(side,depth(z));
       return { x:px/width*100, y:(py-40)/height*100 };
     };
-    return { portals: [], team: label(lane*.62,0), enemy: drones ? label(0,enemyZ) : null };
+    return { portals: [], team: label(teamX/ROAD_HALF,0), enemy: drones ? label(0,enemyZ) : null };
   };
 }

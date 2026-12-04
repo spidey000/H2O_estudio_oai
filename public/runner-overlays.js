@@ -13,6 +13,8 @@ export function runnerOverlays(layer) {
   const joining = allies.querySelector('small');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const effects = [];
+  const forecast = layer.querySelector('.runner-forecasts');
+  const labels = Array.from({length:4},()=>forecast.appendChild(document.createElement('span')));
   let lastEnemy;
 
   function change(amount, distance, x, enemy = false, impactZ = 0) {
@@ -50,6 +52,14 @@ export function runnerOverlays(layer) {
     render(points, troops, drones, pending, active) {
       layer.hidden = !active;
       if (!active) return;
+      labels.forEach((element,index)=>{
+        const sign=points.previews?.[index];
+        element.hidden=!sign || sign.at.y<13;
+        if (element.hidden) return;
+        const name=String(sign.value);
+        if (element.textContent!==name) element.textContent=name;
+        pin(element,sign.at);
+      });
       const total = String(troops);
       if (troopCount.textContent !== total) troopCount.textContent = total;
       const onTheWay = `+${pending} en camino`;
