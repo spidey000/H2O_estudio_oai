@@ -4,7 +4,7 @@ import {
   PlaneGeometry, Shape, SRGBColorSpace, TorusGeometry, Vector3
 } from './vendor/three-runner.js';
 
-export const LANE_WIDTH = 2.85;
+import { formationSlot, LANE_WIDTH, MAX_ALLIES, podOpening } from './runner-formation.js';
 export const GATE_LANE = 2.72;
 
 const box = new BoxGeometry(1, 1, 1);
@@ -273,17 +273,43 @@ export function makeGates(scene) {
   });
 }
 
+function makePod(shell, armour, energy) {
+  const group = new Group();
+  place(group,box,armour,0,.1,0,1.08,.2,.91);
+  place(group,box,shell,0,.75,-.30,.94,1.35,.13);
+  place(group,box,armour,0,1.47,0,1.04,.18,.83);
+  for (const x of [-.47,.47]) place(group,box,shell,x,.78,-.04,.12,1.29,.69);
+  const cabin = place(group,box,energy,0,.79,-.205,.69,1.05,.08);
+  const doors = [-1,1].map(side => {
+    const pivot = new Group();
+    pivot.position.set(side*.44,.2,.37);
+    group.add(pivot);
+    const x = -side*.22;
+    place(pivot,box,shell,x,.11,0,.44,.22,.11);
+    place(pivot,box,shell,x,1.12,0,.44,.19,.11);
+    place(pivot,box,energy,x,.65,0,.36,.91,.065);
+    place(pivot,box,armour,-side*.065,.65,.045,.095,1.05,.065);
+    return pivot;
+  });
+  return { group, open(fraction) {
+    doors.forEach((pivot,index) => { pivot.rotation.y = (index ? 1 : -1) * fraction * 1.64; });
+    cabin.scale.x = .69 * (1 - fraction * .55);
+    cabin.scale.y = 1.05 * (1 - fraction * .72);
+  } };
+}
+
 export function makeProps(scene) {
   const rubble = metal(0x8c7774,.98,.05);
   const rebar = metal(0x36353d,.63,.64);
   const shell = metal(0x8597a1,.42,.49);
-  const podGlow = luminous(0x51f9ed,.86);
+  const podGlow = luminous(0x51f9ed,.62);
   const trapGlow = luminous(0xff554d,.78);
   const loader = new GLTFLoader();
   return Array.from({ length: 4 }, () => {
     const anchor = new Group();
     scene.add(anchor);
-    const debris = new Group(), pod = new Group(), trap = new Group(), carFallback = new Group();
+    const debris = new Group(), trap = new Group(), carFallback = new Group();
+    const pod = makePod(shell,rebar,podGlow);
     for (let i=0;i<8;i++) {
       place(debris,rock,rubble,(i%4-1.5)*.51,.19+(i%3)*.10,(i%3-1)*.52,.38+(i%2)*.49,.31+i*.041,.54,i);
     }
@@ -291,10 +317,6 @@ export function makeProps(scene) {
       const beam = place(debris,box,rebar,(i-1)*.26,.36,-.09,.035,.92,.035);
       beam.rotation.x = .8; beam.rotation.z = i*.38;
     }
-    place(pod,tube,shell,0,.13,0,.59,.22,.59);
-    const podLight = place(pod,tube,podGlow,0,.67,0,.43,.98,.43);
-    place(pod,tube,shell,0,1.18,0,.50,.14,.50);
-    for (const x of [-.35,.35]) place(pod,box,shell,x,.64,.26,.08,.92,.085);
     place(trap,box,rebar,0,.052,0,2.18,.1,2.05);
     for (let i=-3;i<=3;i++) place(trap,box,trapGlow,i*.29,.12,0,.09,.028,1.76);
     place(trap,box,trapGlow,0,.13,-.97,2.06,.04,.055);
@@ -303,30 +325,28 @@ export function makeProps(scene) {
     place(carFallback,box,metal(0x8b3c39),.16,.85,.11,1.36,.55,1.52);
     const car = model(loader,'vehicle-truck-red.glb',carFallback,[2.8,1.45,1.66]);
     car.rotation.y = .39;
-    anchor.add(car,debris,trap,pod);
-    const parts = { car, rubble: debris, trap, pod };
-    return { anchor, parts, podLight };
+    anchor.add(car,debris,trap,pod.group);
+    const parts = { car, rubble: debris, trap, pod: pod.group };
+    return { anchor, parts, openPod: pod.open };
   });
 }
 
 export function makeGateSupply(scene) {
-  const shells = metal(0x465d6e,.48,.42);
-  const energy = luminous(0x63ffe1,.8);
-  const pods = Array.from({ length: 10 }, (_,index) => {
-    const group = new Group();
-    group.position.x=(index%5-2)*.71;
-    scene.add(group);
-    place(group,tube,shells,0,.12,0,.32,.24,.32);
-    place(group,tube,energy,0,.41,0,.245,.44,.245);
-    const lid=place(group,tube,shells,0,.69,0,.3,.11,.3);
-    return { group, lid };
+  const shell = metal(0x5d7786,.44,.47);
+  const armour = metal(0x31424f,.56,.58);
+  const energy = luminous(0x63ffe1,.65);
+  const pods = Array.from({ length: 10 }, () => {
+    const pod = makePod(shell,armour,energy);
+    pod.group.scale.setScalar(.91);
+    scene.add(pod.group);
+    return pod;
   });
-  return (count,z) => pods.forEach(({ group,lid },index) => {
-    group.visible=index<count;
-    group.position.z=z-3.1-Math.floor(index/5)*.81;
-    const reveal=Math.max(0,Math.min(1,(z-2.8)/3.2));
-    lid.position.y=.69+reveal*.17;
-    lid.rotation.z=reveal*.98;
+  return supply => pods.forEach(({ group,open },index) => {
+    const state = supply[index];
+    group.visible = Boolean(state && state.z < 18);
+    if (!group.visible) return;
+    group.position.set(state.x,0,state.z);
+    open(podOpening(state.age,index));
   });
 }
 
@@ -368,38 +388,69 @@ export function makeSquad(scene, enemies = false) {
   const [plate,joint,crown,visor,trim,reactor] = palette;
   const materials = { plate: metal(plate,.38,.54), joint: metal(joint,.72,.26), crown: metal(crown,.31,.48),
     visor: luminous(visor), trim: metal(trim,.34,.55), reactor: luminous(reactor) };
-  const max = enemies ? 30 : 42;
-  const meshes = bodyParts.map(([geometry,key]) => new InstancedMesh(geometry,materials[key],max));
-  const shadows = new InstancedMesh(shadow,luminous(0x111422,.29),max);
-  for (const mesh of [...meshes,shadows]) { mesh.frustumCulled=false; scene.add(mesh); }
+  const limit = enemies ? 30 : MAX_ALLIES;
+  const capacity = limit + 24;
+  const meshes = bodyParts.map(([geometry,key]) => new InstancedMesh(geometry,materials[key],capacity));
+  const shadows = new InstancedMesh(shadow,luminous(0x111422,.29),capacity);
+  const instances = [...meshes,shadows];
+  const baseScale = enemies ? .91 : .94;
+  for (const mesh of instances) { mesh.frustumCulled=false; scene.add(mesh); }
+  let previousCount = 0, previousDistance = 0;
+  let departing = [];
 
-  return (troops, x, z, tick, charge, reduceMotion) => {
-    const visible = Math.min(max,troops);
-    const columns = Math.min(enemies ? 6 : 7, Math.ceil(Math.sqrt(visible*1.23)));
-    const width = enemies ? .72 : .70;
-    const scale = enemies ? .91 : .94;
-    for (let i=0;i<visible;i++) {
-      const row = Math.floor(i/columns);
-      const remaining = Math.min(columns,visible-row*columns);
-      const phase = i*1.36+tick*5.4;
-      const stride = reduceMotion ? 0 : Math.sin(phase)*.24*charge;
-      const rise = reduceMotion ? 0 : Math.abs(Math.sin(phase))*.095*charge;
-      const px = x+(i%columns-(remaining-1)/2)*width + Math.sin(i*12)*.097;
-      const pz = z+(enemies ? -1 : 1)*row*.80;
-      object.position.set(px,.022,pz);
-      object.rotation.set(-Math.PI/2,0,0);
-      object.scale.set(scale*.49,scale*.37,1);
-      object.updateMatrix();
-      shadows.setMatrixAt(i,object.matrix);
-      for (let j=0;j<bodyParts.length;j++) {
-        const [,, dx,dy,dz,sx,sy,sz,foot] = bodyParts[j];
-        const swing = foot === 'left' ? stride : foot === 'right' ? -stride : 0;
-        const sign = enemies ? -1 : 1;
-        instance(meshes[j],i,px+sign*dx*scale,(dy+rise)*scale,pz+(dz+swing)*scale*sign,sx*scale,sy*scale,sz*scale,enemies ? Math.PI : 0);
-      }
+  function drawActor(index, id, pose, distance, moving, reduceMotion) {
+    const { x, z, yaw = enemies ? Math.PI : 0, scale: multiplier = 1 } = pose;
+    const scale = baseScale * multiplier;
+    const phase = id * 1.36 + distance * 1.42;
+    const stride = reduceMotion || !moving ? 0 : Math.sin(phase) * .24;
+    const rise = reduceMotion || !moving ? 0 : Math.abs(Math.sin(phase)) * .095;
+    const cos = Math.cos(yaw), sin = Math.sin(yaw);
+    object.position.set(x,.022,z);
+    object.rotation.set(-Math.PI/2,0,0);
+    object.scale.set(scale*.49,scale*.37,1);
+    object.updateMatrix();
+    shadows.setMatrixAt(index,object.matrix);
+    for (let j=0;j<bodyParts.length;j++) {
+      const [,, dx,dy,dz,sx,sy,sz,foot] = bodyParts[j];
+      const swing = foot === 'left' ? stride : foot === 'right' ? -stride : 0;
+      const front = dz + swing;
+      instance(meshes[j],index,x+(dx*cos+front*sin)*scale,(dy+rise)*scale,
+        z+(front*cos-dx*sin)*scale,sx*scale,sy*scale,sz*scale,yaw);
     }
-    for (const mesh of [...meshes,shadows]) {
-      mesh.count=visible;
+  }
+
+  return (troops, x, z, distance, moving, reduceMotion, recruitment, reset = false) => {
+    const visible = Math.min(limit,troops);
+    if (reset || distance < previousDistance) {
+      previousCount = visible;
+      departing = [];
+    }
+    for (let i=visible;i<previousCount;i++) {
+      const start = formationSlot(i,x,z,enemies);
+      departing.push({ id: i, at: distance, ...start });
+    }
+    departing = departing.filter(actor => distance-actor.at < 3.7);
+    previousCount = visible;
+    previousDistance = distance;
+    let used = 0;
+    for (let i=0;i<visible;i++) {
+      const pose = recruitment?.slots.has(i) ? recruitment.slots.get(i) : formationSlot(i,x,z,enemies);
+      if (pose) drawActor(used++,i,pose,distance,moving,reduceMotion);
+    }
+    for (const pose of recruitment?.overflow ?? []) {
+      if (used >= capacity) break;
+      drawActor(used,used,pose,distance,moving,reduceMotion);
+      used++;
+    }
+    for (const actor of departing) {
+      if (used >= capacity) break;
+      const travel = distance - actor.at;
+      const side = actor.id % 2 ? -1 : 1;
+      drawActor(used++,actor.id,{ x: actor.x + side*travel*.15, z: actor.z + travel,
+        yaw: (enemies ? Math.PI : 0) + side*travel*.22, scale: 1 - travel/3.7 },distance,false,reduceMotion);
+    }
+    for (const mesh of instances) {
+      mesh.count=used;
       mesh.instanceMatrix.needsUpdate=true;
     }
   };

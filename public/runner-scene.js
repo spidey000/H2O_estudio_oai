@@ -3,8 +3,10 @@ import {
   InstancedMesh, Object3D, PerspectiveCamera, Scene, SRGBColorSpace, Vector3, WebGLRenderer
 } from './vendor/three-runner.js';
 import {
-  box, destroyWorld, GATE_LANE, LANE_WIDTH, luminous, makeCity, makeCore, makeGates, makeGateSupply, makeProps, makeSquad
+  box, destroyWorld, GATE_LANE, luminous, makeCity, makeCore, makeGates, makeGateSupply, makeProps, makeSquad
 } from './runner-world.js';
+
+import { LANE_WIDTH, podOpening } from './runner-formation.js';
 
 const clamp = (value,min,max) => Math.min(max,Math.max(min,value));
 
@@ -80,7 +82,7 @@ export function runnerScene(canvas) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let lastWidth=0, lastHeight=0, lastCity=NaN;
 
-  function draw({ phase, distance, lane, moving, troops, drones, objects, portal, battleTime, rallyProgress, final }) {
+  function draw({ phase, distance, lane, moving, troops, drones, objects, supply: pods, portal, recruitment, battleTime, rallyProgress, final }) {
     const width=canvas.clientWidth, height=canvas.clientHeight;
     if (!width || !height || context.isContextLost()) return [];
     if (lastWidth!==width || lastHeight!==height) {
@@ -112,15 +114,15 @@ export function runnerScene(canvas) {
       projected.set(index ? GATE_LANE : -GATE_LANE,1.95,portal.z+.39).project(camera);
       coordinates.push({ x:(projected.x+1)*50, y:(1-projected.y)*50 });
     });
-    props.forEach(({ anchor,parts,podLight },index) => {
+    props.forEach(({ anchor,parts,openPod },index) => {
       const item=objects[index];
       anchor.visible=Boolean(item);
       if (!item) return;
       anchor.position.set((item.lane-1)*LANE_WIDTH,0,item.z);
       for (const [type,part] of Object.entries(parts)) part.visible=type===item.kind;
-      podLight.visible = !item.collected;
+      openPod(item.collected ? podOpening(item.z) : 0);
     });
-    supply(portal?.pods ?? 0, portal?.z ?? 0);
+    supply(pods);
     const danger=phase==='rally' || battling;
     if (danger) {
       core.visible=final;
@@ -128,9 +130,9 @@ export function runnerScene(canvas) {
     } else if (phase!=='complete') {
       core.visible=false;
     }
-    allies(troops,lane*LANE_WIDTH,0,distance*.15,moving ? 1 : 0,reduced.matches);
+    allies(troops,lane*LANE_WIDTH,0,distance,moving,reduced.matches,recruitment,phase==='lobby');
     const enemyDistance=battling ? -10.6+10.5*battleTime : -20.6+10*rallyProgress;
-    hostiles(danger ? drones : 0,0,enemyDistance,battleTime*4,battling ? 1 : 0,reduced.matches);
+    hostiles(danger ? drones : 0,0,enemyDistance,distance,battling,reduced.matches,null,!danger);
     encounter(battling && !reduced.matches ? battleTime : 0);
     renderer.render(scene,camera);
     return coordinates;

@@ -12,6 +12,8 @@ La cabecera común y el contador de soldados preceden a la ciudad. Los botones d
 
 Cada cruce tiene una operación y dos resultados. El acierto abre un grupo de pods que suma el producto en armaduras. Un error conserva el escuadrón y muestra la solución. El nivel Inicial muestra apoyo de grupos con tiempo libre. El nivel Experto tiene cinco cruces. Las fuerzas enemigas se fijan al generar el recorrido y el desvío de rescate da una oportunidad si el paso directo resulta insuficiente.
 
+Los pods de calle y de portal abren las compuertas mientras el escuadrón avanza. Las armaduras salen en grupos y corren hasta ocupar plazas estables en la formación. El indicador «en camino» muestra los refuerzos que todavía no se han sumado al contador visible. El premio y su registro nacen del evento confirmado del juego.
+
 El escuadrón avanza durante la corrección, el desvío y el combate. En partida, solo se detiene al mostrar la multiplicación. J.A.R.V.I.S. toma el desvío de rescate si faltan armaduras. Los obstáculos, pods y portales conservan su posición en la calle después de activar su efecto y salen de escena detrás de la cámara.
 
 La semilla y las decisiones guardadas permiten reconstruir la partida en otro dispositivo. El modo Administrador usa una partida de prueba. Los fallos de conducción y el tiempo agotado quedan en el estado del juego. Las respuestas elegidas aparecen en Mi progreso como selección de portales.

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { runnerCourse, runnerRoad, runnerEvent, restoreRunner, runnerAttempts, cleanRunner } from '../public/runner-model.js';
+import { formationSlot, recruitmentFrame, RECRUIT_DISTANCE, podOpening } from '../public/runner-formation.js';
 import { newTrack, recordTravel, roadFrame, ROAD_STEP, APPROACH, TRAVEL } from '../public/runner-track.js';
 let seeds = 0;
 for (const tables of [[1], [10], [2,3,4,5], [6,7,8], [1,2,3,4,5,6,7,8,9,10]]) {
@@ -88,4 +89,32 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
   });
   assert.deepEqual(replayed, track);
   console.log('Continuidad de obstáculos, cápsulas y portales en la carretera y al reanudar.');
+}
+
+{
+  const batch = { at: 110, before: 12, amount: 4, pods: [{ at: 110, x: -2.85 }] };
+  const phases = [0, 3.4, 9.5, 12.5, RECRUIT_DISTANCE + .1];
+  assert(APPROACH > RECRUIT_DISTANCE);
+  assert(TRAVEL.feedback > RECRUIT_DISTANCE);
+  const frames = phases.map(offset => recruitmentFrame([batch],batch.at+offset,2.85));
+  assert.equal(podOpening(0),0);
+  assert(podOpening(1.6)>0 && podOpening(1.6)<1);
+  assert.equal(podOpening(4),1);
+  assert.equal(frames[0].incoming,4);
+  assert.equal(frames[0].slots.get(batch.before),null);
+  const leaving = frames[1].slots.get(batch.before);
+  const joining = frames[2].slots.get(batch.before + 2);
+  assert(leaving.x < 0 && joining.x > 0);
+  assert(Math.abs(joining.x-formationSlot(batch.before + 2,2.85).x) <
+    Math.abs(leaving.x-formationSlot(batch.before + 2,2.85).x));
+  assert.deepEqual(frames.map(frame => frame.incoming),[4,4,2,1,0]);
+  assert.equal(frames.at(-1).slots.size,0);
+
+  const full = { ...batch, before: 42, amount: 100 };
+  const saturated = recruitmentFrame([full],batch.at+5,0);
+  assert.equal(saturated.incoming,100);
+  assert.equal(saturated.slots.size,0);
+  assert(saturated.overflow.length > 0);
+  assert.equal(recruitmentFrame([full],batch.at+RECRUIT_DISTANCE+.1,0).incoming,0);
+  console.log('Apertura gradual, incorporación a cada fila y recuento exacto de refuerzos.');
 }

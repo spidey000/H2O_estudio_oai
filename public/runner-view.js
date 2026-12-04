@@ -1,5 +1,6 @@
 import { RUNNER_NAME, RUNNER_KEY, RUNNER_PATH, runnerCourse, runnerEvent, restoreRunner, runnerAttempts, runnerRoad, neededReinforcements } from './runner-model.js';
 import { runnerFallback } from './runner-fallback.js';
+import { LANE_WIDTH, recruitmentFrame } from './runner-formation.js';
 import { APPROACH, SPEED, TRAVEL, newTrack, recordTravel, roadFrame } from './runner-track.js';
 
 const difficulty = ['Inicial', 'Avanzado', 'Experto'];
@@ -19,7 +20,7 @@ export function runnerLink(icon, table) {
 export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
   root.innerHTML = `<section class="runner" aria-labelledby="runner-title">
     <div class="runner-heading"><a href="#/matematicas">‹ Tablas</a><h1 id="runner-title">${RUNNER_NAME}</h1></div>
-    <div class="runner-hud" hidden><span><b data-runner-troops></b> soldados</span><strong data-runner-progress></strong></div>
+    <div class="runner-hud" hidden><span><b data-runner-troops></b> soldados <small data-runner-joining hidden></small></span><strong data-runner-progress></strong></div>
     <div class="runner-stage"><canvas aria-hidden="true"></canvas><div class="runner-stage-panel"></div><p class="runner-scene-status" role="status">Cargando la ciudad…</p></div>
     <div class="runner-controls"></div>
   </section>`;
@@ -35,6 +36,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
   const controls = root.querySelector('.runner-controls');
   const hud = root.querySelector('.runner-hud');
   const troopCount = hud.querySelector('[data-runner-troops]');
+  const joining = hud.querySelector('[data-runner-joining]');
   let run = saved;
   let course = run && runnerCourse(run);
   let track = newTrack();
@@ -120,7 +122,6 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     const gate = course[state.index];
     const boss = state.index === course.length - 1;
     const equation = gate && (gate.flipped ? [gate.factor,gate.table] : [gate.table,gate.factor]).join(' × ');
-    troopCount.textContent = state.phase === 'battle' ? state.before : state.troops;
     root.querySelector('[data-runner-progress]').textContent = state.phase === 'complete' ? 'Misión finalizada' : `Cruce ${state.index+1} de ${course.length}`;
     panel.innerHTML = '';
     if (driving()) {
@@ -141,9 +142,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     } else if (state.phase === 'feedback') {
       const correct = state.choice === gate.product;
       panel.innerHTML = heading(correct ? '¡Pods desbloqueados!' : state.choice === null ? 'Tiempo agotado' : 'El portal no se abrió',
-        `${equation} = ${gate.product}${correct ? ` · +${gate.product} soldados` : ''}`)
-        + (correct ? `<div class="runner-pod-visual" aria-hidden="true">${Array.from({ length: gate.table }, () =>
-          `<span>×${gate.factor}</span>`).join('')}</div>` : '');
+        `${equation} = ${gate.product}${correct ? ` · +${gate.product} soldados` : ''}`);
       renderLanes(gate.drones ? `Próxima batalla: ${gate.drones} drones.` : 'El escuadrón sigue hacia el próximo cruce.');
     } else if (state.phase === 'rally') {
       const rescue = needsRescue(gate);
@@ -275,7 +274,6 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     if (count) {
       const soldiers = String(state.before-lost);
       const text = `${soldiers} soldados · ${gate.drones-lost} drones`;
-      if (troopCount.textContent !== soldiers) troopCount.textContent = soldiers;
       if (count.textContent !== text) count.textContent = text;
     }
     if (now-lastPaint < 25) {
@@ -284,9 +282,17 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     }
     lastPaint = now;
     visualLane += (lane-1-visualLane) * .34;
-    const world = active() ? roadFrame(track, state, gate, distance, course[state.index+1]) : { objects: [], portal: null };
+    const world = active() ? roadFrame(track, state, gate, distance, course[state.index+1])
+      : { objects: [], supply: [], portal: null };
+    const troops = phase === 'battle' ? state.before-lost : active() ? state.troops : 12;
+    const recruitment = recruitmentFrame(active() ? track.batches : [], distance, visualLane * LANE_WIDTH);
+    const formed = String(Math.max(0, troops - recruitment.incoming));
+    const onTheWay = `+${recruitment.incoming} en camino`;
+    if (troopCount.textContent !== formed) troopCount.textContent = formed;
+    if (joining.textContent !== onTheWay) joining.textContent = onTheWay;
+    joining.hidden = !recruitment.incoming;
     const portals = paint({ phase, distance, lane: visualLane, moving, ...world,
-      troops: phase === 'battle' ? state.before-lost : active() ? state.troops : 12,
+      troops, recruitment,
       drones: gate ? gate.drones-lost : 0, battleTime,
       rallyProgress: phase === 'rally' ? phaseTime * SPEED / TRAVEL.rally : 0,
       final: state?.index === course?.length-1 });

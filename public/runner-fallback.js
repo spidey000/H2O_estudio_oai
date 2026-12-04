@@ -1,3 +1,5 @@
+import { formationSlot, LANE_WIDTH, MAX_ALLIES, podOpening } from './runner-formation.js';
+
 const asset = name => Object.assign(new Image(), { src: `/assets/runner/${name}.webp` });
 
 function polygon(ctx, color, points) {
@@ -40,12 +42,17 @@ function armor(ctx, x, y, size, enemy, step) {
   ctx.restore();
 }
 
-function pod(ctx, x, y, size) {
+function pod(ctx, x, y, size, opening = 0) {
   ctx.save(); ctx.translate(x, y); ctx.scale(size, size);
-  glow(ctx, 0, -14, 33, '#26ffeb65');
+  glow(ctx, 0, -14, 33, opening>.65 ? '#247a7655' : '#26ffeb65');
   polygon(ctx, '#293d49', [[-17,-5],[-13,-28],[13,-28],[17,-5],[13,2],[-13,2]]);
-  polygon(ctx, '#36e5df', [[-9,-25],[9,-25],[11,-6],[-11,-6]]);
-  polygon(ctx, '#bafff5', [[-5,-23],[-1,-23],[-3,-7],[-7,-7]]);
+  polygon(ctx, '#173d49', [[-9,-25],[9,-25],[11,-6],[-11,-6]]);
+  const slide = opening * 12;
+  for (const sign of [-1,1]) {
+    const shift = sign * slide;
+    polygon(ctx, '#36e5df',[[shift,-25],[sign*9+shift,-25],[sign*11+shift,-6],[shift,-6]]);
+    bar(ctx,'#9bfff2',shift + (sign < 0 ? -7 : 3),-23,1.3,15);
+  }
   bar(ctx, '#344a55', -12, -30, 24, 5);
   bar(ctx, '#354b50', -15, -7, 30, 8);
   bar(ctx, '#aafff4', -6, -4, 12, 2);
@@ -62,7 +69,7 @@ export function runnerFallback(canvas) {
   const images = ['tower-a', 'tower-b', 'wreck'].map(asset);
   const avenue = asset('avenue');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  return ({ phase, distance, lane, troops, drones, objects }) => {
+  return ({ phase, distance, lane, moving, troops, drones, objects, supply, recruitment }) => {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width || !height) return;
@@ -130,11 +137,7 @@ export function runnerFallback(canvas) {
       const dep = Math.max(.02, .79 + z*.031);
       const [x,y] = point((side-1)*.66, dep);
       const size = (.3 + dep*.88)*Math.min(1.5,width/370);
-      if (kind === 'pod') {
-        ctx.globalAlpha = collected ? .43 : 1;
-        pod(ctx,x,y,size);
-        ctx.globalAlpha = 1;
-      }
+      if (kind === 'pod') pod(ctx,x,y,size,collected ? podOpening(z) : 0);
       if (kind === 'car') {
         glow(ctx,x,y-10,32*size,'#fa96665a');
         polygon(ctx,'#392b33',[[x-30*size,y],[x+30*size,y],[x+11*size,y-22*size],[x-24*size,y-18*size]]);
@@ -161,13 +164,25 @@ export function runnerFallback(canvas) {
         armor(ctx,center+(i%5-2)*Math.min(19,width*.05),horizon+39-Math.floor(i/5)*6,.62,true,0);
       }
     }
-    for (let i = Math.min(40,troops)-1; i >= 0; i--) {
-      const spread = Math.min(7, Math.ceil(Math.sqrt(Math.min(40,troops))*1.25));
-      const [x,y] = point(lane*.62, .79);
-      const step = reduce.matches ? 0 : Math.sin(distance*1.8+i*2)*2.1;
-      armor(ctx,x+(i%spread-(Math.min(spread,troops)-1)/2)*Math.min(width*.041,21),y-Math.floor(i/spread)*15 + step*.36,
-        Math.min(width/330,1.63)*(1.12-Math.floor(i/spread)*.052),false,step);
+    for (let i = supply.length - 1; i >= 0; i--) {
+      const capsule = supply[i];
+      if (capsule.z >= 18) continue;
+      const depth = Math.max(.02,.79+capsule.z*.031);
+      const [x,y] = point(capsule.x / LANE_WIDTH * .62,depth);
+      pod(ctx,x,y,(.3 + depth*.72)*Math.min(1.35,width/345),podOpening(capsule.age,i));
     }
+    const actors = [...recruitment.overflow];
+    for (let i=0;i<Math.min(MAX_ALLIES,troops);i++) {
+      const pose = recruitment.slots.has(i) ? recruitment.slots.get(i) : formationSlot(i,lane*LANE_WIDTH);
+      if (pose) actors.push(pose);
+    }
+    actors.sort((a,b) => a.z-b.z);
+    actors.forEach(({ x,z,scale = 1 },index) => {
+      const depth = Math.max(.04,.79+z*.037);
+      const [px,py] = point(x / LANE_WIDTH * .62,depth);
+      const step = reduce.matches || !moving ? 0 : Math.sin(distance*1.8+index*2)*2.1;
+      armor(ctx,px,py+step*.36,Math.min(width/330,1.55)*(.42 + depth*.83)*scale,false,step);
+    });
     const vignette = ctx.createRadialGradient(center, height*.48, width*.21, center, height*.48, Math.max(height,width)*.68);
     vignette.addColorStop(0,'#0000'); vignette.addColorStop(1,'#060a12c3');
     bar(ctx,vignette,0,0,width,height);
