@@ -81,3 +81,5 @@ Las capturas originales tienen 390 px CSS de anchura, DPR 2, y altura completa c
 [Batalla durante la carrera continua a 390 px CSS](captures/deploy-a77dc22/18-batalla-continua.jpg).
 
 [Apertura de pods](captures/deploy-87b2014/18-pods-apertura.jpg) · [Refuerzos en marcha](captures/deploy-87b2014/18-refuerzos-incorporacion.jpg).
+
+[Cruce con la cámara elevada](captures/deploy-5b962fb/18-portales-camara-elevada.jpg) · [Contadores y bajas en combate](captures/deploy-5b962fb/18-combate-marcadores.jpg).

@@ -179,6 +179,18 @@
       "sha256": "b2fcadb278be8459073f44cd40467505b3d5b8ead3b4caeb4fe569af9bb49e9e"
     },
     {
+      "path": "captures/deploy-5b962fb/18-combate-marcadores.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 95506,
+      "sha256": "82ba6313e777e6114e63e389d8de7207cd1ce8e38f2ea5b97bfdaa048d7ccc12"
+    },
+    {
+      "path": "captures/deploy-5b962fb/18-portales-camara-elevada.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 87546,
+      "sha256": "b3769d8606e68eb0d6cdc0577351455bc58ff0db46dec4c66a28b4681f889717"
+    },
+    {
       "path": "captures/deploy-6e9bb46/18-cruce-3d.jpg",
       "role": "verified-deployment-capture",
       "bytes": 84103,
