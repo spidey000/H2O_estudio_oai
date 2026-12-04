@@ -10,9 +10,6 @@
 .runner-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .runner-stage-panel { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; align-items: center; }
 .runner-stage-panel button { pointer-events: auto; }
-.runner-paused .runner-stage-panel { filter: grayscale(.7); }
-.runner-paused .runner-portals { pointer-events: none; opacity: .5; }
-.runner-paused .runner-portals button { pointer-events: none; }
 .runner-message, .runner-equation { margin: .85rem auto 0; max-width: calc(100% - 1.15rem); background: #0b1423f2; border: 1px solid #546d7b; border-radius: .7rem; width: max-content; padding: .52rem .7rem; text-align: center; }
 .runner-message h2, .runner-equation h2 { margin: 0; }
 .runner-message h2:focus, .runner-equation h2:focus { outline: none; }
@@ -41,6 +38,7 @@
 .runner-road-alert { margin: .68rem auto 0; border: 1px solid #81919d; background: #121b28f8; padding: .38rem .55rem; border-radius: .4rem; font-size: .82rem; font-weight: 700; }
 .runner-controls { display: grid; gap: .46rem; }
 .runner-controls p { margin: .15rem 0; font-size: .92rem; color: var(--stark-muted); }
+.runner-instruction { min-height: 1.3rem; padding-inline: .12rem; }
 .runner-controls .button { min-height: 44px; }
 .runner-config { display: grid; gap: .56rem; }
 .runner-config strong { color: var(--stark-text); margin-right: .25rem; }
@@ -50,7 +48,6 @@
 .runner-lanes { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .35rem; }
 .runner-lanes button { min-height: 44px; padding: .2rem; border: 1px solid #517284; border-radius: .5rem; background: #152732; color: var(--stark-text); }
 .runner-lanes button[aria-pressed=true] { border-color: var(--stark-cyan); background: #124151; font-weight: 750; }
-.runner-foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .82rem; color: var(--stark-muted); }
 .runner-results { margin: 0; }
 .runner-results div { padding: .38rem .55rem; border: 1px solid #385366; border-radius: .5rem; background: #0f202c; }
 .runner-results dt { color: var(--stark-muted); font-size: .78rem; }

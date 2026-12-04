@@ -62,7 +62,7 @@ export function runnerFallback(canvas) {
   const images = ['tower-a', 'tower-b', 'wreck'].map(asset);
   const avenue = asset('avenue');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  return ({ phase, distance, travel, lane, troops, drones, objects }) => {
+  return ({ phase, distance, lane, troops, drones, objects }) => {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width || !height) return;
@@ -76,14 +76,14 @@ export function runnerFallback(canvas) {
     const horizon = height * .32;
     const point = (side, depth) => [center + side * width * (.065 + depth * .49), horizon + depth * (height * .8)];
     if (avenue.complete && avenue.naturalWidth) {
-      const shift = reduce.matches ? 0 : Math.sin(distance*.45)*.012;
+      const shift = reduce.matches ? 0 : Math.sin(distance*.06)*.012;
       const sourceLeft = avenue.width*(.08+shift);
       const sourceWidth = avenue.width*.84;
       const split = Math.round(avenue.height*.46);
       ctx.drawImage(avenue,sourceLeft,0,sourceWidth,split,0,0,width,horizon+1);
       ctx.drawImage(avenue,sourceLeft,split,sourceWidth,avenue.height-split,0,horizon,width,height-horizon);
       for (const sign of [-1,1]) {
-        const depth = (.25 + (distance*.09)% .58) ** 2;
+        const depth = (.25 + (distance*.015)% .58) ** 2;
         const [x,y] = point(sign*1.63, depth);
         const size = width*(.10+depth*.46);
         ctx.globalAlpha = .63;
@@ -108,7 +108,7 @@ export function runnerFallback(canvas) {
       for (const sign of [-1,1]) {
         polygon(ctx, '#76615b', [point(sign,0),point(sign*1.03,0),point(sign*1.03,1),point(sign,1)]);
         for (let i = 7; i >= 0; i--) {
-          const depth = ((i / 8 + (distance / 12) % 1) % 1) ** 2;
+          const depth = ((i / 8 + (distance / 78) % 1) % 1) ** 2;
           const [x,y] = point(sign * 1.6, depth);
           const size = width * (.085 + depth * .58);
           polygon(ctx,'#262631',[[x-size*.25,y],[x+size*.25,y],[x+size*.18,y-size*.7],[x-size*.2,y-size*.73]]);
@@ -120,17 +120,21 @@ export function runnerFallback(canvas) {
       }
     }
     for (let i = 0; i < 10; i++) {
-      const z = ((i/10 + (distance/8)%1)%1) ** 2;
+      const z = ((i/10 + (distance/42)%1)%1) ** 2;
       for (const side of [-.333,.333]) {
         polygon(ctx,'#b09a795f',[point(side-.009,z),point(side+.009,z),point(side+.009,z+.025),point(side-.009,z+.025)]);
       }
     }
     for (let i = objects.length - 1; i >= 0; i--) {
-      const { kind, lane: side, amount } = objects[i];
-      const dep = Math.max(.02, (.18 + .62 * (travel - i * .29)) );
+      const { kind, lane: side, amount, z, collected } = objects[i];
+      const dep = Math.max(.02, .79 + z*.031);
       const [x,y] = point((side-1)*.66, dep);
       const size = (.3 + dep*.88)*Math.min(1.5,width/370);
-      if (kind === 'pod') pod(ctx,x,y,size);
+      if (kind === 'pod') {
+        ctx.globalAlpha = collected ? .43 : 1;
+        pod(ctx,x,y,size);
+        ctx.globalAlpha = 1;
+      }
       if (kind === 'car') {
         glow(ctx,x,y-10,32*size,'#fa96665a');
         polygon(ctx,'#392b33',[[x-30*size,y],[x+30*size,y],[x+11*size,y-22*size],[x-24*size,y-18*size]]);
@@ -147,7 +151,7 @@ export function runnerFallback(canvas) {
         polygon(ctx,'#a43551aa',[[x-26*size,y+3],[x+26*size,y+3],[x+18*size,y-20*size],[x-18*size,y-20*size]]);
         for (let j=-2;j<=2;j++) bar(ctx,'#f98b77',x+j*8*size,y-15*size,3*size,14*size);
       }
-      if (kind === 'pod' && i === 0 && travel > .18) {
+      if (kind === 'pod' && !collected && z > -17 && z < 5) {
         ctx.fillStyle='#befff8'; ctx.font='700 14px Inter, sans-serif'; ctx.textAlign='center';
         ctx.fillText(`+${amount}`,x,y-34*size);
       }
@@ -160,7 +164,7 @@ export function runnerFallback(canvas) {
     for (let i = Math.min(40,troops)-1; i >= 0; i--) {
       const spread = Math.min(7, Math.ceil(Math.sqrt(Math.min(40,troops))*1.25));
       const [x,y] = point(lane*.62, .79);
-      const step = reduce.matches ? 0 : Math.sin(distance*13+i*2)*2.1;
+      const step = reduce.matches ? 0 : Math.sin(distance*1.8+i*2)*2.1;
       armor(ctx,x+(i%spread-(Math.min(spread,troops)-1)/2)*Math.min(width*.041,21),y-Math.floor(i/spread)*15 + step*.36,
         Math.min(width/330,1.63)*(1.12-Math.floor(i/spread)*.052),false,step);
     }

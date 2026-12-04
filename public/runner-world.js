@@ -6,7 +6,6 @@ import {
 
 export const LANE_WIDTH = 2.85;
 export const GATE_LANE = 2.72;
-export const GATE_Z = -8.0;
 
 const box = new BoxGeometry(1, 1, 1);
 const facets = new CylinderGeometry(.52, .66, 1, 5);
@@ -281,7 +280,7 @@ export function makeProps(scene) {
   const podGlow = luminous(0x51f9ed,.86);
   const trapGlow = luminous(0xff554d,.78);
   const loader = new GLTFLoader();
-  return Array.from({ length: 3 }, () => {
+  return Array.from({ length: 4 }, () => {
     const anchor = new Group();
     scene.add(anchor);
     const debris = new Group(), pod = new Group(), trap = new Group(), carFallback = new Group();
@@ -293,7 +292,7 @@ export function makeProps(scene) {
       beam.rotation.x = .8; beam.rotation.z = i*.38;
     }
     place(pod,tube,shell,0,.13,0,.59,.22,.59);
-    place(pod,tube,podGlow,0,.67,0,.43,.98,.43);
+    const podLight = place(pod,tube,podGlow,0,.67,0,.43,.98,.43);
     place(pod,tube,shell,0,1.18,0,.50,.14,.50);
     for (const x of [-.35,.35]) place(pod,box,shell,x,.64,.26,.08,.92,.085);
     place(trap,box,rebar,0,.052,0,2.18,.1,2.05);
@@ -306,7 +305,7 @@ export function makeProps(scene) {
     car.rotation.y = .39;
     anchor.add(car,debris,trap,pod);
     const parts = { car, rubble: debris, trap, pod };
-    return { anchor, parts };
+    return { anchor, parts, podLight };
   });
 }
 
@@ -315,16 +314,17 @@ export function makeGateSupply(scene) {
   const energy = luminous(0x63ffe1,.8);
   const pods = Array.from({ length: 10 }, (_,index) => {
     const group = new Group();
-    group.position.set((index%5-2)*.71,0,-8.6-Math.floor(index/5)*.81);
+    group.position.x=(index%5-2)*.71;
     scene.add(group);
     place(group,tube,shells,0,.12,0,.32,.24,.32);
     place(group,tube,energy,0,.41,0,.245,.44,.245);
     const lid=place(group,tube,shells,0,.69,0,.3,.11,.3);
     return { group, lid };
   });
-  return (count,time) => pods.forEach(({ group,lid },index) => {
+  return (count,z) => pods.forEach(({ group,lid },index) => {
     group.visible=index<count;
-    const reveal=Math.min(1,time/400);
+    group.position.z=z-3.1-Math.floor(index/5)*.81;
+    const reveal=Math.max(0,Math.min(1,(z-2.8)/3.2));
     lid.position.y=.69+reveal*.17;
     lid.rotation.z=reveal*.98;
   });

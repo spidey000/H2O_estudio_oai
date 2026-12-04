@@ -31,19 +31,19 @@ J.A.R.V.I.S. guía a un escuadrón de Iron Man por una ciudad dañada por los dr
 
 El generador toma una tabla habilitada y un factor del 1 al 10. Crea un distractor distinto y plausible, por ejemplo el producto del mismo factor por el multiplicador vecino si sigue entre 1 y 10. Con **1 × 1** puede mostrar **1** y **2**. Distribuye las soluciones entre ambos lados con una semilla reproducible y un orden impredecible y evita asociar la solución sistemáticamente con el número mayor, el menor o un color.
 
-**Aprendizaje** ofrece pausa sin límite y apoyo de grupos iguales. La primera elección queda registrada. Se puede practicar la corrección antes de continuar, con el premio del cruce ya resuelto. **Reto** puede usar 10 segundos como valor inicial ajustable. El cronómetro empieza con operación y opciones utilizables, se pausa si se interrumpe el juego y conserva el tiempo restante al reanudar. Las transiciones y correcciones no consumen el plazo. Las ayudas de grupos iguales se ofrecen en Aprendizaje. La elección entre dos puertas mide reconocimiento. Una prueba escrita opcional con el teclado integrado puede seguir disponible como actividad de repaso con su propia métrica.
+**Aprendizaje** ofrece pausa sin límite y apoyo de grupos iguales. La primera elección queda registrada. La corrección se muestra mientras el escuadrón vuelve a avanzar. **Reto** puede usar 10 segundos como valor inicial ajustable. El cronómetro empieza con operación y opciones utilizables, se pausa si se interrumpe el juego y conserva el tiempo restante al reanudar. Las transiciones y correcciones no consumen el plazo. Las ayudas de grupos iguales se ofrecen en Aprendizaje. La elección entre dos puertas mide reconocimiento. Una prueba escrita opcional con el teclado integrado puede seguir disponible como actividad de repaso con su propia métrica.
 
 ## 3. Pods, coches y trampas
 
 - **Pods de portal.** El ejemplo de 3 × 4 libera tres pods con cuatro armaduras cada uno. La animación, el texto **+12** y el contador muestran el mismo total. En Inicial se pueden representar los grupos antes de elegir. En Avanzado y Experto se reserva la animación completa para la corrección.
 - **Pods de calle.** Algunas cápsulas con **+2**, **+3** o **+5** están en carriles concretos. Al recogerlas se incorporan los soldados indicados. Cada pod se recoge una vez, sin otra pregunta ni recompensa duplicada por retroceder o reanudar.
-- **Escombros y coches.** Un coche atravesado o una pila de hormigón ocupa parte de la calle. Hugo puede esquivarlos con maniobras cortas. Una colisión descuenta una cantidad pequeña, visible en el contador. Una señal previa distingue los objetos con colisión del decorado. Cada objeto descuenta una vez por paso.
+- **Escombros y coches.** Un coche atravesado o una pila de hormigón ocupa parte de la calle. Hugo puede esquivarlos con maniobras cortas. Una colisión descuenta una cantidad pequeña, visible en el contador. Una señal previa distingue los objetos con colisión del decorado. Cada objeto descuenta una vez por paso y permanece en su sitio hasta quedar fuera de cámara.
 - **Trampas de Ultrón.** Una cuadrícula de energía marca el suelo antes de activarse. La franja peligrosa se ilumina con un patrón y un aviso de J.A.R.V.I.S. Un impacto resta soldados. Siempre queda un carril seguro y se reserva una salida despejada tras cada portal. Las pérdidas se representan con armaduras que se apagan y se retiran.
 - **Clonador ×2.** Evento posterior al prototipo, como máximo una vez en un nivel. Si se incorpora, el acierto habilita el clonador. El rótulo distingue **3 × 4 = 12** de **Premio: ×2 a tu escuadrón**. El primer nivel usa los pods como recompensa habitual para que el resultado coincida con los refuerzos.
 
 ## 4. Batallas y equilibrio
 
-La patrulla y el núcleo final tienen una fuerza fija para la configuración del nivel. Se anuncia antes de entrar. Para el prototipo, **cada dron desactiva a un soldado aliado al ser neutralizado**. Con 27 soldados ante 18 drones, el combate termina con 9 aliados. Si ambos bandos quedan a cero, el escuadrón se retira. Se muestran las filas reduciéndose, las dos cifras y el resultado. Una vez iniciado, el combate se resuelve en pocos segundos y el grupo superviviente sigue a la calle siguiente.
+La patrulla y el núcleo final tienen una fuerza fija para la configuración del nivel. Se anuncia antes de entrar. Para el prototipo, **cada dron desactiva a un soldado aliado al ser neutralizado**. Con 27 soldados ante 18 drones, el combate termina con 9 aliados. Si ambos bandos quedan a cero, el escuadrón se retira. Se muestran las filas reduciéndose, las dos cifras y el resultado. El combate comienza al llegar a la patrulla y se resuelve mientras avanza el escuadrón. Si hace falta un pod, J.A.R.V.I.S. toma el desvío de rescate durante la carrera.
 
 | Situación | Resultado esperado |
 | --- | --- |
@@ -72,7 +72,7 @@ Configuración de prueba con las tablas 2, 3, 4 y 5. Las cantidades sirven para 
 | Cruce 4 | 4 × 4. Acierto: +16 | 35 | 28 |
 | Batalla final | 24 drones | **11** | **4** |
 
-Si Hugo falla el cruce 2 y toma el paso directo con 15 soldados, la patrulla de 18 lo supera. El desvío añade cinco soldados y le permite pasar, aunque un impacto adicional de dos o más en ese tramo agota el margen. La pantalla final muestra cruces acertados, refuerzos ganados, soldados recuperados en la calle y supervivientes.
+Si Hugo falla el cruce 2, con 15 soldados la patrulla de 18 lo superaría. J.A.R.V.I.S. toma el desvío durante la carrera. El desvío añade cinco soldados y le permite pasar, aunque un impacto adicional de dos o más en ese tramo agota el margen. La pantalla final muestra cruces acertados, refuerzos ganados, soldados recuperados en la calle y supervivientes.
 
 ## 6. Niveles y contenido
 

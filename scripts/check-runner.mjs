@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { runnerCourse, runnerRoad, runnerEvent, restoreRunner, runnerAttempts, cleanRunner } from '../public/runner-model.js';
+import { newTrack, recordTravel, roadFrame, ROAD_STEP, APPROACH, TRAVEL } from '../public/runner-track.js';
 let seeds = 0;
 for (const tables of [[1], [10], [2,3,4,5], [6,7,8], [1,2,3,4,5,6,7,8,9,10]]) {
   for (const level of [1,2,3]) {
@@ -49,3 +50,42 @@ for (const tables of [[1], [10], [2,3,4,5], [6,7,8], [1,2,3,4,5,6,7,8,9,10]]) {
   }
 }
 console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y recuperación.');
+
+{
+  let run = { id: '12345678-1234-1234-1234-123456789012', tables: [6], level: 2, limit: 0, events: [] };
+  const course = runnerCourse(run);
+  const gate = course[0];
+  let state = restoreRunner(run, course);
+  let track = newTrack();
+  for (const object of gate.road) {
+    const event = { type: 'drive', value: object.lane };
+    const position = track.distance + ROAD_STEP;
+    const before = roadFrame(track, state, gate, position);
+    assert(before.objects.some(prop => prop.at === position && prop.kind === object.kind && prop.z === 0));
+    const next = runnerEvent(run, course, state, event);
+    track = recordTravel(track, state, gate, event);
+    ({ run, state } = next);
+    const after = roadFrame(track, state, gate, position + 5);
+    const objectAfter = after.objects.find(prop => prop.at === position);
+    assert.equal(objectAfter.kind, object.kind);
+    assert.equal(objectAfter.z, 5);
+    assert.equal(objectAfter.collected, object.kind === 'pod');
+    const offscreen = roadFrame(track, state, gate, position + 25);
+    assert(!offscreen.objects.some(prop => prop.at === position));
+  }
+  assert.equal(roadFrame(track, state, gate, track.distance + APPROACH).portal.z, -8);
+  const event = { type: 'answer', value: gate.product, ms: 1200 };
+  const next = runnerEvent(run, course, state, event);
+  track = recordTravel(track, state, gate, event);
+  ({ run, state } = next);
+  const frame = roadFrame(track, state, gate, track.distance, course[1]);
+  assert.equal(frame.portal.pods, gate.table);
+  const nextRoad = frame.objects.find(prop => prop.at === track.distance + TRAVEL.feedback + ROAD_STEP);
+  assert.equal(nextRoad.kind, course[1].road[0].kind);
+  let replayed = newTrack();
+  restoreRunner(run, course, (previous, nextGate, entry) => {
+    replayed = recordTravel(replayed, previous, nextGate, entry);
+  });
+  assert.deepEqual(replayed, track);
+  console.log('Continuidad de obstáculos, cápsulas y portales en la carretera y al reanudar.');
+}

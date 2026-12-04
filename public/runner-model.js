@@ -105,12 +105,14 @@ function transition(state, event, course, limit) {
   return null;
 }
 
-export function restoreRunner(run, course) {
+export function restoreRunner(run, course, onEvent) {
   let state = { phase: 'road', index: 0, road: 0, troops: startTroops, rescued: 0,
     lost: 0, correct: 0, recruited: 0, expired: 0, delta: 0, detour: false };
   for (const event of run.events) {
-    state = transition(state, event, course, run.limit);
-    if (!state) return null;
+    const next = transition(state, event, course, run.limit);
+    if (!next) return null;
+    onEvent?.(state, course[state.index], event);
+    state = next;
   }
   return state;
 }

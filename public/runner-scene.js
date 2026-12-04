@@ -3,11 +3,10 @@ import {
   InstancedMesh, Object3D, PerspectiveCamera, Scene, SRGBColorSpace, Vector3, WebGLRenderer
 } from './vendor/three-runner.js';
 import {
-  box, destroyWorld, GATE_LANE, GATE_Z, LANE_WIDTH, luminous, makeCity, makeCore, makeGates, makeGateSupply, makeProps, makeSquad
+  box, destroyWorld, GATE_LANE, LANE_WIDTH, luminous, makeCity, makeCore, makeGates, makeGateSupply, makeProps, makeSquad
 } from './runner-world.js';
 
 const clamp = (value,min,max) => Math.min(max,Math.max(min,value));
-const smoothstep = value => value*value*(3-2*value);
 
 function dusk() {
   const sky = Object.assign(document.createElement('canvas'),{ width:128,height:256 });
@@ -81,7 +80,7 @@ export function runnerScene(canvas) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let lastWidth=0, lastHeight=0, lastCity=NaN;
 
-  function draw({ phase, distance, travel, lane, troops, drones, objects, crossing, battleTime, final, approaching, rewardPods, feedbackTime }) {
+  function draw({ phase, distance, lane, moving, troops, drones, objects, portal, battleTime, rallyProgress, final }) {
     const width=canvas.clientWidth, height=canvas.clientHeight;
     if (!width || !height || context.isContextLost()) return [];
     if (lastWidth!==width || lastHeight!==height) {
@@ -92,42 +91,45 @@ export function runnerScene(canvas) {
       camera.fov=clamp(58/camera.aspect,51,81);
       camera.updateProjectionMatrix();
     }
-    const driving=phase==='road' || phase==='detour';
     const battling=phase==='battle';
-    const showingGates=phase==='gate' || Boolean(approaching);
-    const formationZ=crossing ? (GATE_Z-1.6)*smoothstep(crossing.progress) : battling ? -4.1*smoothstep(battleTime) : phase==='feedback' ? -5.2 : 0;
-    const sway = reduced.matches ? 0 : driving ? Math.sin(distance*2.3)*.035 : 0;
+    const sway = reduced.matches ? 0 : Math.sin(distance*.32)*.035;
     const tracking = lane*.48;
-    camera.position.set(tracking,5.1+sway,9.3+formationZ*.36);
-    camera.lookAt(tracking*.5,.92,-10.25+formationZ*.64);
+    camera.position.set(tracking,5.1+sway,9.3);
+    camera.lookAt(tracking*.5,.92,-10.25);
     camera.updateMatrixWorld();
 
-    const metres=distance*7.2;
-    if (!Number.isFinite(lastCity) || Math.abs(lastCity-metres)>.1) {
-      city(metres);
-      lastCity=metres;
+    if (!Number.isFinite(lastCity) || Math.abs(lastCity-distance)>.1) {
+      city(distance);
+      lastCity=distance;
     }
     const coordinates = [];
     gates.forEach((gate,index) => {
-      gate.visible=showingGates;
-      if (!showingGates) return;
-      gate.position.z=approaching ? GATE_Z-(1-travel)*21 : GATE_Z;
-      projected.set(index ? GATE_LANE : -GATE_LANE,1.95,GATE_Z+.39).project(camera);
+      gate.visible=Boolean(portal);
+      if (!portal) return;
+      gate.position.z=portal.z;
+      // Only project the numbers while the gate is still in front of the camera.
+      if (phase!=='gate' || portal.z>5) return;
+      projected.set(index ? GATE_LANE : -GATE_LANE,1.95,portal.z+.39).project(camera);
       coordinates.push({ x:(projected.x+1)*50, y:(1-projected.y)*50 });
     });
-    props.forEach(({ anchor,parts },index) => {
+    props.forEach(({ anchor,parts,podLight },index) => {
       const item=objects[index];
       anchor.visible=Boolean(item);
       if (!item) return;
-      anchor.position.set((item.lane-1)*LANE_WIDTH,0, -26+26*travel-index*12);
+      anchor.position.set((item.lane-1)*LANE_WIDTH,0,item.z);
       for (const [type,part] of Object.entries(parts)) part.visible=type===item.kind;
+      podLight.visible = !item.collected;
     });
-    supply(rewardPods, reduced.matches ? 1000 : feedbackTime);
+    supply(portal?.pods ?? 0, portal?.z ?? 0);
     const danger=phase==='rally' || battling;
-    core.visible=danger && final;
-    core.position.set(0,0,-13.7);
-    allies(troops,lane*LANE_WIDTH,formationZ,distance+formationZ*.3,driving || Boolean(crossing) || battling ? 1 : 0,reduced.matches);
-    const enemyDistance=battling ? -10.6+4.4*smoothstep(battleTime) : -10.6;
+    if (danger) {
+      core.visible=final;
+      core.position.set(0,0,battling ? -14+15*battleTime : -24+10*rallyProgress);
+    } else if (phase!=='complete') {
+      core.visible=false;
+    }
+    allies(troops,lane*LANE_WIDTH,0,distance*.15,moving ? 1 : 0,reduced.matches);
+    const enemyDistance=battling ? -10.6+10.5*battleTime : -20.6+10*rallyProgress;
     hostiles(danger ? drones : 0,0,enemyDistance,battleTime*4,battling ? 1 : 0,reduced.matches);
     encounter(battling && !reduced.matches ? battleTime : 0);
     renderer.render(scene,camera);

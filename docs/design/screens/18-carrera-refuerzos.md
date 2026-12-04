@@ -12,6 +12,8 @@ La cabecera común y el contador de soldados preceden a la ciudad. Los botones d
 
 Cada cruce tiene una operación y dos resultados. El acierto abre un grupo de pods que suma el producto en armaduras. Un error conserva el escuadrón y muestra la solución. El nivel Inicial muestra apoyo de grupos con tiempo libre. El nivel Experto tiene cinco cruces. Las fuerzas enemigas se fijan al generar el recorrido y el desvío de rescate da una oportunidad si el paso directo resulta insuficiente.
 
+El escuadrón avanza durante la corrección, el desvío y el combate. En partida, solo se detiene al mostrar la multiplicación. J.A.R.V.I.S. toma el desvío de rescate si faltan armaduras. Los obstáculos, pods y portales conservan su posición en la calle después de activar su efecto y salen de escena detrás de la cámara.
+
 La semilla y las decisiones guardadas permiten reconstruir la partida en otro dispositivo. El modo Administrador usa una partida de prueba. Los fallos de conducción y el tiempo agotado quedan en el estado del juego. Las respuestas elegidas aparecen en Mi progreso como selección de portales.
 
 Las construcciones bajas y el vehículo cargan modelos de Kenney. Los rascacielos, las armaduras y los obstáculos restantes usan geometría propia. En dispositivos sin WebGL 2, el juego ofrece una vista simplificada y la identifica en pantalla. [Créditos de recursos](../../../public/assets/runner/CREDITS.md)
