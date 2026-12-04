@@ -8,7 +8,8 @@ export const lessonArtwork = {
   'animal-questions': 'animal-question', 'animal-speaking': 'animal-headset',
   'animal-review': 'tracks-tablet', 'animal-project': 'robot-owl',
   bedroom: 'bed', 'bedroom-possessions': 'dresser', 'where-we-sleep': 'sleeping-places',
-  'bedroom-positions': 'room-position', 'bedroom-questions': 'room-question'
+  'bedroom-positions': 'room-position', 'bedroom-questions': 'room-question',
+  'preposiciones-de-lugar': 'position-crate'
 };
 
 const tableArtwork = [
@@ -22,6 +23,7 @@ export function workshopArtwork(table) {
 
 export function activityArtwork(mode, lesson, table) {
   if (!lesson) return workshopArtwork(table);
+  if (lessonArtwork[lesson] === 'position-crate') return lessonArtwork[lesson];
   if (mode.endsWith('-escucha') || mode === 'listen') return 'listening-station';
   if (mode.endsWith('-ordena') || mode === 'order') return 'sentence-kit';
   return lessonArtwork[lesson];

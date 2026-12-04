@@ -258,6 +258,28 @@
       "elevated_camera_capture": "captures/deploy-5b962fb/18-portales-camara-elevada.jpg",
       "combat_hud_capture": "captures/deploy-5b962fb/18-combate-marcadores.jpg",
       "previous_capture": "captures/deploy-545f9d7/18-carrera-refuerzos.jpg"
+    },
+    {
+      "id": "19",
+      "title": "Preposiciones de lugar",
+      "route": "https://h2oestudiooai.vercel.app/#/ingles/preposiciones-de-lugar",
+      "kind": "lesson",
+      "status": "implemented-verified",
+      "fixture_only": true,
+      "image": "references/19-preposiciones.png",
+      "spec": "screens/19-preposiciones.md",
+      "implementation_capture": "captures/preposiciones/19-leccion-390.jpg"
+    },
+    {
+      "id": "20",
+      "title": "Escucha las posiciones",
+      "route": "https://h2oestudiooai.vercel.app/#/ingles/preposiciones-de-lugar/preposiciones-de-lugar-escucha",
+      "kind": "exercise",
+      "status": "implemented-verified",
+      "fixture_only": true,
+      "image": "references/20-preposiciones-escucha.png",
+      "spec": "screens/20-preposiciones-escucha.md",
+      "implementation_capture": "captures/preposiciones/20-escucha-390.jpg"
     }
   ],
   "style_master": "references/00-style-master.png",

@@ -557,3 +557,115 @@ body { background: var(--mission-bg); }
 .sign-in .connection-art { position: absolute; inset: .5rem .75rem .5rem auto; height: calc(100% - 1rem); width: 34%; opacity: .63; }
 .exam-card-icon .mission-art { height: 100%; }
 .exam-guide summary .mission-art { width: 30px; height: 30px; }
+
+.position-guide {
+  display: grid;
+  gap: .75rem;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.position-guide h2 {
+  font: 800 1.45rem/1.1 var(--heading);
+}
+.position-guide p { margin: 0; }
+.position-list {
+  display: grid;
+  gap: .5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.position-list li {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: .75rem;
+  padding: .6rem;
+}
+.position-guide h3 { font-size: 1rem; color: var(--stark-gold-light); }
+.position-guide h3 small,
+.position-guide .position-description {
+  color: var(--stark-muted);
+  font-size: .875rem;
+  font-weight: 400;
+}
+.position-note { padding: .75rem; }
+.position-note p { margin-top: .4rem; }
+[data-lesson-tabs="preposiciones-de-lugar"] .mission-tabs button { min-height: 48px; }
+@media (max-width: 360px) {
+  [data-lesson-tabs="preposiciones-de-lugar"] .mission-tabs svg { display: none; }
+}
+
+.position-scene {
+  position: relative;
+  isolation: isolate;
+  width: 72px;
+  height: 63px;
+  border-radius: 8px;
+  background: var(--stark-bg);
+}
+.position-box,
+.position-scene[data-position="between"]::after {
+  position: absolute;
+  left: var(--box-x, 20px);
+  top: var(--box-y, 24px);
+  width: var(--box-width, 32px);
+  height: 24px;
+  border: 1px solid var(--stark-gold);
+  border-radius: 2px;
+  background: linear-gradient(165deg, #9f6138, var(--stark-wine));
+  box-shadow: inset 0 5px #f7d77b40, inset 0 -4px #0b11194d;
+}
+.position-ball {
+  position: absolute;
+  z-index: var(--ball-depth, 1);
+  top: var(--ball-y, 14px);
+  left: var(--ball-x, 30px);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 26%, #e0fbff, var(--stark-cyan) 48%, #20839a);
+}
+.position-scene[data-position="on"] { --ball-y: 12px; }
+.position-scene[data-position="in"] { --ball-y: 27px; }
+.position-scene[data-position="in"] .position-box {
+  background: #422321;
+  box-shadow: inset 0 0 0 3px #a16d41;
+}
+.position-scene[data-position="in"]::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 36px 20px auto;
+  height: 12px;
+  border: 1px solid var(--stark-gold);
+  border-radius: 0 0 2px 2px;
+  background: linear-gradient(165deg, #9f6138, var(--stark-wine));
+}
+.position-scene[data-position="under"] { --box-y: 12px; --ball-y: 40px; }
+.position-scene[data-position="over"] { --box-y: 32px; --ball-y: 9px; }
+.position-scene[data-position="over"]::before {
+  content: "";
+  position: absolute;
+  inset: 14px 12px auto;
+  height: 1px;
+  border-top: 1px dashed var(--stark-cyan);
+}
+.position-scene[data-position="over"]::after {
+  content: "";
+  position: absolute;
+  top: 11px;
+  right: 12px;
+  width: 6px;
+  height: 6px;
+  border-top: 1px solid var(--stark-cyan);
+  border-right: 1px solid var(--stark-cyan);
+  transform: rotate(45deg);
+}
+.position-scene[data-position="above"] { --box-x: 9px; --box-y: 31px; --ball-x: 52px; --ball-y: 10px; }
+.position-scene[data-position="below"] { --box-x: 9px; --box-y: 12px; --ball-x: 52px; --ball-y: 43px; }
+.position-scene[data-position="beside"] { --box-x: 9px; --ball-x: 51px; --ball-y: 36px; }
+.position-scene[data-position="between"] { --box-x: 4px; --box-width: 20px; --ball-y: 36px; }
+.position-scene[data-position="between"]::after { content: ""; left: 48px; }
+.position-scene[data-position="behind"] { --ball-x: 44px; --ball-y: 19px; --ball-depth: -1; }
+.position-scene[data-position="front"] { --ball-x: 34px; --ball-y: 40px; }

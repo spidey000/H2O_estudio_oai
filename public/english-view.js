@@ -36,6 +36,24 @@ export function renderEnglishIntro() {
   </details>`;
 }
 
+export function renderPositionGuide(lesson) {
+  return `<div class="position-guide">
+    <h2>Las 10 posiciones</h2>
+    <p>Pregunta <strong lang="en">Where is the ball?</strong> para saber dónde está la pelota.</p>
+    <ul class="position-list">${lesson.positions.map(([key, word, meaning, example, description]) => `<li class="blue-panel">
+      <span class="position-scene" data-position="${key}" aria-hidden="true"><span class="position-box"></span><span class="position-ball"></span></span>
+      <div><h3><span lang="en">${word}</span> <small>· ${meaning}</small></h3>
+      <p lang="en">${example}</p><p class="position-description">${description}</p></div>
+    </li>`).join('')}</ul>
+    <h2>Compara las posiciones</h2>
+    ${lesson.contrasts.map(([title, explanation, example, translation]) => `<article class="position-note blue-panel">
+      <h3 lang="en">${title.replace(' y ', ' &amp; ')}</h3>
+      <p>${explanation}</p><p><strong lang="en">${example}</strong> ${translation}</p>
+    </article>`).join('')}
+    <h2>Tu misión</h2><p>${lesson.mission}</p>
+  </div>`;
+}
+
 function choiceControls(item, draft, status, language, round) {
   const count = item.choices.length;
   const offset = round.settings?.shuffleChoices === false ? 0 : (parseInt(round.id.slice(0, 6), 16) + round.index) % count;

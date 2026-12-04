@@ -64,3 +64,4 @@ La revisión `498c050` se comprobó a 390 px en 128 rutas y a 320 px en 17 rutas
 | Cultura · dónde dormimos | [sleeping-places.webp](../../public/assets/stark/sleeping-places.webp) |
 | Historia · posiciones en el dormitorio | [room-position.webp](../../public/assets/stark/room-position.webp) |
 | Gramática · is there, a y an | [room-question.webp](../../public/assets/stark/room-question.webp) |
+| Preposiciones de lugar | [position-crate.webp](../../public/assets/stark/position-crate.webp) |

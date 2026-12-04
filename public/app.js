@@ -1,7 +1,7 @@
 import { DEFAULT_MATH_SECONDS, MAX_MATH_SECONDS, mathTimeLimit, validMathSeconds, TABLES, SUBJECTS, MATH_SUBJECT, EXERCISES, exerciseKey, createRound, summarize, dateKey, streak, validAttempt, lessonProgress, LEVELS, earnedPoints, career, englishReview } from './model.js';
 import { ENGLISH_ACTIVITIES, ENGLISH_DEFAULTS, ENGLISH_LESSON, validEnglishAnswer, correctEnglishAnswer, describeEnglishAnswer } from './english.js';
 import { LESSONS, STUDY_DEFAULTS, studyActivity, textItem } from './curriculum.js';
-import { renderEnglishIntro, renderEnglishQuestion } from './english-view.js';
+import { renderEnglishIntro, renderEnglishQuestion, renderPositionGuide } from './english-view.js';
 import { EXAMS, examPath, examProgress } from './exams.js';
 import { renderExamCard, renderExamPath, renderSimulationAnswers } from './exam-view.js';
 import { renderMathPractice, updateMathProgress, updateMathCard, updateMathEntry } from './practice-view.js';
@@ -600,8 +600,10 @@ function renderSubject() {
     }).join('');
     if (!english) return `<section class="subject-missions" aria-label="Lecciones">${cards}</section>`;
     const module = unit || 'Verbo to be';
-    return `<details class="mission-module armor" data-module="${module}" ${[...document.querySelectorAll('.mission-module[open]')].some(element => element.dataset.module === module) ? 'open' : ''}><summary><span class="module-emblem">${artwork(unit === 'Bedroom' ? 'bed' : unit === 'Animals' ? 'frog' : 'radio')}</span>
-      <span><strong>${module}</strong><small>${lessons.length} ${unit ? 'lecciones' : `lección · ${lessons[0].modes.length} ejercicios`}</small></span>${icon('down', 22)}</summary>
+    const emblem = unit === 'Bedroom' ? 'bed' : unit === 'Animals' ? 'frog' : unit ? lessonArtwork[lessons[0].id] : 'radio';
+    const lessonCount = lessons.length === 1 ? '1 lección' : `${lessons.length} lecciones`;
+    return `<details class="mission-module armor" data-module="${module}" ${[...document.querySelectorAll('.mission-module[open]')].some(element => element.dataset.module === module) ? 'open' : ''}><summary><span class="module-emblem">${artwork(emblem)}</span>
+      <span><strong>${module}</strong><small>${lessonCount}${unit ? '' : ` · ${lessons[0].modes.length} ejercicios`}</small></span>${icon('down', 22)}</summary>
       <div class="subject-missions">${cards}</div></details>`;
   }).join('')}
   ${language ? briefing('<p>Elige una lección para empezar.</p>') : english ? '<p class="mission-module-note">Abre un módulo y elige tu misión.</p>' : ''}`;
@@ -612,6 +614,7 @@ function renderTopic() {
   const selectedTab = document.querySelector(`[data-lesson-tabs=${lesson.id}] [aria-pressed=true]`)?.dataset.value ?? 'learn';
   const exams = EXAMS.filter(exam => exam.lesson === lesson.id);
   const bedroom = lesson.id === 'bedroom';
+  const studyTabs = bedroom || Boolean(lesson.positions);
   const english = lesson.subject === 'ingles';
   const title = bedroom ? 'Bedroom' : lesson.label;
   const topicFacts = lesson.id === 'agua' ? [
@@ -624,7 +627,7 @@ function renderTopic() {
   const lead = lesson.modes[0];
   const leadRound = study.rounds[exerciseKey(null, lead)];
   const example = `<div class="lesson-example blue-panel"><span class="eyebrow">Ejemplo</span><p ${english ? 'lang="en"' : ''}>${lesson.guide[1]}</p>${bedroom ? '<div lang="en">Yes, I have.<br>No, I haven’t.</div>' : ''}</div>`;
-  const guide = bedroom ? `<h2>8 palabras del dormitorio</h2><ul class="vocabulary-grid">${bedroomVocabulary.map(([word, art]) => `<li class="blue-panel" lang="en">${artwork(art)}<strong>${word}</strong></li>`).join('')}</ul>${example}<p>Pregunta por dos objetos del dormitorio.</p>`
+  const guide = lesson.positions ? renderPositionGuide(lesson) : bedroom ? `<h2>8 palabras del dormitorio</h2><ul class="vocabulary-grid">${bedroomVocabulary.map(([word, art]) => `<li class="blue-panel" lang="en">${artwork(art)}<strong>${word}</strong></li>`).join('')}</ul>${example}<p>Pregunta por dos objetos del dormitorio.</p>`
     : `<h2>Aprende con JARVIS</h2>${topicFacts.length ? `<div class="topic-facts">${topicFacts.map(([art, label, description]) => `<article class="blue-panel"><span>${artwork(art)}</span><div><h3>${label}</h3><p>${description}</p></div></article>`).join('')}</div>` : `<p>${lesson.guide[0]}</p>`}
     ${lesson.reading ? `<h3>${lesson.reading.title}</h3><div lang="en">${lesson.reading.text.map(line => `<p>${line}</p>`).join('')}</div>
       <button type="button" class="button secondary compact unit-play" data-action="english-audio" data-value="${lesson.reading.audio}">${icon('volume', 18)} Escuchar</button>` : ''}`;
@@ -636,15 +639,15 @@ function renderTopic() {
   ${renderLevels(lessonProgress(study.attempts, lesson.id), true)}
   <div class="lesson-tabs" data-lesson-tabs="${lesson.id}">
     <div class="mission-tabs" role="group" aria-label="Contenido de la lección">
-      ${(bedroom ? [['learn','Aprender','book'],['exercises',`Ejercicios · ${lesson.modes.length}`,'list'],['progress','Progreso','chart']]
-        : [['learn','Aprende','book'],['example','Ejemplo','list'],['mission','Tu misión','target']]).map(([id,label,mark]) => `<button type="button" data-action="lesson-tab" data-value="${id}" aria-pressed="${id === selectedTab}">${bedroom ? icon(mark,18) : ''}${label}</button>`).join('')}
+      ${(studyTabs ? [['learn','Aprender','book'],['exercises',`Ejercicios · ${lesson.modes.length}`,'list'],['progress','Progreso','chart']]
+        : [['learn','Aprende','book'],['example','Ejemplo','list'],['mission','Tu misión','target']]).map(([id,label,mark]) => `<button type="button" data-action="lesson-tab" data-value="${id}" aria-pressed="${id === selectedTab}">${studyTabs ? icon(mark,18) : ''}${label}</button>`).join('')}
     </div>
-    <div data-lesson-panel="learn" ${selectedTab === 'learn' ? '' : 'hidden'}>${briefing(guide, bedroom ? 'Aprende con JARVIS' : 'JARVIS')}</div>
-    ${bedroom ? `<div data-lesson-panel="exercises" ${selectedTab === 'exercises' ? '' : 'hidden'}>${cards}</div><div data-lesson-panel="progress" ${selectedTab === 'progress' ? '' : 'hidden'}>${renderLevelOverview(lesson.subject, lesson.id)}<a class="button secondary" href="${statsPath}">Ver progreso de Bedroom</a></div>`
+    <div data-lesson-panel="learn" ${selectedTab === 'learn' ? '' : 'hidden'}>${briefing(guide, studyTabs ? 'Aprende con JARVIS' : 'JARVIS')}</div>
+    ${studyTabs ? `<div data-lesson-panel="exercises" ${selectedTab === 'exercises' ? '' : 'hidden'}>${cards}</div><div data-lesson-panel="progress" ${selectedTab === 'progress' ? '' : 'hidden'}>${renderLevelOverview(lesson.subject, lesson.id)}<a class="button secondary" href="${statsPath}">${bedroom ? 'Ver progreso de Bedroom' : 'Ver mi progreso'}</a></div>`
       : `<div data-lesson-panel="example" ${selectedTab === 'example' ? '' : 'hidden'}>${briefing(example)}</div><div data-lesson-panel="mission" ${selectedTab === 'mission' ? '' : 'hidden'}>${briefing(`<h2>Tu misión</h2><p>${lesson.mission}</p>`)}</div>`}
   </div>
   ${exams.map(exam => renderExamCard(exam, study.attempts, study.rounds, icon)).join('')}
-  ${bedroom ? `<section class="lesson-continue blue-panel"><strong>${icon('headphones')} ${activityFor(lead).label}${leadRound && leadRound.status !== 'complete' ? ` · ${leadRound.attempts.length}/${leadRound.questions.length}` : ''}</strong>
+  ${studyTabs ? `<section class="lesson-continue blue-panel"><strong>${icon('headphones')} ${activityFor(lead).label}${leadRound && leadRound.status !== 'complete' ? ` · ${leadRound.attempts.length}/${leadRound.questions.length}` : ''}</strong>
       <a class="button primary" href="${exercisePath(null, lead)}" data-exercise-link>${icon('play')} ${leadRound?.status === 'complete' || !leadRound ? 'Empezar escucha' : 'Continuar escucha'}</a></section>
       <button type="button" class="text-link lesson-all" data-action="lesson-tab" data-value="exercises">Ver los ${lesson.modes.length} ejercicios ${icon('chevron',17)}</button>`
     : `<section class="section-block"><div class="section-heading"><h2>Ejercicios</h2><a class="text-link" href="${statsPath}">Ver progreso</a></div>${cards}</section>`}`;

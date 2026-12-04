@@ -429,6 +429,30 @@
       "sha256": "5cd3683ce8ca30fb8cd2b89bb0df9410d482ed78095e17dc1cb624e7b8222981"
     },
     {
+      "path": "captures/preposiciones/19-leccion-320.jpg",
+      "role": "implementation-mobile-capture",
+      "bytes": 241288,
+      "sha256": "e440cfca41e3e84ef92f8ead6619914da3ddbd91b6704cfe10e47bceea48e6c6"
+    },
+    {
+      "path": "captures/preposiciones/19-leccion-390.jpg",
+      "role": "implementation-mobile-capture",
+      "bytes": 245141,
+      "sha256": "0500f8ea33e54754319977b28dcec6cb73b94d3ceb3473ad9239aaad4276d8c0"
+    },
+    {
+      "path": "captures/preposiciones/20-correccion-390.jpg",
+      "role": "implementation-mobile-capture",
+      "bytes": 57142,
+      "sha256": "e9d6b38d7a6b13f4e983e3047473214e4b642258db631b25740763a49cbefbc5"
+    },
+    {
+      "path": "captures/preposiciones/20-escucha-390.jpg",
+      "role": "implementation-mobile-capture",
+      "bytes": 53238,
+      "sha256": "6b48dec0216bf9a667c5a6dbe65e3991481fb75277c582ef5b3c41ab32303be0"
+    },
+    {
       "path": "references/00-approved-direction.png",
       "role": "initial-user-approved-style-direction",
       "bytes": 1620204,
@@ -583,6 +607,22 @@
       "role": "generated-visual-reference",
       "bytes": 2529224,
       "sha256": "ddcce9eacf84bb6be0200ef5b5490280cf324a50f81fc2fc51ae1148dd2f9bfe",
+      "width": 852,
+      "height": 1846
+    },
+    {
+      "path": "references/19-preposiciones.png",
+      "role": "generated-visual-reference",
+      "bytes": 1688881,
+      "sha256": "ad1e2a1eacfc2b4701c5238ad3387e94cb7c4d7f5ffc6c0de31c7831dda0ba8a",
+      "width": 852,
+      "height": 1846
+    },
+    {
+      "path": "references/20-preposiciones-escucha.png",
+      "role": "generated-visual-reference",
+      "bytes": 1630382,
+      "sha256": "e959fd431eb8beaf6cf3ba77161a672af9e196d37d0660681dc4581593709b47",
       "width": 852,
       "height": 1846
     },

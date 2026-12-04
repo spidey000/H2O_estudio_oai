@@ -1,3 +1,5 @@
+import { positionsLesson } from './english-positions.js';
+
 const animals = [
   ['animals', 'Animals · vocabulario', 'Shuri abre el centro de rescate y JARVIS comprueba las fichas de los animales.',
     'Aprende scorpion, dolphin, snake, frog, parrot, lizard, butterfly y worm. En el audio británico, escucha la diferencia entre scorpion /ɔː/ y frog /ɒ/.',
@@ -259,10 +261,10 @@ function orderCard(solution, translation, reply) {
   return { clue: translation, tip: 'Compara el orden de tus palabras con el modelo y repite la frase.', words: order.map(i => chunks[i]), correct: chunks.map((_, i) => order.indexOf(i)), solution, reply, punctuation };
 }
 
-for (const [unit, definitions] of [['Animals', animals], ['Bedroom', bedroom]]) {
-  for (const [id, label, scene, rule, example, mission, labels, rows] of definitions) {
+for (const [unit, definitions] of [['Animals', animals], ['Bedroom', bedroom], ['Preposiciones', [positionsLesson]]]) {
+  for (const [id, label, scene, rule, example, mission, labels, rows, { itemsPerLevel = 3, practiceNotes, ...learning } = {}] of definitions) {
     const modes = ['escucha', 'practica', 'ordena'].map(type => id + '-' + type);
-    UNIT_LESSONS[id] = { id, label, scene, guide: [rule, example], mission, subject: 'ingles', unit, modes };
+    UNIT_LESSONS[id] = { id, label, scene, guide: [rule, example], mission, subject: 'ingles', unit, modes, ...learning };
     if (readings[id]) {
       const [title, text] = readings[id];
       UNIT_LESSONS[id].reading = { title, text, audio: audioFor(`unit-${id}-reading`, text.join(' '), 'JARVIS') };
@@ -276,7 +278,7 @@ for (const [unit, definitions] of [['Animals', animals], ['Bedroom', bedroom]]) 
     const banks = [[], [], []];
     for (const [index, [line, meaning, question, answer, ...wrong]] of rows.entries()) {
       const key = String(index + 1);
-      const level = Math.floor(index / 3) + 1;
+      const level = Math.floor(index / itemsPerLevel) + 1;
       const speaker = id !== 'animals' && id !== 'bedroom' && index % 4 === 3 ? 'Tony Stark' : 'JARVIS';
       const stem = `unit-${id}-${key}`;
       const audio = audioFor(`${stem}-line`, line, speaker);
@@ -285,11 +287,13 @@ for (const [unit, definitions] of [['Animals', animals], ['Bedroom', bedroom]]) 
       }));
       const common = { id: key, level, speaker, scene };
       banks[0].push({ ...common, prompt: line, solution: line, translation: meaning, audio, reply: audio, choices, correct: 0 });
-      const solution = answer;
-      const practiceReply = audioFor(`${stem}-answer`, solution, speaker);
+      const notes = practiceNotes?.[index];
+      const solution = notes ? line : answer;
+      const practiceReply = notes ? audio : audioFor(`${stem}-answer`, solution, speaker);
       banks[1].push({ ...common, prompt: question, solution, reply: practiceReply, correct: 0,
         choices: [answer, ...wrong].map(label => ({ label })),
         tip: practiceTips[id] ?? (practicePassage(id, index) ? 'Busca la palabra o el detalle que confirma esta respuesta en el mensaje.' : 'Vuelve a leer la pista y relaciona el significado con la respuesta.'),
+        ...(notes ? { ...notes, translation: meaning } : {}),
         ...(practicePassage(id, index) ? { passage: line } : {}),
         ...(id === 'animal-speaking' ? { say: true } : {}) });
       const model = vocabulary[id]?.[index] ?? line;
