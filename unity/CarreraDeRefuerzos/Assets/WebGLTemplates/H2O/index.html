@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1119">
+  <title>Carrera de refuerzos · H2O Estudio</title>
+  <link rel="stylesheet" href="runner.css">
+</head>
+<body>
+  <header class="top">
+    <a class="back" id="back" href="/#/matematicas/escudron" aria-label="Volver a Carrera de refuerzos">‹</a>
+    <svg class="reactor" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="12 4"/><path d="M7 12h22L18 29z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 15h12l-6 10z" fill="currentColor"/></svg>
+    <strong>HUGO</strong>
+    <span class="version">Carrera de refuerzos</span>
+  </header>
+  <main>
+    <section class="game" aria-label="Carrera de refuerzos">
+      <div class="mission-progress" id="pace" hidden>
+        <progress aria-label="Distancia de la misión" max="100" value="0"></progress>
+        <span id="progress-label"></span>
+      </div>
+      <div id="arena" class="arena" tabindex="-1" aria-label="Calzada de seis carriles">
+        <canvas id="unity-canvas" aria-hidden="true"></canvas>
+        <div class="hud">
+          <p id="question" class="equation" hidden></p>
+          <div class="portals" id="portals" role="group" aria-label="Elige el portal correcto" hidden>
+            <button type="button" class="portal" id="left"></button>
+            <button type="button" class="portal" id="right"></button>
+          </div>
+          <div id="ally" class="badge allies" hidden><span class="sr-only">Armaduras </span><b></b><small hidden></small></div>
+          <div id="enemy" class="badge enemies" hidden><span class="sr-only">Drones </span><b></b></div>
+          <div id="figures" aria-hidden="true"></div>
+          <div id="effects" aria-hidden="true"></div>
+          <p id="announcement" class="outcome" role="status" hidden></p>
+        </div>
+        <div id="loading" class="panel" role="status"><p id="loading-text">Cargando la ciudad…</p><progress id="loading-progress" aria-label="Cargando el juego" max="1" value="0"></progress></div>
+        <form id="briefing" class="panel" hidden>
+          <p class="eyebrow">J.A.R.V.I.S.</p>
+          <h1 id="title">Carrera de refuerzos</h1>
+          <p id="instructions">Esquiva los restos de la ciudad y multiplica para abrir los pods antes de cada batalla.</p>
+          <div class="fields">
+            <label>Tabla <select id="table"><option value="0">Combinadas</option></select></label>
+            <label>Nivel <select id="level"><option value="1">Inicial</option><option value="2">Avanzado</option><option value="3">Experto</option></select></label>
+          </div>
+          <button type="button" id="resume" class="primary" hidden>Continuar misión</button>
+          <button type="submit" id="start" class="primary">Iniciar misión</button>
+        </form>
+      </div>
+      <p class="help" id="help">Desliza o mantén pulsadas las flechas para moverte.</p>
+    </section>
+  </main>
+  <script>
+    window.h2oUnityBuild = { loader: 'Build/{{{ LOADER_FILENAME }}}',
+      dataUrl: 'Build/{{{ DATA_FILENAME }}}', frameworkUrl: 'Build/{{{ FRAMEWORK_FILENAME }}}',
+      codeUrl: 'Build/{{{ CODE_FILENAME }}}', companyName: 'H2O Estudio',
+      productName: 'Carrera de refuerzos', productVersion: '{{{ PRODUCT_VERSION }}}',
+      streamingAssetsUrl: 'StreamingAssets', devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.5)
+    };
+  </script>
+  <script src="runner.js"></script>
+</body>
+</html>
