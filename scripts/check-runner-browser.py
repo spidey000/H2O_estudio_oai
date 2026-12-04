@@ -2,6 +2,7 @@
 
 Usage: python scripts/check-runner-browser.py https://h2oestudiooai.vercel.app /tmp/runner-captures
 Requires Chromium and the Python Playwright package.
+CHROMIUM_PROXY_SPKI can pin the trust anchor of a managed test proxy.
 """
 
 import argparse
@@ -92,6 +93,13 @@ def verify(browser, base, captures, width, height, webgl, private_model=None):
             page.wait_for_timeout(350)
             assert left.bounding_box()==coords
             capture('portales')
+            if width==390:
+                gate_labels=page.locator('.runner-portals button').all_inner_texts()
+                page.goto(base+'/#/matematicas')
+                page.goto(base+'/#/matematicas/escudron?tabla=6')
+                page.get_by_role('button',name='Continuar partida').click()
+                expect(runner).to_have_attribute('data-phase','gate',timeout=15000)
+                assert page.locator('.runner-portals button').all_inner_texts()==gate_labels
         answer=(next(value for value in gate['answers'] if value!=gate['product']) if index==0 and width==390 else gate['product'])
         page.get_by_role('button',name=str(answer),exact=True).click()
         expect(runner).to_have_attribute('data-phase','feedback',timeout=14000)
@@ -130,12 +138,15 @@ def main():
     args.captures.mkdir(parents=True,exist_ok=True)
     with sync_playwright() as pw:
         chromium=os.environ.get('CHROMIUM_EXECUTABLE','/usr/bin/chromium')
-        browser=pw.chromium.launch(executable_path=chromium,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+        browser_args=['--no-sandbox']
+        if os.environ.get('CHROMIUM_PROXY_SPKI'):
+            browser_args.append('--ignore-certificate-errors-spki-list='+os.environ['CHROMIUM_PROXY_SPKI'])
+        browser=pw.chromium.launch(executable_path=chromium,args=browser_args+['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
         for width,height in [(390,844)] if args.mobile_only else [(390,844),(320,620),(1280,920)]:
             verify(browser,args.base.rstrip('/'),args.captures,width,height,True,args.private_model)
         browser.close()
         if not args.mobile_only:
-            browser=pw.chromium.launch(executable_path=chromium,args=['--no-sandbox','--disable-webgl'])
+            browser=pw.chromium.launch(executable_path=chromium,args=browser_args+['--disable-webgl'])
             verify(browser,args.base.rstrip('/'),args.captures,360,700,False)
             browser.close()
 

@@ -136,9 +136,9 @@ export function runnerScene(canvas) {
       const aspect=width/height;
       camera.fov=clamp(2*Math.atan(.365/aspect),.90,1.55);
     }
-    camera.position.x=teamX*.12;
+    camera.position.x=teamX*.29;
     camera.position.y=11.3 + (reduce.matches?0:Math.sin(distance*.44)*.065);
-    camera.setTarget(new Vector3(teamX*.08,.37,-10.25));
+    camera.setTarget(new Vector3(teamX*.24,.37,-10.25));
     floor(distance);
     const visible=Boolean(portal && portal.z>-123);
     entrance.root.setEnabled(visible);

@@ -33,3 +33,5 @@ El vehículo carga un modelo de Kenney. Iron Man utiliza la malla de Aneeq Ayoun
 [Portales con la cámara elevada](../captures/deploy-5b962fb/18-portales-camara-elevada.jpg) y [combate con contadores y cifras de bajas](../captures/deploy-5b962fb/18-combate-marcadores.jpg) en producción a 390 px con datos de prueba.
 
 Los halos usan `GlowLayer`, los impactos y refuerzos usan partículas de Babylon.js y el aviso en la calzada usa sus cajas de colisión. La evaluación del cruce y del impacto conserva un registro determinista para poder reanudarlo. La versión de ronda diferencia las partidas antiguas de las nuevas sin cambiar los identificadores de respuestas.
+
+Capturas de Babylon.js en producción a 390 × 844 px, con un perfil de prueba. [Portales de multiplicación](../captures/deploy-7a66210/18-babylon-portales.jpg) · [Refuerzos](../captures/deploy-7a66210/18-babylon-refuerzos.jpg) · [Combate](../captures/deploy-7a66210/18-babylon-combate.jpg)

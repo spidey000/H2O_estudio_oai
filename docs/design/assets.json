@@ -203,6 +203,24 @@
       "sha256": "bc7be3ef0cd81d2a96491d8a46339c86ac460960199c01cb42a9a40fe56cdcf0"
     },
     {
+      "path": "captures/deploy-7a66210/18-babylon-combate.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 77743,
+      "sha256": "ef831d366be93d0159e037164f0889d31229a7d10c0c1887d9c3c33fe9fe8896"
+    },
+    {
+      "path": "captures/deploy-7a66210/18-babylon-portales.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 73731,
+      "sha256": "cabdc14c33194c6f4fbd644b6d13422dcbb47931564374735cb6227ae092afdd"
+    },
+    {
+      "path": "captures/deploy-7a66210/18-babylon-refuerzos.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 82668,
+      "sha256": "a36c5df9aedbf9a4ff4e34469a5412d67c65e6bb8377389dafc3238d8a7f6421"
+    },
+    {
       "path": "captures/deploy-83c5bbc/13-rellena-el-espacio.jpg",
       "role": "verified-deployment-capture",
       "bytes": 67473,

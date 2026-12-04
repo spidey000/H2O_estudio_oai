@@ -88,3 +88,5 @@ Las capturas originales tienen 390 px CSS de anchura, DPR 2, y altura completa c
 [Apertura de pods](captures/deploy-87b2014/18-pods-apertura.jpg) · [Refuerzos en marcha](captures/deploy-87b2014/18-refuerzos-incorporacion.jpg).
 
 [Cruce con la cámara elevada](captures/deploy-5b962fb/18-portales-camara-elevada.jpg) · [Contadores y bajas en combate](captures/deploy-5b962fb/18-combate-marcadores.jpg).
+
+[Babylon.js a 390 px con seis carriles y dos portales](captures/deploy-7a66210/18-babylon-portales.jpg) · [Pods y refuerzos](captures/deploy-7a66210/18-babylon-refuerzos.jpg) · [Combate](captures/deploy-7a66210/18-babylon-combate.jpg).
