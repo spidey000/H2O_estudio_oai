@@ -4,6 +4,7 @@ import {
   PlaneGeometry, Shape, SRGBColorSpace, TorusGeometry, Vector3
 } from './vendor/three-runner.js';
 
+import { armorGeometry, armorParts } from './runner-armor.js';
 import { formationSlot, LANE_WIDTH, MAX_ALLIES, podOpening } from './runner-formation.js';
 export const GATE_LANE = 2.72;
 
@@ -96,9 +97,9 @@ function place(group, geometry, material, x, y, z, width, height, depth, angle =
   return mesh;
 }
 
-function instance(mesh, index, x, y, z, sx, sy, sz, angle = 0) {
+function instance(mesh, index, x, y, z, sx, sy, sz, angle = 0, tilt = 0, roll = 0) {
   object.position.set(x,y,z);
-  object.rotation.set(0,angle,0);
+  object.rotation.set(tilt,angle,roll,'YXZ');
   object.scale.set(sx,sy,sz);
   object.updateMatrix();
   mesh.setMatrixAt(index, object.matrix);
@@ -144,7 +145,7 @@ function disposeGroup(group, reusable = []) {
 export function destroyWorld(scene) {
   // Primitive geometries are shared by all sessions in this module.
   scene.traverse(object => { object.userData.disposed = true; });
-  disposeGroup(scene, [box, facets, tube, rock, shadow]);
+  disposeGroup(scene, [box, facets, tube, rock, shadow, ...armorGeometry]);
 }
 
 export function makeCity(scene) {
@@ -365,29 +366,13 @@ export function makeCore(scene) {
   return group;
 }
 
-const bodyParts = [
-  [facets,'plate',0,1.02,0,.75,.49,.59],
-  [box,'joint',0,.78,0,.49,.18,.38],
-  [facets,'crown',0,1.42,.005,.48,.34,.46],
-  [box,'visor',0,1.44,.23,.26,.064,.03],
-  [box,'trim',0,1.19,.25,.40,.10,.08],
-  [box,'reactor',0,1.02,.315,.16,.17,.035],
-  [facets,'trim',-.43,1.17,0,.29,.26,.31],
-  [facets,'trim',.43,1.17,0,.29,.26,.31],
-  [box,'plate',-.47,.86,0,.22,.39,.24,'left'],
-  [box,'plate',.47,.86,0,.22,.39,.24,'right'],
-  [box,'plate',-.17,.46,0,.235,.51,.245,'right'],
-  [box,'plate',.17,.46,0,.235,.51,.245,'left'],
-  [box,'trim',-.17,.18,-.045,.24,.14,.34,'right'],
-  [box,'trim',.17,.18,-.045,.24,.14,.34,'left']
-];
-
 export function makeSquad(scene, enemies = false) {
-  const palette = enemies ? [0x545e73, 0x303743, 0x676875, 0xff5d4d, 0x8794a2, 0xff8066]
-    : [0xbb223c, 0x312a39, 0xb32940, 0xffcf77, 0xcd8d37, 0x64ffef];
-  const [plate,joint,crown,visor,trim,reactor] = palette;
-  const materials = { plate: metal(plate,.38,.54), joint: metal(joint,.72,.26), crown: metal(crown,.31,.48),
-    visor: luminous(visor), trim: metal(trim,.34,.55), reactor: luminous(reactor) };
+  const colors = enemies ? [0x788898,0x263348,0xa5adbd,0xff7967,0xa4b6c1,0xff4b53,0x475675]
+    : [0xc42343,0x322738,0xcd2342,0xa2ffff,0xf2bc60,0x61ffeb,0x8c1f31];
+  const [plate,joint,crown,visor,trim,reactor,accent] = colors;
+  const materials = { plate: metal(plate,.33,.41), joint: metal(joint,.79,.19), crown: metal(crown,.31,.40),
+    visor: luminous(visor), trim: metal(trim,.34,.39), reactor: luminous(reactor), accent: metal(accent,.48,.36) };
+  const bodyParts = armorParts(enemies);
   const limit = enemies ? 30 : MAX_ALLIES;
   const capacity = limit + 24;
   const meshes = bodyParts.map(([geometry,key]) => new InstancedMesh(geometry,materials[key],capacity));
@@ -411,11 +396,11 @@ export function makeSquad(scene, enemies = false) {
     object.updateMatrix();
     shadows.setMatrixAt(index,object.matrix);
     for (let j=0;j<bodyParts.length;j++) {
-      const [,, dx,dy,dz,sx,sy,sz,foot] = bodyParts[j];
-      const swing = foot === 'left' ? stride : foot === 'right' ? -stride : 0;
+      const [,, dx,dy,dz,sx,sy,sz,limb = 0,roll = 0] = bodyParts[j];
+      const swing = stride*limb;
       const front = dz + swing;
-      instance(meshes[j],index,x+(dx*cos+front*sin)*scale,(dy+rise)*scale,
-        z+(front*cos-dx*sin)*scale,sx*scale,sy*scale,sz*scale,yaw);
+      instance(meshes[j],index,x+(dx*cos+front*sin)*scale,(dy+rise+Math.max(0,-swing)*.20)*scale,
+        z+(front*cos-dx*sin)*scale,sx*scale,sy*scale,sz*scale,yaw,swing*.75,roll);
     }
   }
 

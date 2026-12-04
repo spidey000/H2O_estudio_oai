@@ -65,14 +65,14 @@ const drawSprite = (ctx, image, x, y, width, height) => {
 
 export function runnerFallback(canvas) {
   const ctx = canvas.getContext('2d');
-  if (!ctx) return () => {};
+  if (!ctx) return () => ({ portals: [] });
   const images = ['tower-a', 'tower-b', 'wreck'].map(asset);
   const avenue = asset('avenue');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  return ({ phase, distance, lane, moving, troops, drones, objects, supply, recruitment }) => {
+  return ({ distance, lane, moving, troops, drones, objects, supply, recruitment, enemyZ, impacts }) => {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
-    if (!width || !height) return;
+    if (!width || !height) return { portals: [] };
     const dpr = Math.min(devicePixelRatio || 1, 2);
     if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
       canvas.width = Math.round(width * dpr);
@@ -159,9 +159,21 @@ export function runnerFallback(canvas) {
         ctx.fillText(`+${amount}`,x,y-34*size);
       }
     }
-    if (phase === 'battle' || phase === 'rally') {
+    const depth = z => Math.max(.04,.79+z*.037);
+    for (const { x,z,gain,life } of impacts) {
+      if (reduce.matches) break;
+      const [px,py] = point(x/LANE_WIDTH*.62,depth(z));
+      ctx.globalAlpha=1-life;
+      glow(ctx,px,py,12+life*30,gain ? '#49ebc294' : '#f8654bbd');
+      ctx.globalAlpha=1;
+    }
+    if (drones) {
       for (let i = Math.min(20,drones)-1; i >= 0; i--) {
-        armor(ctx,center+(i%5-2)*Math.min(19,width*.05),horizon+39-Math.floor(i/5)*6,.62,true,0);
+        const pose=formationSlot(i,0,enemyZ,true);
+        const d=depth(pose.z);
+        const [px,py]=point(pose.x/LANE_WIDTH*.62,d);
+        const step = reduce.matches ? 0 : Math.sin(distance*1.6+i*2)*2.1;
+        armor(ctx,px,py,Math.min(width/330,1.55)*(.42+d*.83),true,step);
       }
     }
     for (let i = supply.length - 1; i >= 0; i--) {
@@ -186,5 +198,10 @@ export function runnerFallback(canvas) {
     const vignette = ctx.createRadialGradient(center, height*.48, width*.21, center, height*.48, Math.max(height,width)*.68);
     vignette.addColorStop(0,'#0000'); vignette.addColorStop(1,'#060a12c3');
     bar(ctx,vignette,0,0,width,height);
+    const label=(side,z) => {
+      const [px,py]=point(side,depth(z));
+      return { x:px/width*100, y:(py-40)/height*100 };
+    };
+    return { portals: [], team: label(lane*.62,0), enemy: drones ? label(0,enemyZ) : null };
   };
 }

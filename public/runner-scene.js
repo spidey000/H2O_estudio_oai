@@ -1,6 +1,6 @@
 import {
   ACESFilmicToneMapping, CanvasTexture, DirectionalLight, FogExp2, HemisphereLight,
-  InstancedMesh, Object3D, PerspectiveCamera, Scene, SRGBColorSpace, Vector3, WebGLRenderer
+  InstancedMesh, Object3D, PerspectiveCamera, Scene, SRGBColorSpace, TorusGeometry, Vector3, WebGLRenderer
 } from './vendor/three-runner.js';
 import {
   box, destroyWorld, GATE_LANE, luminous, makeCity, makeCore, makeGates, makeGateSupply, makeProps, makeSquad
@@ -51,6 +51,43 @@ function sparks(scene) {
   };
 }
 
+function impactField(scene, gain) {
+  const color = gain ? 0x79f9d5 : 0xff7c66;
+  const dust = new InstancedMesh(box,luminous(color,.79),42);
+  const rings = new InstancedMesh(new TorusGeometry(1,.024,4,22),luminous(color,.55),3);
+  const particle = new Object3D();
+  for (const mesh of [dust,rings]) {
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+  }
+  return impacts => {
+    let count = 0, ringCount = 0;
+    for (const { x,z,life } of impacts) {
+      const fade = 1-life;
+      const radius = .22+2.55*life;
+      particle.position.set(x,.04,z);
+      particle.rotation.set(-Math.PI/2,0,0);
+      particle.scale.set(radius,radius,Math.max(.06,fade));
+      particle.updateMatrix();
+      rings.setMatrixAt(ringCount++,particle.matrix);
+      for (let i=0;i<14;i++) {
+        const angle = i*2.39;
+        const speed = .65+(i%5)*.15;
+        particle.position.set(x+Math.cos(angle)*radius*speed,.13+Math.sin(life*Math.PI)*(.65+i%4*.21),z+Math.sin(angle)*radius*speed);
+        particle.rotation.set(life*5,angle,0);
+        const size = .11*fade;
+        particle.scale.set(size,size,size*(gain ? 1 : 2.8));
+        particle.updateMatrix();
+        dust.setMatrixAt(count++,particle.matrix);
+      }
+    }
+    rings.count=ringCount;
+    dust.count=count;
+    rings.instanceMatrix.needsUpdate=true;
+    dust.instanceMatrix.needsUpdate=true;
+  };
+}
+
 export function runnerScene(canvas) {
   const context = canvas.getContext('webgl2',{ alpha:false,antialias:true,powerPreference:'high-performance' });
   if (!context) throw new Error('WebGL 2 unavailable');
@@ -78,13 +115,19 @@ export function runnerScene(canvas) {
   const hostiles = makeSquad(scene,true);
   const core = makeCore(scene);
   const encounter = sparks(scene);
+  const gained = impactField(scene,true);
+  const damaged = impactField(scene,false);
   const projected = new Vector3();
+  const project = (x,y,z) => {
+    projected.set(x,y,z).project(camera);
+    return { x:(projected.x+1)*50, y:(1-projected.y)*50 };
+  };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let lastWidth=0, lastHeight=0, lastCity=NaN;
 
-  function draw({ phase, distance, lane, moving, troops, drones, objects, supply: pods, portal, recruitment, battleTime, rallyProgress, final }) {
+  function draw({ phase, distance, lane, moving, troops, drones, objects, supply: pods, portal, recruitment, battleTime, enemyZ, impacts, final }) {
     const width=canvas.clientWidth, height=canvas.clientHeight;
-    if (!width || !height || context.isContextLost()) return [];
+    if (!width || !height || context.isContextLost()) return { portals: [] };
     if (lastWidth!==width || lastHeight!==height) {
       lastWidth=width; lastHeight=height;
       renderer.setSize(width,height,false);
@@ -96,8 +139,8 @@ export function runnerScene(canvas) {
     const battling=phase==='battle';
     const sway = reduced.matches ? 0 : Math.sin(distance*.32)*.035;
     const tracking = lane*.48;
-    camera.position.set(tracking,5.1+sway,9.3);
-    camera.lookAt(tracking*.5,.92,-10.25);
+    camera.position.set(tracking,7.2+sway,9.8);
+    camera.lookAt(tracking*.5,.72,-10.3);
     camera.updateMatrixWorld();
 
     if (!Number.isFinite(lastCity) || Math.abs(lastCity-distance)>.1) {
@@ -111,8 +154,7 @@ export function runnerScene(canvas) {
       gate.position.z=portal.z;
       // Only project the numbers while the gate is still in front of the camera.
       if (phase!=='gate' || portal.z>5) return;
-      projected.set(index ? GATE_LANE : -GATE_LANE,1.95,portal.z+.39).project(camera);
-      coordinates.push({ x:(projected.x+1)*50, y:(1-projected.y)*50 });
+      coordinates.push(project(index ? GATE_LANE : -GATE_LANE,1.95,portal.z+.39));
     });
     props.forEach(({ anchor,parts,openPod },index) => {
       const item=objects[index];
@@ -123,19 +165,22 @@ export function runnerScene(canvas) {
       openPod(item.collected ? podOpening(item.z) : 0);
     });
     supply(pods);
-    const danger=phase==='rally' || battling;
-    if (danger) {
+    const fighting = Boolean(drones || battling);
+    if (fighting) {
       core.visible=final;
-      core.position.set(0,0,battling ? -14+15*battleTime : -24+10*rallyProgress);
+      core.position.set(0,0,enemyZ-4);
     } else if (phase!=='complete') {
       core.visible=false;
     }
-    allies(troops,lane*LANE_WIDTH,0,distance,moving,reduced.matches,recruitment,phase==='lobby');
-    const enemyDistance=battling ? -10.6+10.5*battleTime : -20.6+10*rallyProgress;
-    hostiles(danger ? drones : 0,0,enemyDistance,distance,battling,reduced.matches,null,!danger);
+    const teamX = lane*LANE_WIDTH;
+    allies(troops,teamX,0,distance,moving,reduced.matches,recruitment,phase==='lobby');
+    hostiles(drones,0,enemyZ,distance,battling,reduced.matches,null,!fighting);
     encounter(battling && !reduced.matches ? battleTime : 0);
+    gained(reduced.matches ? [] : impacts.filter(impact => impact.gain));
+    damaged(reduced.matches ? [] : impacts.filter(impact => !impact.gain));
     renderer.render(scene,camera);
-    return coordinates;
+    return { portals: coordinates, team: project(teamX,2.38,.1),
+      enemy: drones ? project(0,2.46,enemyZ-.2) : null };
   }
 
   return {

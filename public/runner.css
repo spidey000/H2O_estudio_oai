@@ -2,15 +2,15 @@
 .runner-heading { display: flex; align-items: center; gap: .75rem; }
 .runner-heading a { flex: none; display: flex; align-items: center; min-height: 44px; color: var(--stark-cyan); font-weight: 700; }
 .runner-heading h1 { margin: 0; font: 800 clamp(1.35rem,6.7vw,2.25rem)/1.07 var(--heading); }
-.runner-hud { display: flex; justify-content: space-between; gap: .4rem; align-items: center; padding: .5rem .7rem; border: 1px solid #3c5262; border-radius: .65rem; background: #101f2a; font-size: .88rem; }
-.runner-hud > span { min-height: 2rem; }
-.runner-hud b { color: #a7fff5; font-variant-numeric: tabular-nums; }
-.runner-hud small { display: block; color: var(--stark-cyan); font-size: .73rem; font-weight: 700; }
+.runner-hud { display: flex; justify-content: space-between; gap: .75rem; align-items: center; padding: .5rem .7rem; border: 1px solid #3c5262; border-radius: .65rem; background: #101f2a; font-size: .82rem; }
+.runner-hud progress { flex: 1; height: 7px; min-width: 24px; accent-color: var(--stark-cyan); border: 0; border-radius: 100px; overflow: hidden; background: #293d49; }
+.runner-hud progress::-webkit-progress-bar { background: #293d49; }
+.runner-hud progress::-webkit-progress-value { background: var(--stark-cyan); }
 .runner-hud strong { color: var(--stark-gold-light); }
 .runner-stage { position: relative; overflow: hidden; isolation: isolate; height: clamp(264px, 52svh, 510px); border: 1px solid #a4774d; border-radius: 14px; background: #161924; }
 .runner[data-phase="lobby"] .runner-stage { height: clamp(220px, 42svh, 380px); }
 .runner-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-.runner-stage-panel { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; align-items: center; }
+.runner-stage-panel { position: absolute; z-index: 2; inset: 0; pointer-events: none; display: flex; flex-direction: column; align-items: center; }
 .runner-stage-panel button { pointer-events: auto; }
 .runner-message, .runner-equation { margin: .85rem auto 0; max-width: calc(100% - 1.15rem); background: #0b1423f2; border: 1px solid #546d7b; border-radius: .7rem; width: max-content; padding: .52rem .7rem; text-align: center; }
 .runner-message h2, .runner-equation h2 { margin: 0; }
@@ -76,3 +76,28 @@
 @media (max-height: 670px) {
   .runner[data-renderer="3d"] .runner-stage { height: clamp(245px, 53svh, 360px); }
 }
+
+.runner-field { position: absolute; z-index: 1; inset: 0; pointer-events: none; }
+.runner-team, .runner-enemies, .runner-delta {
+  position: absolute; transform: translate(-50%,-100%); pointer-events: none;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.runner-team, .runner-enemies {
+  display: grid; place-items: center; min-width: 36px; padding: .16rem .44rem .24rem;
+  color: #eefffe; background: #103344; border: 1px solid #72ebed; border-radius: .48rem .48rem .42rem .42rem;
+  box-shadow: 0 2px 6px #050c19a6;
+}
+.runner-team::after, .runner-enemies::after {
+  content: ''; position: absolute; width: 7px; height: 7px; left: 50%; bottom: -5px;
+  transform: translateX(-50%) rotate(45deg); background: inherit; border-right: inherit; border-bottom: inherit;
+}
+.runner-enemies { background: #4a222d; border-color: #ff998b; color: #fff3f0; }
+.runner-team b, .runner-enemies b { font: 800 clamp(1.16rem,5vw,1.55rem)/1 var(--heading); }
+.runner-team small { font-size: .63rem; font-weight: 750; margin-top: .13rem; }
+.runner-delta {
+  transform: translate(-50%,calc(-100% - var(--lift,0px)));
+  font: 800 clamp(1.45rem,6.6vw,2rem)/1 var(--heading); text-shadow: 0 1px 5px #06141c;
+  -webkit-text-stroke: 1px #0e1821; paint-order: stroke fill;
+}
+.runner-delta[data-kind="gain"] { color: #9fffd2; }
+.runner-delta[data-kind="loss"] { color: #ff9a83; }
