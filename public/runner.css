@@ -91,6 +91,48 @@
 .runner-family li > span { display: block; color: var(--stark-muted); font-size: .86rem; }
 .runner-family li button { margin-top: .33rem; }
 .runner-end { min-height: 44px; }
+.runner-review {
+  position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none;
+  margin: 0; overflow: auto; overscroll-behavior: contain; border: 0;
+  padding: max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right))
+    max(1rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left));
+  color: var(--stark-text); background: radial-gradient(ellipse at 50% 35%,#122d3a,var(--stark-bg) 72%);
+}
+.runner-review[open] { display: grid; }
+.review-mode .runner-review { box-shadow: inset 0 0 0 4px #ffdc38; }
+.runner-review-card {
+  width: min(100%,32rem); margin: auto; padding: clamp(1rem,5vw,2rem);
+  text-align: center; border: 1px solid var(--stark-gold); border-radius: 1rem;
+  background: linear-gradient(160deg,var(--stark-wine),var(--stark-panel) 42%,var(--stark-bg));
+  box-shadow: inset 0 1px #f7d77b55, inset 0 -3px var(--stark-wine);
+}
+.runner-review-card .stark-emblem {
+  display: block; width: clamp(3rem,15vw,5rem); height: auto; margin: 0 auto .65rem;
+  color: var(--stark-cyan); filter: drop-shadow(0 0 8px #55e7f56b);
+}
+.runner-review-card h2 {
+  margin: 0 0 .75rem; color: var(--stark-gold-light);
+  font: 800 clamp(1.7rem,6.6vw,2.4rem)/1.07 var(--heading);
+}
+.runner-review-card h2:focus { outline: none; }
+.runner-review-card p { margin: 0; }
+.runner-review-card [data-correct-answer] {
+  display: block; color: var(--stark-cyan);
+  font: 800 clamp(3.75rem,18vw,7.25rem)/1 var(--heading);
+}
+.runner-review-equations {
+  margin-top: .75rem; padding: .5rem; border: 1px solid #55e7f56b; border-radius: .6rem;
+  background: var(--stark-bg); font: 800 clamp(1.65rem,7.5vw,2.8rem)/1.12 var(--heading);
+}
+.runner-review-equations p + p { margin-top: .25rem; }
+.runner-review-timer {
+  height: .3rem; margin: 1.15rem auto .5rem; overflow: hidden;
+  border-radius: 5rem; background: #344755;
+}
+.runner-review-timer i {
+  display: block; height: 100%; transform-origin: left; background: var(--stark-cyan);
+}
+.runner-review-card > p { color: var(--stark-muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
 .runner[data-family-result][data-renderer] .runner-stage { height: clamp(120px,22svh,200px); }
 .runner-correction { animation: runner-correction .27s ease-out both; }
 @keyframes runner-correction { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }

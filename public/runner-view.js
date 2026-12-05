@@ -4,6 +4,7 @@ import { challengeLabels, emptyRunnerLearning, runnerDifficulty } from './runner
 import { runnerFallback } from './runner-fallback.js';
 import { runnerOverlays } from './runner-overlays.js';
 import { renderKeypad } from './practice-view.js';
+import { reactor } from './stark-ui.js';
 import { defaultRunnerAudio, makeRunnerAudio, promptEffect, runnerTransitionAudio } from './runner-audio.js';
 import { defaultRunnerCamera, recruitmentFrame } from './runner-formation.js';
 import { driveX, flightHeight, LEGACY_LANE_WIDTH, MAX_STEER, ROAD_HALF, steerCm } from './runner-road.js';
@@ -20,6 +21,9 @@ const roadNames = { car: 'Vehículo siniestrado', rubble: 'Escombros', trap: 'Tr
   pothole:'Socavón', worksite:'Obras' };
 const approachDuration = APPROACH / SPEED;
 const crossingSpeed = SPEED * 1.65;
+const correctionDuration = 4000;
+const gateEquation = ({table,factor,flipped}) => (flipped ? [factor,table] : [table,factor]).join(' × ');
+const gateSolution = gate => gate.solution ?? `${gateEquation(gate)} = ${gate.product}`;
 const battleProgress = (time,gate,wave) => Math.min(1,time*runnerSpeed(gate)/phaseTravel('battle',gate,null,wave));
 const lossesAt = (total,progress,approach=.34) => Math.floor(total*Math.max(0,(progress-approach)/(1-approach)));
 function battleFrame(state,gate,time) {
@@ -76,6 +80,18 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     </div>
     <div class="runner-controls"></div>
     <button class="button secondary runner-end" type="button" data-runner="end" hidden>Terminar y guardar puntuación</button>
+    <dialog class="runner-review" aria-labelledby="runner-review-title" aria-describedby="runner-review-solution">
+      <div class="runner-review-card">
+        ${reactor(true)}
+        <h2 id="runner-review-title" tabindex="-1" autofocus>Respuesta incorrecta</h2>
+        <div id="runner-review-solution">
+          <p>La respuesta correcta es <strong data-correct-answer></strong></p>
+          <div class="runner-review-equations"></div>
+        </div>
+        <div class="runner-review-timer" aria-hidden="true"><i></i></div>
+        <p>La carrera sigue en <span data-review-seconds></span> s</p>
+      </div>
+    </dialog>
   </section>`;
   const controller = new AbortController();
   const options = { signal: controller.signal };
@@ -87,6 +103,9 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   let paint = () => ({ portals: [] });
   const panel = root.querySelector('.runner-stage-panel');
   const controls = root.querySelector('.runner-controls');
+  const review = root.querySelector('.runner-review');
+  const reviewSeconds = review.querySelector('[data-review-seconds]');
+  const reviewTimer = review.querySelector('.runner-review-timer i');
   const hud = root.querySelector('.runner-hud');
   const routeMeter = hud.querySelector('.runner-route-meter');
   const progressBar = hud.querySelector('progress');
@@ -117,6 +136,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   let drag = null;
   let crossing = null;
   let phaseTime = 0;
+  let reviewRemaining = 0;
   let distance = 0;
   let gateTime = 0;
   let gateSince = null;
@@ -147,13 +167,32 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   const movingGate = () => atGate() && course[state.index].moving;
   const writtenGate = () => atGate() && course[state.index].written;
   const deciding = () => atGate() && (movingGate() || phaseTime >= approachDuration);
-  const steering = () => driving() || atGate() && (movingGate() ? !crossing : !deciding()) ||
-    active() && ['feedback','rally','battle'].includes(state.phase);
+  const steering = () => !review.open && (driving() || atGate() && (movingGate() ? !crossing : !deciding()) ||
+    active() && ['feedback','rally','battle'].includes(state.phase));
   const gateElapsed = () => gateTime + (gateSince === null ? 0 : Math.max(0, performance.now() - gateSince));
   const gateClockLabel = () => {
     const remaining = movingGate() ? gateTimeLimit(currentGate()) - phaseTime : run.limit * 1000 - gateElapsed();
     return `${Math.max(0, Math.ceil(remaining / 1000))} s`;
   };
+
+  review.addEventListener('cancel', event => event.preventDefault(),options);
+
+  function showWrongAnswer(gate,event) {
+    if (event?.type!=='answer' || event.value===null || rightChoice(gate,event.value)) return;
+    review.querySelector('[data-correct-answer]').textContent=gate.correct ?? gate.product;
+    const equations=gateSolution(gate).split(' · ');
+    review.querySelector('.runner-review-equations').replaceChildren(...equations.map(solution=>{
+      const line=document.createElement('p');
+      line.textContent=solution;
+      return line;
+    }));
+    reviewRemaining=correctionDuration;
+    reviewSeconds.textContent=correctionDuration/1000;
+    reviewTimer.style.transform='scaleX(1)';
+    keys.clear();
+    drag=null;
+    review.showModal();
+  }
 
   function freezeGateClock() {
     gateTime = gateElapsed();
@@ -374,7 +413,6 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     }
     const gate = currentGate();
     const boss = gate?.boss ?? state.index===course.length-1;
-    const equation = gate && (gate.flipped ? [gate.factor,gate.table] : [gate.table,gate.factor]).join(' × ');
     const endless=run.mode==='endless';
     const stageLength=runnerDifficulty[run.level-1].count;
     const player=runnerPlayer(run);
@@ -424,7 +462,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
       panel.innerHTML = `<div class="runner-equation">
         ${gate.template && gate.type!=='result_gate' ? `<span class="runner-challenge-label">${gate.shieldLayers ? shieldStatus(gate) : challengeLabels[gate.type]}</span>` : ''}
         <h2 tabindex="-1"${gate.expressions || gate.type==='stark_pods' ? ' class="runner-verbal"' : ''}>${writtenComparison
-          ? '¿Cuánto da el mayor refuerzo?' : gate.prompt ?? `${equation} = ?`}</h2>
+          ? '¿Cuánto da el mayor refuerzo?' : gate.prompt ?? `${gateEquation(gate)} = ?`}</h2>
         ${writtenComparison ? `<p>${portalLabels(gate).join(' o ')}</p>` : ''}
         ${gate.template ? challengeHint(gate) : run.level===1 && !run.limit ? `<p>${gate.table} pods · ${gate.factor} por pod</p>` : ''}
         ${run.limit || gate.moving ? `<small class="runner-clock" role="timer" aria-label="Tiempo restante">${gateClockLabel()}</small>` : ''}</div>
@@ -450,7 +488,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
       const title=state.choice===null ? emptyCrossing : gate.shieldLayers ? correct ? 'Capa desactivada' : 'Escudo activo'
         : correct ? '¡Pods desbloqueados!' : state.reward ? 'Refuerzo menor' : gate.written ? 'Respuesta incorrecta' : 'El portal no se abrió';
       const change=state.reward ? ` · +${state.reward} soldados` : state.penalty ? ` · −${state.penalty} soldados` : '';
-      panel.innerHTML = heading(title,`${gate.solution ?? `${equation} = ${gate.product}`}${change}${gate.shieldLayers ? `<br>${shieldStatus(gate)}` : ''}`);
+      panel.innerHTML = heading(title,`${gateSolution(gate)}${change}${gate.shieldLayers ? `<br>${shieldStatus(gate)}` : ''}`);
       renderSteering(state.drones ? `Próxima batalla: ${state.drones} drones.` : 'El escuadrón sigue hacia el próximo cruce.');
     } else if (state.phase === 'rally') {
       const rescue = needsRescue();
@@ -533,6 +571,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     }
     save(run,attempt,finished(state) ? runnerRecord(run,state) : null);
     render(phaseChanged);
+    showWrongAnswer(gate,event);
     if (points>0) celebratePoints(points,event.type==='answer' ? 'Acierto' : event.type==='drive'
       ? delta>0 ? 'Pod recogido' : 'Obstáculo esquivado' : boss ? 'Ultrón derrotado' : 'Patrulla vencida',
       boss && event.type==='continue');
@@ -662,6 +701,17 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     const dt = document.hidden ? 0 : Math.max(0, now-previous);
     previous = now;
     const blocked = paused() || document.hidden;
+    if (review.open) {
+      if (!blocked) {
+        reviewRemaining=Math.max(0,reviewRemaining-dt);
+        const seconds=String(Math.ceil(reviewRemaining/1000));
+        if (reviewSeconds.textContent!==seconds) reviewSeconds.textContent=seconds;
+        reviewTimer.style.transform=`scaleX(${reviewRemaining/correctionDuration})`;
+        if (!reviewRemaining) review.close();
+      }
+      frame=requestAnimationFrame(tick);
+      return;
+    }
     if (blocked && !wasPaused) {
       audio.stop();
       flush();
@@ -831,6 +881,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
       announcedGate = deciding() ? state.index : -1;
       previousIncoming = 0;
       render(true);
+      if (state.phase==='feedback' && phaseTime===0) showWrongAnswer(gate,run.events.at(-1));
     } else if (actionId==='hint' && deciding() && !crossing) {
       audio.effect('hint');
       run={...run,hint:true};
@@ -912,6 +963,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
       flush(true);
     },
     destroy() {
+      if (review.open) review.close();
       audio.dispose();
       flush(true);
       controller.abort();
