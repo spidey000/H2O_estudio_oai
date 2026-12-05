@@ -845,6 +845,22 @@
       "sha256": "e7bfdf31a98264955731331d5103426e097ce86faaa0d5ba772837649c248d25"
     },
     {
+      "path": "captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-320.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 55795,
+      "sha256": "11ec33115e9eda28e83c5ecf94c2aa9b940ac866dde09d3a45fdd911b049076f",
+      "width": 320,
+      "height": 620
+    },
+    {
+      "path": "captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-390.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 88584,
+      "sha256": "61153a27719869172913fefdd7c51a0dd39a1d7acfbd77e82ed72afedb21c4be",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/deploy-e106caf/18-portales-pantalla-baja.jpg",
       "role": "verified-deployment-capture",
       "bytes": 37556,

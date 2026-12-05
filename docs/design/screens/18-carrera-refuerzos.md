@@ -184,3 +184,5 @@ Aviso rojo de 55 drones y aparición de la formación al entrar en combate. [Avi
 La sección desplegable «Registro de combates» aparece bajo los controles tras el primer encuentro y se abre al llegar al resumen. Ordena los encuentros del más reciente al más antiguo. Muestra entrada, escudo, mínimo de aliados al contacto, bajas en el choque y supervivientes. Las bajas a distancia ya registradas se conservan en las partidas antiguas. Si se reanuda una batalla antigua con ataques pendientes, el juego pasa al choque con las armaduras que quedaban.
 
 Capturas históricas del registro cuando Ultrón aún tenía ataques a distancia. [390 px](../captures/deploy-340b1fb/18-registro-combates-390.jpg) · [320 px](../captures/deploy-340b1fb/18-registro-combates-320.jpg)
+
+Combate cuerpo a cuerpo contra Ultrón. [Partida nueva en 3D a 390 px](../captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-390.jpg) · [Partida anterior reanudada en vista simplificada a 320 px](../captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-320.jpg)
