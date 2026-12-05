@@ -32,7 +32,7 @@ La semilla y las decisiones guardadas permiten reconstruir la partida en otro di
 
 Al reanudar un combate, los dos contadores parten del instante guardado y las cifras flotantes avisan de las bajas que ocurren desde ese momento. Las bajas aliadas y enemigas se muestran a lados opuestos cuando las formaciones se encuentran.
 
-El transporte blindado de rescate Stark tiene seis ruedas, placas rojas y doradas, una franja cian y un emblema lateral. Iron Man utiliza la malla de Aneeq Ayounas adaptada con texturas y articulaciones. Los drones conservan el modelo de H2O. Los rascacielos y los obstáculos restantes usan geometría propia. En dispositivos sin WebGL 2, el juego ofrece una vista simplificada y la identifica en pantalla. [Créditos de recursos](../../../public/assets/runner/CREDITS.md)
+La calzada alterna cinco carrocerías de Kenney con óxido y daños. Las pilas de vehículos y piezas sueltas están junto a la acera, fuera del recorrido de colisión. Los pods usan el cofre animado de Sci-Fi Essentials Kit. Iron Man usa la armadura articulada aportada al proyecto y su variante gris aparece en las patrullas junto a EyeDrone, QuadShell y Trilobite. Las armaduras usan animaciones de la Universal Animation Library y los tres drones usan sus clips del kit Sci-Fi. En dispositivos sin WebGL 2, el juego ofrece una vista simplificada y la identifica en pantalla. [Créditos de recursos](../../../public/assets/runner/CREDITS.md)
 
 [Captura histórica de la primera versión](../captures/deploy-545f9d7/18-carrera-refuerzos.jpg) a 390 px con datos de prueba.
 

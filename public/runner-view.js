@@ -11,7 +11,7 @@ const laneNames = ['izquierda', 'centro', 'derecha'];
 const gateSide = ROAD_HALF/2;
 const lateralSpeed = 14;
 const driveInstruction = 'Desliza sobre la calle o mantén pulsadas las flechas.';
-const roadNames = { car: 'Transporte Stark atravesado', rubble: 'Escombros', trap: 'Trampa de Ultrón', pod: 'Pod de refuerzos' };
+const roadNames = { car: 'Vehículo siniestrado', rubble: 'Escombros', trap: 'Trampa de Ultrón', pod: 'Pod de refuerzos' };
 const approachDuration = APPROACH / SPEED;
 const crossingSpeed = SPEED * 1.65;
 const battleProgress = travel => Math.min(1, travel * SPEED / TRAVEL.battle);
@@ -168,7 +168,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
         <p data-moving-help hidden>Portales en marcha · 5 s para elegir</p></div>
         <button type="submit" class="button ${state ? 'secondary' : 'primary'}" ${tables.length ? '' : 'disabled'}>Iniciar nueva partida</button>
       </form><details class="runner-credits"><summary>Créditos</summary>
-      <p><a href="https://sketchfab.com/3d-models/low-poly-iron-man-97ea1d796c1843579109b2d1db99dd56">Low Poly Iron Man</a> de Aneeq Ayounas (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Adaptado con articulaciones y una malla simplificada. El transporte Stark es un modelo original de H2O.</p></details>`;
+      <p>Modelo articulado de Iron Man aportado al proyecto. Vehículos del <a href="https://kenney.nl/assets/car-kit">Car Kit de Kenney</a>. Pods, drones y animaciones de <a href="https://quaternius.com/">Quaternius</a> (CC0).</p></details>`;
       updateLevelOption();
       return;
     }

@@ -60,27 +60,27 @@ function pod(ctx, x, y, size, opening = 0) {
   ctx.restore();
 }
 
-function rescueTransport(ctx, x, y, size) {
+const wreckPaint = ['#355267','#b08332','#586a53','#813545','#88827b'];
+
+function wreck(ctx, x, y, size, variant, tilt = -.08) {
   ctx.save();
   ctx.translate(x,y);
   ctx.scale(size,size);
+  ctx.rotate(tilt);
+  const cab=variant >= 3 ? 6 : 0;
   polygon(ctx,'#262938',[[-35,-3],[31,-3],[36,-11],[13,-20],[-37,-12]]);
-  polygon(ctx,'#85263d',[[-34,-14],[-30,-33],[-14,-35],[12,-28],[34,-20],[28,-11]]);
-  polygon(ctx,'#553043',[[-15,-34],[-12,-47],[7,-44],[18,-29],[3,-25]]);
-  polygon(ctx,'#345160',[[-10,-43],[5,-41],[12,-34],[-13,-34]]);
-  polygon(ctx,'#e1a34b',[[-34,-18],[29,-15],[27,-11],[-33,-14]]);
-  polygon(ctx,'#64f8ff',[[19,-24],[33,-19],[32,-16],[18,-20]]);
-  for (const wheel of [-24,-6,16]) {
+  polygon(ctx,wreckPaint[variant],[[-34,-14],[-30,-33],[-14,-35],[12,-28],[34,-20],[28,-11]]);
+  polygon(ctx,wreckPaint[variant],[[-19,-33],[-14,-43-cab],[8,-44-cab],[16,-30],[3,-25]]);
+  polygon(ctx,'#30424d',[[-11,-42-cab],[6,-41-cab],[12,-34],[4,-33],[-2,-37],[-5,-33],[-13,-34]]);
+  polygon(ctx,'#7f482d',[[-33,-20],[-12,-17],[-17,-14],[-25,-14],[-31,-11]]);
+  polygon(ctx,'#a56037',[[6,-24],[19,-24],[22,-18],[12,-17],[8,-20]]);
+  bar(ctx,'#aaa184',25,-20,7,3);
+  for (const wheel of [-23,16]) {
     ctx.fillStyle='#131b28';
-    ctx.beginPath(); ctx.arc(wheel,-9,7.5,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle='#d5a261';
+    ctx.beginPath(); ctx.arc(wheel,-8+Number(wheel>0)*2,7.5,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#817368';
     ctx.beginPath(); ctx.arc(wheel,-9,2.6,0,Math.PI*2); ctx.fill();
   }
-  ctx.strokeStyle='#ffce74';
-  ctx.lineWidth=1.6;
-  ctx.beginPath();
-  ctx.moveTo(-20,-20); ctx.lineTo(-15,-29); ctx.lineTo(-10,-20);
-  ctx.moveTo(-18,-23); ctx.lineTo(-12,-23); ctx.stroke();
   ctx.restore();
 }
 
@@ -158,7 +158,7 @@ export function runnerFallback(canvas) {
       }
     }
     for (let i = objects.length - 1; i >= 0; i--) {
-      const { kind, x: position, amount, z, collected } = objects[i];
+      const { kind, x: position, amount, z, collected, lane, at } = objects[i];
       if (z < -25) continue;
       const dep = Math.max(.02, .79 + z*.031);
       const [x,y] = point(position/ROAD_HALF, dep);
@@ -166,7 +166,7 @@ export function runnerFallback(canvas) {
       if (kind === 'pod') pod(ctx,x,y,size,collected ? podOpening(z) : 0);
       if (kind === 'car') {
         glow(ctx,x,y-10,32*size,'#fa96665a');
-        rescueTransport(ctx,x,y,size);
+        wreck(ctx,x,y,size,Math.abs(Math.round(at*17)+lane*7)%wreckPaint.length);
       }
       if (kind === 'rubble') {
         for (let j = -2; j < 3; j++) {

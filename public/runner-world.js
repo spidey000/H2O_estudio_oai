@@ -1,5 +1,4 @@
 import { Color3 } from '@babylonjs/core/Maths/math.color.js';
-import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.js';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.js';
@@ -7,13 +6,12 @@ import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
-import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader.js';
 import { formationSlot, MAX_ALLIES, podOpening } from './runner-formation.js';
 import { ROAD_HALF, LANE_WIDTH } from './runner-road.js';
+import { animatedModel, runnerAsset, wreckNames, wreckPiece } from './runner-assets.js';
 
 export const color = hex => Color3.FromHexString(hex);
 const podPositions = [-1,1];
-const assetRoot = '/assets/runner/';
 
 export function material(scene, hex, { glow = 0, alpha = 1, texture = null } = {}) {
   const mat = new StandardMaterial(hex,scene);
@@ -87,7 +85,7 @@ function combine(scene, anchor, list) {
   if (mesh) { mesh.parent=anchor; mesh.isPickable=false; }
 }
 
-export function city(scene) {
+export function city(scene, wrecks) {
   const random = randomMaker(11784);
   const base = material(scene,'#45404b');
   const pavement=material(scene,'#72615d');
@@ -138,7 +136,22 @@ export function city(scene) {
     return anchor;
   });
   let segment = null;
+  let pilesPlaced = false;
   return distance => {
+    if (wrecks.container && !pilesPlaced) {
+      chunks.forEach((anchor, index) => {
+        if (index % 2 !== 0) return;
+        const side = index % 4 === 0 ? 1 : -1;
+        const x = side * (ROAD_HALF + 1.54);
+        const z = index % 3 - 1;
+        wreckPiece(wrecks, wreckNames[index % wreckNames.length], anchor, x, .07, z, -.71 * side, 1.08);
+        const top = wreckPiece(wrecks, wreckNames[(index + 2) % wreckNames.length], anchor, x + side * .34, .57, z -.31, .89 * side, .86);
+        if (top) top.rotation.z = .29 * side;
+        wreckPiece(wrecks, 'LooseDoor', anchor, x - side * .86, .08, z + .86, .66 * side, 1.08);
+        wreckPiece(wrecks, 'LooseTire', anchor, x + side * .52, .11, z - 1.32, .41 * side);
+      });
+      pilesPlaced = true;
+    }
     const next=Math.floor(distance/length);
     if (segment===next) { for (const entry of chunks) entry.position.z+=distance-entry.metadata; }
     else for (let offset=-2;offset<chunks.length-2;offset++) {
@@ -178,23 +191,38 @@ export function gates(scene,palette) {
   return { root, glass };
 }
 
-export function pod(scene,palette,parent) {
+export function pod(scene,palette,parent,asset) {
   const root=node(scene,'Cápsula Stark',parent);
+  const fallback=node(scene,'Cápsula de reserva',root);
   const lids=[];
-  block(scene,root,palette.steel,0,.30,0,1.38,.54,1.10);
-  block(scene,root,palette.gold,0,.13,0,1.46,.17,1.20);
-  block(scene,root,palette.cyan,0,.52,0,1.24,.037,.94);
-  block(scene,root,palette.cyan,0,.33,.567,.54,.11,.035);
+  block(scene,fallback,palette.steel,0,.30,0,1.38,.54,1.10);
+  block(scene,fallback,palette.gold,0,.13,0,1.46,.17,1.20);
+  block(scene,fallback,palette.cyan,0,.52,0,1.24,.037,.94);
+  block(scene,fallback,palette.cyan,0,.33,.567,.54,.11,.035);
   for (const side of podPositions) {
-    const hinge=node(scene,'Bisagra',root);
+    const hinge=node(scene,'Bisagra',fallback);
     hinge.position.set(side*.69,.61,0);
     block(scene,hinge,palette.steel,-side*.33,.064,0,.68,.18,1.09);
     block(scene,hinge,palette.cyan,-side*.31,.158,.17,.48,.034,.09);
     lids.push(hinge);
   }
+  const beacon=hoop(scene,root,palette.cyan,1.16);
+  beacon.position.y=.022;
+  let model;
   return {
     root,
-    pose(open) { lids[0].rotation.z=open*1.77; lids[1].rotation.z=-open*1.77; }
+    pose(open) {
+      if (!model && asset.container) {
+        model=animatedModel(scene,asset,root,{size:1.04, fitWidth:true, turn:Math.PI});
+        fallback.setEnabled(false);
+      }
+      beacon.scaling.set(1+.36*open,1,1+.36*open);
+      if (model) model.pose('open',open);
+      else {
+        lids[0].rotation.z=open*1.77;
+        lids[1].rotation.z=-open*1.77;
+      }
+    }
   };
 }
 
@@ -238,14 +266,15 @@ function rescueTransport(scene,root,palette,tire) {
   root.rotation.y=.49;
 }
 
-export function propSet(scene,palette) {
+export function propSet(scene,palette,wrecks,pods) {
   const tire=material(scene,'#171b26');
   const random=randomMaker(301);
   const props=Array.from({ length:12 },()=>{
     const root=node(scene,'Objeto de calle');
-    const supply=pod(scene,palette,root);
-    const car=node(scene,'Transporte de rescate Stark',root);
-    rescueTransport(scene,car,palette,tire);
+    const supply=pod(scene,palette,root,pods);
+    const car=node(scene,'Vehículo siniestrado',root);
+    const spare=node(scene,'Vehículo de reserva',car);
+    rescueTransport(scene,spare,palette,tire);
     const rubble=node(scene,'Escombros',root);
     for (let i=0;i<9;i++) {
       const rock=block(scene,rubble,i%2?palette.gravel:palette.steel,(random()-.5)*1.6,.18+(i%3)*.10,(random()-.5)*1.16,.22+random()*.69,.22+random()*.31,.35+random()*.52);
@@ -259,7 +288,7 @@ export function propSet(scene,palette) {
     for (let i=-2;i<=2;i++) block(scene,pivot,i%2?palette.amber:palette.red,i*.31,0,.164,.087,.28,.036).rotation.z=-.42;
     const marker=hoop(scene,root,palette.amber,2.1);
     marker.position.y=.028;
-    return { root,supply,car,rubble,trap,pivot,marker };
+    return { root,supply,car,spare,rubble,trap,pivot,marker,wreck:null };
   });
   return {
     draw(objects,distance,threat) {
@@ -272,51 +301,40 @@ export function propSet(scene,palette) {
         prop.rubble.setEnabled(item.kind==='rubble'); prop.supply.root.setEnabled(item.kind==='pod');
         prop.marker.setEnabled(threat===item);
         prop.marker.material=item.kind==='pod'?palette.cyan:palette.amber;
+        if (item.kind==='car' && wrecks.container && prop.wreck?.at!==item.at) {
+          for (const piece of prop.wreck?.pieces ?? []) piece.dispose();
+          const variant=Math.abs(Math.round(item.at*17)+item.lane*7)%wreckNames.length;
+          const side=variant%2 ? 1 : -1;
+          const hull=wreckPiece(wrecks,wreckNames[variant],prop.car,0,.06,0,side*(.29+variant*.065),.91);
+          if (hull) {
+            hull.rotation.z=-side*.11;
+            const pieces=[hull, wreckPiece(wrecks, variant%2 ? 'LooseBumper' : 'LooseDoor',
+              prop.car, side*.68,.075,.68,-side*.54,.76)].filter(Boolean);
+            prop.wreck={at:item.at,pieces};
+            prop.spare.setEnabled(false);
+          }
+        }
         prop.pivot.rotation.y=distance*.64;
-        prop.supply.pose(item.collected ? podOpening(item.z) : 0);
+        if (item.kind==='pod') prop.supply.pose(item.collected ? podOpening(item.z) : 0);
       });
     }
   };
 }
 
-const jointNames=['ArmL','ArmR','LegL','LegR'];
 const stride=[.42,-.42,-.53,.53];
-const rotation=new Quaternion();
-
-function modeled(scene,parent,asset,hostile) {
-  const pivot=node(scene,'Corredor articulado',parent);
-  const {rootNodes}=asset.instantiateModelsToScene(name=>name,false,{doNotInstantiate:true});
-  for (const root of rootNodes) root.parent=pivot;
-  const {min,max}=pivot.getHierarchyBoundingVectors(true);
-  const fit=1.72/Math.max(.4,max.y-min.y);
-  pivot.scaling.setAll(fit);
-  pivot.position.set(-(max.x+min.x)*fit/2,-min.y*fit,-(max.z+min.z)*fit/2);
-  const limbs=[];
-  for (const transform of pivot.getChildTransformNodes()) {
-    const slot=jointNames.indexOf(transform.name);
-    if (slot===-1) continue;
-    const base=transform.rotationQuaternion?.clone() ?? Quaternion.FromEulerVector(transform.rotation);
-    transform.rotationQuaternion=base.clone();
-    const inverse=Matrix.Invert(transform.computeWorldMatrix(true));
-    const axis=Vector3.TransformNormal(Vector3.Right(),inverse).normalize();
-    limbs.push({ transform, base, axis, step: stride[slot] });
-  }
-  if (!hostile) pivot.rotation.y=Math.PI;
-  return limbs;
-}
 
 export function squad(scene,palette,hostile=false) {
   const cap=hostile ? 28 : MAX_ALLIES;
-  const assets=[];
+  const armor=runnerAsset(scene,hostile?'armor-guard':'armor-rig');
+  const machines=hostile ? [
+    {asset:runnerAsset(scene,'sci-eye'),size:1.04,lift:.63},
+    {asset:runnerAsset(scene,'sci-quad'),size:1.15},
+    {asset:runnerAsset(scene,'sci-trilobite'),size:1.42}
+  ] : [];
   const pool=[];
-  let alive=true;
   const body=hostile?palette.steel:palette.red;
   const visor=hostile?palette.amber:palette.cyan;
   const trim=hostile?palette.gravel:palette.gold;
-  LoadAssetContainerAsync(assetRoot+(hostile?'drone.glb':'ironman.glb'),scene).then(asset=>{
-    if (alive) assets[0]=asset;
-    else asset.dispose();
-  }).catch(()=>{});
   const make=()=>{
     const root=node(scene,hostile?'Dron de patrulla':'Iron Man');
     const fallback=node(scene,'Armadura de reserva',root);
@@ -333,25 +351,30 @@ export function squad(scene,palette,hostile=false) {
   };
   function pose(i, point, day, moving, clash) {
     const actor=pool[i] ?? make();
-    if (!assets[0] && actor.model) { actor.model=null; actor.fallback.setEnabled(true); }
-    if (assets[0] && !actor.model) {
-      actor.model=modeled(scene,actor.root,assets[0],hostile);
+    const variant=hostile && i%4===0 ? machines[Math.floor(i/4)%machines.length] : null;
+    const asset=variant?.asset ?? armor;
+    if (!actor.model && asset.container) {
+      actor.model=animatedModel(scene,asset,actor.root,{
+        size:variant?.size ?? 1.72, turn:hostile ? 0 : Math.PI, lift:variant?.lift ?? 0
+      });
       actor.fallback.setEnabled(false);
     }
     const swing=moving ? Math.sin(day*1.5+i*.63) : 0;
     actor.root.setEnabled(true);
-    actor.root.position.set(point.x,Math.abs(swing)*.065,point.z+clash*Math.sin(day*3+i)*.22);
+    const hover=variant?.lift && moving ? Math.sin(day*.8+i)*.13 : 0;
+    actor.root.position.set(point.x,hover || (actor.model ? 0 : Math.abs(swing)*.065),point.z+clash*Math.sin(day*3+i)*.22);
     actor.root.rotation.y=(point.yaw ?? 0)+(clash ? Math.sin(day*1.8+i)*.23 : 0);
     actor.root.scaling.setAll(point.scale ?? 1);
     if (actor.model) {
-      for (const limb of actor.model) {
-        Quaternion.RotationAxisToRef(limb.axis,swing*limb.step,rotation);
-        limb.base.multiplyToRef(rotation,limb.transform.rotationQuaternion);
-      }
+      const combat=clash>.44;
+      const hit=combat && clash>.54 && i%4===1 && (day*.19+i*.13)%1>.68;
+      const clip=hit ? 'hit' : combat ? 'attack' : moving ? 'run' : 'idle';
+      const progress=!moving ? .16 : (day*(combat ? .23 : .155)+i*.173)%1;
+      actor.model.pose(clip,Math.floor(progress*24)/24);
     } else actor.limbs.forEach((limb,index)=>{ limb.rotation.x=swing*stride[index]; });
   }
   return {
-    get loaded() { return Boolean(assets[0]); },
+    get loaded() { return Boolean(armor.container) && machines.every(({asset})=>asset.container); },
     draw(total,x,z,day,moving,recruitment,clash=0) {
       let i=0;
       for (let slot=0;slot<Math.min(cap,total);slot++) {
@@ -364,6 +387,6 @@ export function squad(scene,palette,hostile=false) {
       }
       for (;i<pool.length;i++) pool[i].root.setEnabled(false);
     },
-    dispose() { alive=false; assets[0]?.dispose(); }
+    dispose() { armor.dispose(); machines.forEach(({asset})=>asset.dispose()); }
   };
 }

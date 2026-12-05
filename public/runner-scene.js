@@ -14,6 +14,7 @@ import '@babylonjs/loaders/glTF/glTFFileLoader.js';
 import { block, city, color, gates, hoop, material, pod, propSet, squad } from './runner-world.js';
 import { podOpening } from './runner-formation.js';
 import { ROAD_HALF, roadBounds } from './runner-road.js';
+import { runnerAsset } from './runner-assets.js';
 
 const clamp = (x,lo,hi) => Math.min(hi,Math.max(lo,x));
 const sky='#9b737d';
@@ -106,11 +107,13 @@ export function runnerScene(canvas) {
     gold:material(scene,'#deb778',{glow:.08}), steel:material(scene,'#334051'), gravel:material(scene,'#7c7275'),
     gain:material(scene,'#83ffcb',{glow:.92,alpha:.59}), damage:material(scene,'#ff8366',{glow:.8,alpha:.65})
   };
-  const floor=city(scene);
+  const wrecks=runnerAsset(scene,'wrecks');
+  const supplyAsset=runnerAsset(scene,'sci-pod');
+  const floor=city(scene,wrecks);
   const entrance=gates(scene,palette);
   const nextEntrance=gates(scene,palette);
-  const props=propSet(scene,palette);
-  const pods=Array.from({length:10},()=>pod(scene,palette,null));
+  const props=propSet(scene,palette,wrecks,supplyAsset);
+  const pods=Array.from({length:10},()=>pod(scene,palette,null,supplyAsset));
   const allies=squad(scene,palette);
   const hostiles=squad(scene,palette,true);
   const coreMesh=block(scene,null,palette.steel,0,1.8,0,4.2,3.8,2.4);
@@ -182,7 +185,7 @@ export function runnerScene(canvas) {
     }
     return {portals:visible && phase==='gate' && portal.z < 5 ? portalLabels(portal.z) : [], previews,
       team:viewPoint(teamX,2.24,0), enemy:drones?viewPoint(enemyX,2.24,enemyZ):null, threat:threat?.kind,
-      models:allies.loaded && hostiles.loaded};
+      models:allies.loaded && hostiles.loaded && Boolean(wrecks.container && supplyAsset.container)};
   }
-  return {draw,dispose(){ allies.dispose(); hostiles.dispose(); scene.dispose(); engine.dispose(); }};
+  return {draw,dispose(){ allies.dispose(); hostiles.dispose(); wrecks.dispose(); supplyAsset.dispose(); scene.dispose(); engine.dispose(); }};
 }

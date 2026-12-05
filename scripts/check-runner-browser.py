@@ -17,7 +17,7 @@ THREE_DIGIT_PORTAL_SEED = '12345678-1234-1234-1234-000000000009'
 EMPTY = {'entries': [], 'settings': {}, 'rounds': {}}
 
 
-def verify(browser, base, captures, width, height, webgl, private_model=None, *, table=6, seed=SEED):
+def verify(browser, base, captures, width, height, webgl, *, table=6, seed=SEED):
     page = browser.new_page(viewport={'width': width, 'height': height}, is_mobile=width < 700, has_touch=width < 700)
     errors, writes = [], []
     page.on('pageerror', lambda error: errors.append(str(error)))
@@ -28,8 +28,6 @@ def verify(browser, base, captures, width, height, webgl, private_model=None, *,
         route.fulfill(json=EMPTY)
 
     page.route('**/api/progress*', isolated_profile)
-    if private_model:
-        page.route('**/drone.glb', lambda route: route.fulfill(path=private_model, content_type='model/gltf-binary'))
     game = base + f'/#/matematicas/escudron?tabla={table}'
     page.add_init_script(f"crypto.randomUUID=()=>'{seed}'")
     page.goto(base + '/#/matematicas')
@@ -98,7 +96,7 @@ def verify(browser, base, captures, width, height, webgl, private_model=None, *,
     rounds = len(gates) if width == 390 else 1
     for index, gate in enumerate(gates[:rounds]):
         for road_index, (item, x) in enumerate(zip(gate['road'],positions[index])):
-            object_name = {'car':'Transporte Stark atravesado','pod':'Pod de refuerzos','rubble':'Escombros','trap':'Trampa de Ultrón'}[item['kind']]
+            object_name = {'car':'Vehículo siniestrado','pod':'Pod de refuerzos','rubble':'Escombros','trap':'Trampa de Ultrón'}[item['kind']]
             expect(page.locator(f'.runner-road-alert[data-road-index="{road_index}"]')).to_contain_text(object_name,timeout=14000)
             if index == 0 and item['kind'] == 'car' and width == 390:
                 steer(x)
@@ -392,7 +390,6 @@ def main():
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('base')
     cli.add_argument('captures',type=Path)
-    cli.add_argument('--private-model',type=Path)
     cli.add_argument('--mobile-only',action='store_true')
     args=cli.parse_args()
     args.captures.mkdir(parents=True,exist_ok=True)
@@ -403,8 +400,8 @@ def main():
             browser_args.append('--ignore-certificate-errors-spki-list='+os.environ['CHROMIUM_PROXY_SPKI'])
         browser=pw.chromium.launch(executable_path=chromium,args=browser_args+['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
         for width,height in [(390,844)] if args.mobile_only else [(390,844),(320,620),(1280,920)]:
-            verify(browser,args.base.rstrip('/'),args.captures,width,height,True,args.private_model)
-        verify(browser,args.base.rstrip('/'),args.captures,320,400,True,args.private_model,table=10,seed=THREE_DIGIT_PORTAL_SEED)
+            verify(browser,args.base.rstrip('/'),args.captures,width,height,True)
+        verify(browser,args.base.rstrip('/'),args.captures,320,400,True,table=10,seed=THREE_DIGIT_PORTAL_SEED)
         verify_advanced(browser,args.base.rstrip('/'),args.captures)
         verify_portal_clock(browser,args.base.rstrip('/'))
         browser.close()
