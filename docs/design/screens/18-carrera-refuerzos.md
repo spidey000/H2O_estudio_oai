@@ -156,3 +156,9 @@ En ese mismo bloque, «Velocidad (%)» ajusta el ritmo de desplazamiento entre 7
 Ajustes de inclinación, zoom inicial y velocidad verificados en producción con perfil aislado. [390 px](../captures/deploy-1397ea4/18-ajustes-velocidad-390.jpg) · [320 px](../captures/deploy-1397ea4/18-ajustes-velocidad-320.jpg)
 
 Ajuste de inclinación libre verificados en producción con perfil aislado. [390 px](../captures/deploy-1d519fe/18-angulo-libre-390.jpg) · [320 px](../captures/deploy-1d519fe/18-angulo-libre-320.jpg)
+
+## Rendimiento con formaciones grandes
+
+La escena entra en modo de formación densa con 48 armaduras y drones combinados y sale al bajar de 34. Los primeros siete de cada bando conservan el detalle completo. Los demás comparten poses y usan mallas simplificadas cuando están disponibles. Cada figura conserva su posición y sus movimientos de combate, salto e incorporación. El búfer 3D se dibuja al 77 % de su resolución habitual durante la formación densa. Los rótulos mantienen su resolución y los reactores lejanos mantienen su emisión sin un halo adicional.
+
+En Chromium con SwiftShader a 390 px, se midieron 16 fotogramas de la misma batalla de 73 armaduras contra 55 drones forzando la finalización de WebGL en cada fotograma. La mediana bajó de 780 a 452 ms. Es una comparación con renderizado por software.

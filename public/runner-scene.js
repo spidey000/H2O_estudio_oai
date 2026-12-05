@@ -153,8 +153,12 @@ export function runnerScene(canvas) {
   const warnings=Array.from({length:8},()=>block(scene,null,warningMaterial,0,.019,0,LANE_WIDTH-.13,.022,1));
   const props=propSet(scene,palette,wrecks,supplyAsset);
   const pods=Array.from({length:10},()=>pod(scene,palette,null,supplyAsset));
-  const allies=squad(scene,palette);
-  const hostiles=squad(scene,palette,true);
+  let crowdGeometry;
+  fetch('/assets/runner/crowd-lod.json').then(response=>{
+    if (response.ok) return response.json();
+  }).then(data=>{crowdGeometry=data;}).catch(()=>{});
+  const allies=squad(scene,palette,false,glow,()=>crowdGeometry);
+  const hostiles=squad(scene,palette,true,glow,()=>crowdGeometry);
   const coreMesh=block(scene,null,palette.steel,0,1.8,0,4.2,3.8,2.4);
   const iris=hoop(scene,coreMesh,palette.red,2.27);
   iris.rotation.x=Math.PI/2; iris.position.z=1.23;
@@ -172,6 +176,7 @@ export function runnerScene(canvas) {
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let width=0,height=0;
   let cameraScale=1;
+  let crowded=false;
   const framePosition=new Vector3();
   const viewPoint = (x,y,z) => {
     framePosition.set(x,y,z);
@@ -182,9 +187,13 @@ export function runnerScene(canvas) {
 
   function draw({ cameraSettings=defaultRunnerCamera, phase, choosing, distance, teamX, moving, troops, teamSize=troops, drones, patrolPreview, objects, supply, portal, upcoming, fork, gap, gaps=[], recruitment, battleTime, enemyZ, enemyX=0, impacts, core, attack, dt=16 }) {
     if (!canvas.clientWidth || !canvas.clientHeight || context.isContextLost()) return {portals:[], previews:[]};
+    const enemyTotal=drones || (patrolPreview?.count ?? 0);
+    const dense=troops+enemyTotal >= (crowded ? 34 : 48);
+    if (crowded!==dense || canvas.clientWidth!==width || canvas.clientHeight!==height)
+      engine.setHardwareScalingLevel(1/(Math.min(window.devicePixelRatio || 1,1.45)*(dense ? .77 : 1)));
+    crowded=dense;
     if (canvas.clientWidth!==width || canvas.clientHeight!==height) {
       width=canvas.clientWidth; height=canvas.clientHeight;
-      engine.setHardwareScalingLevel(1/Math.min(window.devicePixelRatio || 1,1.45));
       engine.resize();
       const aspect=width/height;
       camera.fov=clamp(2*Math.atan(.335/aspect),.87,1.48);
@@ -258,10 +267,10 @@ export function runnerScene(canvas) {
       coreLight.material=core.shutDown ? palette.steel : palette.amber;
       coreLight.scaling.setAll(combat && !reduce.matches ? 1+.16*Math.sin(distance*2) : 1);
     }
-    allies.draw(troops,teamX,0,distance,moving && !reduce.matches,recruitment,combat?battleTime:0,gaps);
-    hostiles.draw(drones || (patrolPreview?.count ?? 0),enemyX,drones ? enemyZ : patrolPreview?.z,
+    allies.draw(troops,teamX,0,distance,moving && !reduce.matches,recruitment,combat?battleTime:0,gaps,1,crowded);
+    hostiles.draw(enemyTotal,enemyX,drones ? enemyZ : patrolPreview?.z,
       distance,Boolean(drones && (combat || moving && enemyZ>-22) && !reduce.matches),null,combat?battleTime:0,null,
-      patrolPreview ? 1.7 : 1);
+      patrolPreview ? 1.7 : 1,crowded);
     gains(reduce.matches?[]:impacts.filter(impact=>impact.gain),!moving);
     losses(reduce.matches?[]:impacts.filter(impact=>!impact.gain),!moving);
     scene.render();

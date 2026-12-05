@@ -12,7 +12,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture.js';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
 import { formationSlot, podOpening, UNIT_SCALE } from './runner-formation.js';
 import { ROAD_HALF, LANE_WIDTH, GAP_NEAR, GAP_FAR, flightHeight, potholeRim } from './runner-road.js';
-import { animatedModel, runnerAsset, wreckNames, wreckPiece } from './runner-assets.js';
+import { animatedModel, crowdInstances, crowdPose, runnerAsset, wreckNames, wreckPiece } from './runner-assets.js';
 
 export const color = hex => Color3.FromHexString(hex);
 const podPositions = [-1,1];
@@ -553,18 +553,45 @@ export function propSet(scene,palette,wrecks,pods) {
 
 const stride=[.42,-.42,-.53,.53];
 
-export function squad(scene,palette,hostile=false) {
-  const armor=runnerAsset(scene,hostile?'armor-guard':'armor-rig');
+export function squad(scene,palette,hostile,glow,crowdGeometry) {
+  const armorName=hostile?'armor-guard':'armor-rig';
+  const armor=runnerAsset(scene,armorName);
   const machines=hostile ? [
-    {asset:runnerAsset(scene,'sci-eye'),size:1.04,lift:.63},
-    {asset:runnerAsset(scene,'sci-quad'),size:1.15},
-    {asset:runnerAsset(scene,'sci-trilobite'),size:1.42}
-  ] : [];
+    {name:'sci-eye',size:1.04,lift:.63},
+    {name:'sci-quad',size:1.15},
+    {name:'sci-trilobite',size:1.42}
+  ].map(variant=>({...variant,asset:runnerAsset(scene,variant.name)}))
+  : [];
   const pool=[];
+  const batches=new Map();
+  const simplified=new WeakMap();
+  const simplify=(name,mesh)=>{
+    glow.addExcludedMesh(mesh);
+    const source=mesh.geometry;
+    let indices=simplified.get(source);
+    if (!indices) {
+      const match=crowdGeometry()?.[name]?.find(([vertices,indexCount])=>
+        vertices===mesh.getTotalVertices() && indexCount===mesh.getTotalIndices());
+      if (match) {
+        const bytes=Uint8Array.from(atob(match[2]),char=>char.charCodeAt(0));
+        indices=new Uint16Array(bytes.buffer);
+        simplified.set(source,indices);
+      }
+    }
+    // Babylon stores the instance attributes on the geometry. Each pose needs its own buffers.
+    mesh.makeGeometryUnique();
+    if (indices && indices.length!==mesh.getTotalIndices()) mesh.setIndices(indices);
+  };
+  let jets;
+  const makeJets=root=>combine(scene,root,podPositions.map(side=>{
+    const flame=CreateCylinder('Propulsor del pie',{diameterTop:.24,diameterBottom:.025,height:.85,tessellation:6},scene);
+    flame.position.set(side*.16,-.45,.025); flame.material=palette.cyan;
+    return flame;
+  }));
   const body=hostile?palette.steel:palette.red;
   const visor=hostile?palette.amber:palette.cyan;
   const trim=hostile?palette.gravel:palette.gold;
-  const make=()=>{
+  const make=index=>{
     const root=node(scene,hostile?'Dron de patrulla':'Iron Man');
     const fallback=node(scene,'Armadura de reserva',root);
     block(scene,fallback,body,0,.83,0,.57,.53,.35);
@@ -576,60 +603,90 @@ export function squad(scene,palette,hostile=false) {
     ]);
     const shadow=palette.contact(null,0,.009,0,.53,.73);
     const actor={root,fallback,limbs,shadow,model:null};
-    pool.push(actor);
+    pool[index]=actor;
     return actor;
   };
-  function pose(i, point, day, moving, clash, gaps) {
-    const actor=pool[i] ?? make();
+  function pose(i, point, day, moving, clash, gaps, sharePose) {
     const variant=hostile && i%4===0 ? machines[Math.floor(i/4)%machines.length] : null;
     const asset=variant?.asset ?? armor;
+    const hover=variant?.lift && moving ? Math.sin(day*.8+i)*.13 : 0;
+    const lift=gaps?.reduce((height,gap)=>Math.max(height,flightHeight(gap.z-point.z)),0) ?? 0;
+    const combat=clash>.33;
+    const hit=combat && clash>.54 && i%4===1 && (day*.19+i*.13)%1>.68;
+    const clip=lift>0 ? 'idle' : hit ? 'hit' : combat ? 'attack' : moving ? 'run' : 'idle';
+    const progress=!moving || lift>0 ? .16 : (day*(combat ? .23 : .155)+i*.173)%1;
+    const size=(point.scale ?? 1)*UNIT_SCALE;
+    const pitch=lift>0 ? -.21 : 0;
+    const yaw=(point.yaw ?? 0)+(clash ? Math.sin(day*1.8+i)*.23 : 0);
+    const z=point.z+clash*Math.sin(day*3+i)*.22;
+    const options={size:variant?.size ?? 1.72, turn:hostile ? 0 : Math.PI, lift:variant?.lift ?? 0};
+
+    if (sharePose && asset.container) {
+      // Offset each phase group across the animation without changing the number of units.
+      const movingPose=moving && lift===0;
+      const phase=movingPose ? i%3 : 0;
+      const key=`${machines.indexOf(variant)}:${clip}:${phase}`;
+      let batch=batches.get(key);
+      if (!batch) {
+        batch={...crowdPose(scene,asset,options,mesh=>simplify(variant?.name ?? armorName,mesh)),clip,offset:phase/3};
+        batches.set(key,batch);
+      }
+      batch.phase=movingPose ? (day*(combat ? .23 : .155)+batch.offset)%1 : .16;
+      batch.add(point.x,lift+hover,z,pitch,yaw,size);
+      if (lift>0) {
+        if (!jets) {
+          const root=node(scene,'Propulsores de la formación');
+          jets=crowdInstances(root,[makeJets(root)]);
+        }
+        jets.add(point.x,lift,z,pitch,yaw,size);
+      }
+      return;
+    }
+
+    const actor=pool[i] ?? make(i);
     if (!actor.model && asset.container) {
-      actor.model=animatedModel(scene,asset,actor.root,{
-        size:variant?.size ?? 1.72, turn:hostile ? 0 : Math.PI, lift:variant?.lift ?? 0
-      });
+      actor.model=animatedModel(scene,asset,actor.root,options);
       actor.fallback.setEnabled(false);
     }
     const swing=moving ? Math.sin(day*1.5+i*.63) : 0;
     actor.root.setEnabled(true);
-    const hover=variant?.lift && moving ? Math.sin(day*.8+i)*.13 : 0;
-    const lift=(gaps ?? []).reduce((height,gap)=>Math.max(height,flightHeight(gap.z-point.z)),0);
-    if (lift && !actor.jets) {
-      actor.jets=combine(scene,actor.root,podPositions.map(side=>{
-        const flame=CreateCylinder('Propulsor del pie',{diameterTop:.24,diameterBottom:.025,height:.85,tessellation:6},scene);
-        flame.position.set(side*.16,-.45,.025); flame.material=palette.cyan;
-        return flame;
-      }));
-    }
+    if (lift && !actor.jets) actor.jets=makeJets(actor.root);
     actor.jets?.setEnabled(lift>0);
-    actor.root.position.set(point.x,lift+(hover || (actor.model ? 0 : Math.abs(swing)*.065)),point.z+clash*Math.sin(day*3+i)*.22);
-    actor.root.rotation.x=lift>0 ? -.21 : 0;
-    actor.root.rotation.y=(point.yaw ?? 0)+(clash ? Math.sin(day*1.8+i)*.23 : 0);
-    actor.root.scaling.setAll((point.scale ?? 1)*UNIT_SCALE);
+    actor.root.position.set(point.x,lift+(hover || (actor.model ? 0 : Math.abs(swing)*.065)),z);
+    actor.root.rotation.x=pitch;
+    actor.root.rotation.y=yaw;
+    actor.root.scaling.setAll(size);
     actor.shadow.setEnabled(lift<.65);
     actor.shadow.position.set(actor.root.position.x,.010,actor.root.position.z-.08);
-    if (actor.model) {
-      const combat=clash>.33;
-      const hit=combat && clash>.54 && i%4===1 && (day*.19+i*.13)%1>.68;
-      const clip=lift>0 ? 'idle' : hit ? 'hit' : combat ? 'attack' : moving ? 'run' : 'idle';
-      const progress=!moving || lift>0 ? .16 : (day*(combat ? .23 : .155)+i*.173)%1;
-      actor.model.pose(clip,Math.floor(progress*24)/24);
-    } else actor.limbs.forEach((limb,index)=>{ limb.rotation.x=swing*stride[index]; });
+    if (actor.model) actor.model.pose(clip,Math.floor(progress*24)/24);
+    else actor.limbs.forEach((limb,index)=>{ limb.rotation.x=swing*stride[index]; });
   }
   return {
     get loaded() { return Boolean(armor.container) && machines.every(({asset})=>asset.container); },
-    draw(total,x,z,day,moving,recruitment,clash=0,gaps,spread=1) {
+    draw(total,x,z,day,moving,recruitment,clash=0,gaps,spread=1,crowded=false) {
+      for (const batch of batches.values()) batch.reset();
+      jets?.reset();
+      const detailed=crowded && this.loaded ? 7 : total;
+      pool.forEach((actor,index)=>{
+        if (index<Math.min(detailed,total)) return;
+        actor.root.setEnabled(false);
+        actor.shadow.setEnabled(false);
+      });
       let i=0;
       for (let slot=0;slot<total;slot++) {
         const point=recruitment?.slots.has(slot)?recruitment.slots.get(slot):formationSlot(slot,x,z,hostile);
         if (point) {
           if (spread!==1) point.x=x+(point.x-x)*spread;
-          pose(i++,point,day,moving,clash,gaps);
+          const sharePose=i>=detailed;
+          pose(i++,point,day,moving,clash,gaps,sharePose);
         }
       }
-      for (;i<pool.length;i++) {
-        pool[i].root.setEnabled(false);
-        pool[i].shadow.setEnabled(false);
+      for (let index=i;index<Math.min(detailed,total);index++) {
+        pool[index]?.root.setEnabled(false);
+        pool[index]?.shadow.setEnabled(false);
       }
+      for (const batch of batches.values()) batch.draw(batch.clip,Math.floor(batch.phase*24)/24);
+      jets?.draw();
     },
     dispose() { armor.dispose(); machines.forEach(({asset})=>asset.dispose()); }
   };
