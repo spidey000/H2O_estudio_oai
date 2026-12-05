@@ -183,6 +183,22 @@
       "height": 844
     },
     {
+      "path": "captures/deploy-1d519fe/18-angulo-libre-320.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 49229,
+      "sha256": "328154d631bf277b8e4a94fe6ce0ef0627531fc8c2ea78450490eb99260c8b2a",
+      "width": 320,
+      "height": 620
+    },
+    {
+      "path": "captures/deploy-1d519fe/18-angulo-libre-390.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 69656,
+      "sha256": "fd1693dc6f82208da27fcb05d626750db8c523f546b4f676e73aeb7aac4b570c",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/deploy-1fb170c/18-ajustes-tiempos.jpg",
       "role": "verified-deployment-capture",
       "bytes": 66093,

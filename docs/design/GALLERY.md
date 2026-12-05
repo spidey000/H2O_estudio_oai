@@ -136,3 +136,5 @@ Verificación en producción con perfil aislado. [Salto a 320 px](captures/deplo
 Ajustes de inclinación y zoom inicial verificados en producción con perfil aislado. [390 px](captures/deploy-e3b34ba/18-ajustes-camara-390.jpg) · [320 px](captures/deploy-e3b34ba/18-ajustes-camara-320.jpg)
 
 Ajustes de inclinación, zoom inicial y velocidad verificados en producción con perfil aislado. [390 px](captures/deploy-1397ea4/18-ajustes-velocidad-390.jpg) · [320 px](captures/deploy-1397ea4/18-ajustes-velocidad-320.jpg)
+
+Ajuste de inclinación libre verificados en producción con perfil aislado. [390 px](captures/deploy-1d519fe/18-angulo-libre-390.jpg) · [320 px](captures/deploy-1d519fe/18-angulo-libre-320.jpg)
