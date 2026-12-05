@@ -67,6 +67,7 @@ export function runnerOverlays(layer) {
       if (joining.textContent !== onTheWay) joining.textContent = onTheWay;
       joining.hidden = !pending;
       const team = points.team ?? { x: 50, y: 58 };
+      const allySide = team.x > 63 ? -1 : 1;
       pin(allies,team);
 
       const enemy = points.enemy;
@@ -81,7 +82,7 @@ export function runnerOverlays(layer) {
       effects.forEach(({ element,enemy: hostile,age,gain }) => {
         const t = age/lifetime;
         const anchor = hostile ? lastEnemy ?? team : team;
-        const side = hostile || anchor.x > 63 ? -1 : 1;
+        const side = hostile ? -allySide : allySide;
         pin(element,{ x: anchor.x + side*(13+t*3), y: anchor.y },gain ? 0 : 7);
         element.style.setProperty('--lift', `${reduced.matches ? 0 : Math.round(34*t)}px`);
         element.style.opacity = String(clamp((1-t)*2.1,0,1));

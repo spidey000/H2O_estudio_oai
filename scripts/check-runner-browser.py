@@ -62,6 +62,14 @@ def verify(browser, base, captures, width, height, webgl, private_model=None):
             page.locator('#toast').evaluate('(element) => { element.hidden = true; }')
             page.screenshot(path=captures / f'{width}-{name}.png', animations='disabled', full_page=full_page)
 
+    def reopen_runner():
+        page.goto(base+'/#/matematicas')
+        expect(runner).to_have_count(0)
+        page.goto(base+'/#/matematicas/escudron?tabla=6')
+        button = page.get_by_role('button', name='Continuar partida')
+        expect(button).to_be_visible()
+        return button
+
     def portal_swipe(dx, dy):
         bounds = page.locator('.runner-stage canvas').bounding_box()
         x = round(bounds['x'] + bounds['width'] / 2)
@@ -129,9 +137,7 @@ def verify(browser, base, captures, width, height, webgl, private_model=None):
             capture('portales')
             if width==390:
                 gate_labels=page.locator('.runner-portals button').all_inner_texts()
-                page.goto(base+'/#/matematicas')
-                page.goto(base+'/#/matematicas/escudron?tabla=6')
-                page.get_by_role('button',name='Continuar partida').click()
+                reopen_runner().click()
                 expect(runner).to_have_attribute('data-phase','gate',timeout=15000)
                 assert page.locator('.runner-portals button').all_inner_texts()==gate_labels
         answer=(next(value for value in gate['answers'] if value!=gate['product']) if index==0 and width==390 else gate['product'])
@@ -145,6 +151,10 @@ def verify(browser, base, captures, width, height, webgl, private_model=None):
             portal_swipe(-65 if gate['answers'][0] == answer else 65, 0)
         else:
             page.get_by_role('button',name=str(answer),exact=True).click()
+        if index == 0 and width == 390:
+            expect(left).to_be_disabled()
+            reopen_runner().click()
+            expect(page.get_by_role('progressbar')).to_have_attribute('value', '1')
         expect(runner).to_have_attribute('data-phase','feedback',timeout=14000)
         if answer==gate['product']:
             expect(page.locator('.runner-message h2')).to_have_text('¡Pods desbloqueados!')
@@ -167,7 +177,26 @@ def verify(browser, base, captures, width, height, webgl, private_model=None):
                 const count = document.querySelector('[data-battle-count]')?.textContent;
                 return Number(enemies) < total && count === `${allies} soldados · ${enemies} drones`;
             }''', arg=gate['drones'], timeout=4000)
-            if index==1: capture('combate')
+            if index == 1 and width == 390:
+                resume = reopen_runner()
+                if webgl:
+                    expect(runner).to_have_attribute('data-models', 'ready', timeout=24000)
+                counters, losses = resume.evaluate('''button => new Promise(resolve => {
+                    button.click();
+                    requestAnimationFrame(() => requestAnimationFrame(() => resolve([
+                        document.querySelector('[data-battle-count]')?.textContent,
+                        document.querySelectorAll('.runner-delta[data-kind="loss"]').length
+                    ])));
+                })''')
+                assert counters and 'drones' in counters, counters
+                assert losses == 0, f'Se repitieron efectos de bajas al retomar: {losses}'
+                page.wait_for_function('''() => {
+                    const effects = [...document.querySelectorAll('.runner-delta[data-kind="loss"]')];
+                    if (effects.length < 2) return false;
+                    const [allies, enemies] = effects.slice(-2).map(effect => effect.getBoundingClientRect());
+                    return allies.right < enemies.left || enemies.right < allies.left;
+                }''', timeout=6000)
+                capture('combate')
             if index==len(gates)-1: capture('nucleo-activo')
         expect(runner).to_have_attribute('data-phase','complete' if index==len(gates)-1 else 'road',timeout=15000)
     if rounds>1:

@@ -14,6 +14,9 @@ const driveInstruction = 'Desliza sobre la calle o mantén pulsadas las flechas.
 const roadNames = { car: 'Coche atravesado', rubble: 'Escombros', trap: 'Trampa de Ultrón', pod: 'Pod de refuerzos' };
 const approachDuration = APPROACH / SPEED;
 const crossingSpeed = SPEED * 1.65;
+const battleProgress = travel => Math.min(1, travel * SPEED / TRAVEL.battle);
+const lossesAt = (soldiers, drones, progress) =>
+  Math.floor(Math.min(soldiers,drones)*Math.max(0,(progress-.46)/.54));
 export { RUNNER_NAME, RUNNER_KEY, RUNNER_PATH };
 
 export function runnerLink(icon, table) {
@@ -320,9 +323,8 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     }
     const moving = active() && !blocked && (!deciding() || Boolean(crossing)) &&
       phase !== 'complete' && !(phase === 'retreat' && state.detour);
-    const battleTime = phase === 'battle' ? Math.min(1, phaseTime * SPEED / TRAVEL.battle) : 0;
-    const melee = Math.max(0,(battleTime-.46)/.54);
-    const lost = phase === 'battle' ? Math.floor(Math.min(state.before,gate.drones)*melee) : 0;
+    const battleTime = phase === 'battle' ? battleProgress(phaseTime) : 0;
+    const lost = phase === 'battle' ? lossesAt(state.before,gate.drones,battleTime) : 0;
     const count = panel.querySelector('[data-battle-count]');
     if (count) {
       battleLosses(lost);
@@ -383,12 +385,17 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     if (actionId === 'resume' && lobby && run && state) {
       lobby = false;
       const continuous = continuousSteering(run.version);
-      const length = phaseTravel(state.phase, course[state.index]) ?? 0;
+      const gate = course[state.index];
+      const length = phaseTravel(state.phase, gate) ?? 0;
       phaseTime = continuous ? Math.min(run.travel ?? 0,length/SPEED) : state.phase === 'gate' ? approachDuration : 0;
       if (state.phase === 'gate' && (run.elapsed || phaseTime >= approachDuration-1)) phaseTime = approachDuration;
       gateTime = run.elapsed;
       distance = track.distance + phaseTime*SPEED;
       targetX = teamX = continuous ? driveX(run.position ?? 0,true) : driveX(run.events.findLast(event => event.type === 'drive')?.value ?? 1,false);
+      if (state.phase === 'battle') {
+        reportedLosses = lossesAt(state.before,gate.drones,battleProgress(phaseTime));
+        lastBattleSignal = phaseTime;
+      }
       render(true);
     } else if (actionId === 'lobby') {
       lobby = true;
