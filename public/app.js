@@ -59,7 +59,8 @@ const icon = (name, size = 20) => `<svg width="${size}" height="${size}" viewBox
 const selectors = {
   sidebar: document.querySelector('#sidebar'), topbar: document.querySelector('#topbar'),
   view: document.querySelector('#view'), dialog: document.querySelector('#dialog'),
-  overlay: document.querySelector('#overlay'), toast: document.querySelector('#toast')
+  overlay: document.querySelector('#overlay'), toast: document.querySelector('#toast'),
+  temporaryNotice: document.querySelector('#temporary-practice')
 };
 const prefix = 'h2o:v1:';
 const tokenPattern = /^[a-f0-9]{64}$/;
@@ -73,7 +74,9 @@ function readLegacy(key, fallback) {
 }
 
 let signedIn = false;
+let temporaryPractice = false;
 const student = { settings: {}, rounds: {}, attempts: [], runnerRecords:[] };
+const practiceProfile = () => ({ rounds: {}, settings: structuredClone(student.settings), attempts: [], runnerRecords:[] });
 let study = student;
 let reviewOrigin;
 const isReview = () => study !== student;
@@ -168,7 +171,7 @@ const recent = () => [...student.attempts].sort((a, b) => b.at - a.at);
 const lessonLink = (table, content, className = '') => `<a class="${className}" href="${lessonPath(table)}">${content}</a>`;
 const statusText = (banner = false) => ({
   loading: 'Conectando', synced: banner ? 'Guardado' : 'En la nube', local: 'Sin conexión',
-  pending: 'Guardando…', error: 'Fallo de guardado'
+  pending: 'Guardando…', error: 'Fallo de guardado', temporary: 'Sin guardar'
 })[syncState];
 
 function mergeAttempts(...lists) {
@@ -314,9 +317,24 @@ async function openCloud() {
   } finally {
     openingCloud = false;
   }
+  if (temporaryPractice && status !== 200) {
+    const feedback = selectors.dialog.querySelector('[data-cloud-retry-status]');
+    if (feedback) feedback.textContent = 'La nube sigue sin estar disponible.';
+    return;
+  }
+  if (temporaryPractice) {
+    // Finish the temporary view before reconnecting it to the real profile.
+    runner?.destroy();
+    runner = null;
+    pauseRound();
+    study = student;
+  }
   signedIn = status === 200;
-  document.body.classList.toggle('locked', !signedIn);
-  updateSync(signedIn ? 'synced' : 'error');
+  temporaryPractice = status >= 500;
+  if (temporaryPractice) study = practiceProfile();
+  selectors.temporaryNotice.hidden = !temporaryPractice;
+  document.body.classList.toggle('locked', !signedIn && !temporaryPractice);
+  updateSync(signedIn ? 'synced' : temporaryPractice ? 'temporary' : 'error');
   authMessage = signedIn ? '' : 'La nube no está disponible. Vuelve a intentarlo en unos instantes.';
   navigate();
   if (signedIn && hasPending()) scheduleSync(0);
@@ -436,7 +454,7 @@ function renderTopbar() {
       : index === 0 ? `#/${route.subject}` : topicPath(route.lesson);
     return `<a href="${path}">${label}</a>${icon('chevron', 13)}`;
   }).join('');
-  selectors.topbar.innerHTML = renderStarkHeader({ menuOpen, syncState, syncLabel: statusText(true), breadcrumbs, reviewing: isReview() }, icon);
+  selectors.topbar.innerHTML = renderStarkHeader({ menuOpen, syncState, syncLabel: statusText(true), breadcrumbs, reviewing: isReview() && !temporaryPractice }, icon);
 }
 
 function statCard(symbol, label, value, style = '') {
@@ -1335,12 +1353,12 @@ function renderView() {
 function navigate() {
   runner?.destroy();
   runner = null;
-  if (!signedIn) {
+  if (!signedIn && !temporaryPractice) {
     renderSignIn();
     return;
   }
-  if (isReview() || history.state?.reviewOrigin) {
-    history.replaceState(isReview() ? { reviewOrigin } : null, '');
+  if (reviewOrigin || history.state?.reviewOrigin) {
+    history.replaceState(reviewOrigin ? { reviewOrigin } : null, '');
   }
   pauseRound();
   englishAudio.pause();
@@ -1436,6 +1454,7 @@ function openDialog(title, body, { style = '', art } = {}) {
 }
 
 function toggleReview() {
+  if (temporaryPractice) return;
   runner?.destroy();
   runner = null;
   pauseRound();
@@ -1452,7 +1471,7 @@ function toggleReview() {
     return;
   }
   reviewOrigin = location.hash || '#/';
-  study = { rounds: {}, settings: structuredClone(student.settings), attempts: [], runnerRecords:[] };
+  study = practiceProfile();
   document.body.classList.add('review-mode');
   history.replaceState(null, '', '#/');
   navigate();
@@ -1489,9 +1508,9 @@ function showSettings() {
     const options = entry.stages.map(stage => option(`:${stage.mode}`, stage.label));
     groups.push(`<optgroup label="Examen · ${entry.title}">${options.join('')}</optgroup>`);
   }
-  openDialog('Ajustes', `<section class="review-setting blue-panel">
+  openDialog('Ajustes', `${temporaryPractice ? '' : `<section class="review-setting blue-panel">
       ${settingsSwitch('administrator', 'Modo Administrador', isReview(), 'Prueba ejercicios sin guardar resultados ni cambios.')}
-    </section>
+    </section>`}
     <div class="settings-picker">
       <label for="settings-exercise">Ejercicio</label>
       <select id="settings-exercise" name="exercise">${groups.join('')}</select>
@@ -1565,6 +1584,14 @@ function renderExerciseSettings(mode, table) {
 }
 
 function showProfile() {
+  if (temporaryPractice) {
+    openDialog('Práctica temporal', `
+      <p class="dialog-caption">La nube no está disponible. Los resultados temporales se borran al recargar o volver a conectar.</p>
+      <p class="form-error" data-cloud-retry-status role="status"></p>
+      <div class="dialog-actions"><button class="button primary" type="button" data-action="retry-cloud">${icon('refresh',23)} Volver a conectar</button></div>`,
+      { style: 'profile' });
+    return;
+  }
   if (isReview()) {
     showSettings();
     return;
@@ -1754,7 +1781,11 @@ document.addEventListener('click', async event => {
     newRound(round.mode, missed);
   }
   if (action === 'sync-now') await syncHistory({ pull: true });
-  if (action === 'retry-cloud') await openCloud();
+  if (action === 'retry-cloud') {
+    control.disabled = true;
+    await openCloud();
+    control.disabled = false;
+  }
   if (action === 'import-progress') await restoreProfile(control);
   if (action === 'period') {
     filters.period = value;

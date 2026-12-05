@@ -60,6 +60,8 @@ El perfil de Hugo se carga automáticamente en todos los dispositivos, sin códi
 
 Vercel Blob guarda resultados, ajustes y rondas en curso. La barra superior indica si los cambios se han confirmado. El historial de la versión antigua también puede importarse desde el navegador original en **Perfil de Hugo**.
 
+Si la nube falla al abrir la web, las asignaturas funcionan en **Práctica sin guardar**. Los resultados de la sesión temporal quedan en memoria. Desde el botón de nube, **Volver a conectar** recupera el perfil original cuando el servicio vuelve a responder. Las respuestas temporales quedan fuera del progreso de Hugo.
+
 ## Desarrollo y despliegue
 
 Requiere Node.js 24.
@@ -79,6 +81,6 @@ En producción, Vercel sirve los archivos de `public/` y ejecuta la función `ap
 1. Confirma en Vercel que el despliegue de producción corresponde al commit publicado.
 2. Abre el [dominio público](https://h2oestudiooai.vercel.app/) y comprueba la carga del perfil mediante `GET /api/progress`. Una respuesta 200 con una lista `entries` confirma la lectura del historial.
 3. Usa un perfil aislado para responder preguntas, ganar medallas y comprobar la recuperación del progreso. Conserva una captura real de la app y documenta el entorno en que se obtuvo.
-4. Si el perfil devuelve 503, revisa los registros de la función y el estado del almacén privado existente. Registra el despliegue comprobado, el punto que falla y las pruebas pendientes.
+4. Si el perfil devuelve 503, revisa los registros de la función y el estado del almacén privado existente. Comprueba en un perfil aislado que el modo temporal abre las cuatro asignaturas, permite practicar y omite las escrituras. Simula la vuelta de la API y comprueba que se recupera el perfil original. Registra por separado el acceso a la web y la sincronización.
 
 La [ficha de la ruta de niveles](docs/design/variants/06-water-medals.md#verificación) recoge la comprobación de la entrega.

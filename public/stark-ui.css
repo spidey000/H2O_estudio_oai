@@ -92,11 +92,18 @@
   color: #a5eccb;
 }
 .stark-sync[data-sync="pending"] { color: var(--stark-gold-light); }
-.stark-sync:is([data-sync="local"], [data-sync="error"]) {
+.stark-sync:is([data-sync="local"], [data-sync="error"], [data-sync="temporary"]) {
   --armor-edge: linear-gradient(135deg, #d6a165, #965265);
   --armor-face: linear-gradient(155deg, #492733, #271722);
   color: #ffc0c5;
 }
+
+.temporary-practice {
+  width: min(calc(100% - 2rem),82rem); margin: .65rem auto 0; padding: .5rem .7rem;
+  border: 1px solid var(--stark-gold); border-radius: .55rem;
+  background: var(--stark-panel); color: var(--stark-muted); font-size: .82rem;
+}
+.temporary-practice strong { color: var(--stark-gold-light); }
 
 .stark-breadcrumbs { display: none; }
 
