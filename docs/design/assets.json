@@ -167,6 +167,30 @@
       "sha256": "7e61b95157c1f7f77e04f8c89fa264e5d72eb1cdab9d101efaa9518fe638e554"
     },
     {
+      "path": "captures/deploy-1fb170c/18-ajustes-tiempos.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 66093,
+      "sha256": "430bf0801bffb2a11df3182b78e0dac8389cec8fb8cb6e3ccc033e026fc8f37b",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/deploy-1fb170c/18-respuesta-escrita-estrecha.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 58975,
+      "sha256": "1ce9837e5552f7c231838636c7b92493232e6dcfb7a1ab9b8efef4845859ac31",
+      "width": 320,
+      "height": 620
+    },
+    {
+      "path": "captures/deploy-1fb170c/18-respuesta-escrita.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 90019,
+      "sha256": "6d66bf0f2206853c5f328220985ce1fce9509030c730bc20d2a098e6ecac9e9f",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/deploy-20e1564/18-batalla-3d.jpg",
       "role": "verified-deployment-capture",
       "bytes": 85279,
