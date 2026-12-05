@@ -140,3 +140,7 @@ Se reprodujo la esfera de Clear Coat del Playground de Babylon.js. La prueba ais
 | `surfaces/metal-plate-02-*.webp` | Color, NormalGL a 0,36 y ORM, repetición 1×1, entorno a 0,40. Bases de barrera y restos metálicos. |
 
 Los mapas tienen 1.024 px por lado. Color usa sRGB; normales y ORM usan espacio lineal. ORM usa R para oclusión, G para rugosidad y B para metalizado. Las marcas de carril siguen siendo geometría y los reflejos cian y ámbar sobre el suelo conservan su caída local. [Créditos y origen de los mapas](../../../public/assets/runner/CREDITS.md)
+
+[Demo reproducida](../captures/deploy-22b7e65/18-demo-clearcoat.jpg) · Prueba aislada con la misma luz y cámara [a 390 px](../captures/deploy-22b7e65/18-materiales-390.jpg) y [a 320 px](../captures/deploy-22b7e65/18-materiales-320.jpg) · Producción antes y después [a 390 px](../captures/deploy-22b7e65/18-avenida-390.jpg) y [a 320 px](../captures/deploy-22b7e65/18-avenida-320.jpg) · [Avenida en marcha](../captures/deploy-22b7e65/18-avenida-en-marcha.jpg)
+
+[Reflejos en tres posiciones de la animación de carrera](../captures/deploy-22b7e65/18-reflejos-en-carrera.jpg)

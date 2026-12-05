@@ -128,3 +128,7 @@ Hora azul en producción, con datos aislados en modo Administrador. [Antes y des
 Metal pulido en combate en producción, con datos aislados. [390 × 844 px](captures/deploy-a20b937/18-metal-en-batalla-390.jpg) · [320 × 620 px](captures/deploy-a20b937/18-metal-en-batalla-320.jpg)
 
 Verificación en producción con perfil aislado. [Salto a 320 px](captures/deploy-b603cb5/18-320-salto.jpg) · [Salto a 390 px](captures/deploy-b603cb5/18-390-salto.jpg) · [Batalla gradual](captures/deploy-b603cb5/18-390-batalla.jpg)
+
+[Demo reproducida](captures/deploy-22b7e65/18-demo-clearcoat.jpg) · Prueba aislada con la misma luz y cámara [a 390 px](captures/deploy-22b7e65/18-materiales-390.jpg) y [a 320 px](captures/deploy-22b7e65/18-materiales-320.jpg) · Producción antes y después [a 390 px](captures/deploy-22b7e65/18-avenida-390.jpg) y [a 320 px](captures/deploy-22b7e65/18-avenida-320.jpg) · [Avenida en marcha](captures/deploy-22b7e65/18-avenida-en-marcha.jpg)
+
+[Reflejos en tres posiciones de la animación de carrera](captures/deploy-22b7e65/18-reflejos-en-carrera.jpg)

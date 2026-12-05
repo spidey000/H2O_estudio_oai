@@ -197,6 +197,62 @@
       "sha256": "fb921267f56cb1c71df1dc9b40fcdd1e1498798b9745d0bf1cc7190edef2e5fe"
     },
     {
+      "path": "captures/deploy-22b7e65/18-avenida-320.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 122859,
+      "sha256": "7302210c7e999c445e310d0327d07a24e9578168be4841438c84e65af0cfc681",
+      "width": 650,
+      "height": 654
+    },
+    {
+      "path": "captures/deploy-22b7e65/18-avenida-390.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 190182,
+      "sha256": "419f8f9903c7704881f588707540f39f62941790f357c569d3a49540f0051bfd",
+      "width": 790,
+      "height": 878
+    },
+    {
+      "path": "captures/deploy-22b7e65/18-avenida-en-marcha.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 95388,
+      "sha256": "8d3fbe13c96c6443cda25354d8ac3c395ac2d6902c54525279f20f28d4a52a7d",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/deploy-22b7e65/18-demo-clearcoat.jpg",
+      "role": "isolated-local-capture",
+      "bytes": 9132,
+      "sha256": "92dc78e9ea7b46e7c4f07f9c81d50c5947672436130569298f3e4b9af7264a1d",
+      "width": 520,
+      "height": 430
+    },
+    {
+      "path": "captures/deploy-22b7e65/18-materiales-320.jpg",
+      "role": "isolated-local-capture",
+      "bytes": 88759,
+      "sha256": "58f943558ad2f460a80192b059c8c5b68b33cc15ae2458d6d7377433677a61e5",
+      "width": 980,
+      "height": 554
+    },
+    {
+      "path": "captures/deploy-22b7e65/18-materiales-390.jpg",
+      "role": "isolated-local-capture",
+      "bytes": 93277,
+      "sha256": "6ec3501f8d3163533c6859dd94f8333bec640a2108d3a6b24160c1a7ea828831",
+      "width": 1190,
+      "height": 554
+    },
+    {
+      "path": "captures/deploy-22b7e65/18-reflejos-en-carrera.jpg",
+      "role": "isolated-local-capture",
+      "bytes": 94630,
+      "sha256": "1fc87c61e948a83043cb456a4def91f1c1ce1b62778cc48420185a94e88d1f0c",
+      "width": 1190,
+      "height": 554
+    },
+    {
       "path": "captures/deploy-2c514b6/18-nucleo-activo.jpg",
       "role": "verified-deployment-capture",
       "bytes": 82575,
