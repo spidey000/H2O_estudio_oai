@@ -465,6 +465,22 @@
       "height": 620
     },
     {
+      "path": "captures/deploy-47c5033/18-correccion-pantalla-completa-320.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 22565,
+      "sha256": "fe3dd84fdcb8d4569abe1e2271e0689d0bcb1a9af791c82d97c9e0a8eecf718f",
+      "width": 320,
+      "height": 620
+    },
+    {
+      "path": "captures/deploy-47c5033/18-correccion-pantalla-completa-390.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 28880,
+      "sha256": "c09fb3ec158538761d225035fb97f6cc272e2e138d084af5b99577cc84cd1897",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/deploy-545f9d7/18-carrera-refuerzos.jpg",
       "role": "verified-deployment-capture",
       "bytes": 76012,

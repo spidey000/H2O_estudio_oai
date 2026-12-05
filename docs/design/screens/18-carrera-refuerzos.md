@@ -172,3 +172,5 @@ El dial superior reúne la puntuación y el recorrido. Los puntos aparecen en el
 El carril dividido marca los cruces resueltos y señala el actual. El texto indica cuántos quedan hasta la meta en Misión, o hasta el siguiente jefe en Sin fin. Cuando se resuelve el último cruce, el aviso pasa al combate final. Las cifras se toman de la partida. Al reanudar, el marcador recupera los puntos sin repetir la celebración.
 
 Dial Stark con +100 por un acierto. [Vista 3D a 390 px](../captures/deploy-596800d/18-dial-stark-390.jpg) · [Vista simplificada a 320 px con movimiento reducido](../captures/deploy-596800d/18-dial-stark-320.jpg)
+
+Corrección a pantalla completa con cuenta atrás. [Portal incorrecto a 390 px](../captures/deploy-47c5033/18-correccion-pantalla-completa-390.jpg) · [Respuesta escrita incorrecta a 320 px](../captures/deploy-47c5033/18-correccion-pantalla-completa-320.jpg)
