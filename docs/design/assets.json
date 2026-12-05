@@ -775,6 +775,22 @@
       "sha256": "689de84688ad97c8811c443ad5a5af7559573103cc793cd294741d860e991575"
     },
     {
+      "path": "captures/deploy-9475790/05-ciencias-practica-temporal-320.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 55246,
+      "sha256": "6d98fa285018884f02ab0efe720adf523d28db25e3c5301f538a529964b5c9bd",
+      "width": 320,
+      "height": 620
+    },
+    {
+      "path": "captures/deploy-9475790/05-ciencias-practica-temporal-390.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 82788,
+      "sha256": "26500b2b99e7842549b3e8877cfdc8c7ef11a3fb8a6c1ffed6de8e4aae2ed88f",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/deploy-992deb2/18-combate-reanudado.jpg",
       "role": "verified-deployment-capture",
       "bytes": 83722,

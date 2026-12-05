@@ -67,6 +67,8 @@
       "status": "reference-ready",
       "fixture_only": true,
       "image": "references/05-ciencias.png",
+      "temporary_practice_320_capture": "captures/deploy-9475790/05-ciencias-practica-temporal-320.jpg",
+      "temporary_practice_390_capture": "captures/deploy-9475790/05-ciencias-practica-temporal-390.jpg",
       "spec": "screens/05-ciencias.md",
       "original_capture": "captures/05-ciencias.jpg",
       "deployment_capture": "captures/deploy-f32408a/05-ciencias.jpg"

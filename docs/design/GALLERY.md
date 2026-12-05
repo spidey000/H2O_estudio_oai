@@ -154,3 +154,5 @@ Aviso rojo de 55 drones y aparición de la formación al entrar en combate. [Avi
 Registro de una partida de prueba con victoria ante la patrulla y derrota ante Ultrón con escudo y bajas por disparos. [390 px](captures/deploy-340b1fb/18-registro-combates-390.jpg) · [320 px](captures/deploy-340b1fb/18-registro-combates-320.jpg)
 
 Combate cuerpo a cuerpo contra Ultrón. [Partida nueva en 3D a 390 px](captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-390.jpg) · [Partida anterior reanudada en vista simplificada a 320 px](captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-320.jpg)
+
+Ciencias durante la suspensión de Blob. El aviso «Práctica sin guardar» se muestra también en las demás asignaturas mientras la nube no responde. [390 px](captures/deploy-9475790/05-ciencias-practica-temporal-390.jpg) · [320 px](captures/deploy-9475790/05-ciencias-practica-temporal-320.jpg)

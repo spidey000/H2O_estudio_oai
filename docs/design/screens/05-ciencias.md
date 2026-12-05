@@ -89,3 +89,5 @@ Keep navigation inside the shared menu and remove the duplicated ‘Ciencias’ 
 ## Verificación en Vercel
 
 [Captura del rediseño a 390 px CSS](../captures/deploy-f32408a/05-ciencias.jpg) con datos de prueba.
+
+Ciencias durante la suspensión de Blob. El aviso «Práctica sin guardar» se muestra también en las demás asignaturas mientras la nube no responde. [390 px](../captures/deploy-9475790/05-ciencias-practica-temporal-390.jpg) · [320 px](../captures/deploy-9475790/05-ciencias-practica-temporal-320.jpg)
