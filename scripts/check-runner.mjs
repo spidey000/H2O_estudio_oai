@@ -577,7 +577,15 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
 }
 
 {
-  const { followCamera } = await import('../public/runner-formation.js');
+  const { followCamera, runnerCameraElevation, validRunnerCamera } = await import('../public/runner-formation.js');
+  for (const [angle,elevation] of [[0,0],[90,90],[-65.5,65.5],[725.5,5.5],[120,60]]) {
+    assert(validRunnerCamera({angle,zoom:100}));
+    assert.equal(runnerCameraElevation(angle),elevation);
+  }
+  assert(validRunnerCamera({angle:1e100,zoom:100}));
+  assert(runnerCameraElevation(1e100)>=0 && runnerCameraElevation(1e100)<=90);
+  for (const angle of [null,NaN,Infinity,'27']) assert(!validRunnerCamera({angle,zoom:100}));
+  assert(!validRunnerCamera({angle:27,zoom:121}));
   const { promptEffect,runnerTransitionAudio } = await import('../public/runner-audio.js');
   const { effectClips,radioClips } = await import('../public/runner-audio-clips.js');
   const phases = [1,8,10,16,42];

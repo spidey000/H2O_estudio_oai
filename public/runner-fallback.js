@@ -1,5 +1,5 @@
 import { ROAD_HALF, LANE_WIDTH, laneX, GAP_NEAR, GAP_FAR, flightHeight, potholeRim } from './runner-road.js';
-import { defaultRunnerCamera, formationSlot, podOpening, UNIT_SCALE, followCamera } from './runner-formation.js';
+import { defaultRunnerCamera, runnerCameraElevation, formationSlot, podOpening, UNIT_SCALE, followCamera } from './runner-formation.js';
 
 const asset = name => Object.assign(new Image(), { src: `/assets/runner/${name}.webp` });
 
@@ -111,7 +111,7 @@ export function runnerFallback(canvas) {
     const magnification=1/cameraScale;
     const follow=(teamX/ROAD_HALF)*Math.max(0,cameraScale-roadFit)*.62;
     const center = width / 2;
-    const horizon = height * (.32-(cameraSettings.angle-defaultRunnerCamera.angle)*.006);
+    const horizon = height * Math.max(.07,.32-(runnerCameraElevation(cameraSettings.angle)-defaultRunnerCamera.angle)*.006);
     const point = (side, depth) => [center+(side-follow)*width*(.065+depth*.49)*magnification, horizon+depth*(height*.8)];
     if (avenue.complete && avenue.naturalWidth) {
       const shift = reduce.matches ? 0 : Math.sin(distance*.06)*.012;

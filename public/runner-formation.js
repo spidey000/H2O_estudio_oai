@@ -3,12 +3,15 @@ const CAMERA_FULL_SQUAD = 42;
 export const UNIT_SCALE = .5;
 export const RECRUIT_DISTANCE = 13.8;
 export const defaultRunnerCamera = Object.freeze({ angle: 27, zoom: 100 });
-export const runnerCameraRange = Object.freeze({
-  angle: Object.freeze({ min: 20, max: 40 }),
-  zoom: Object.freeze({ min: 80, max: 120 })
-});
-export const validRunnerCamera = config => config && Object.entries(runnerCameraRange).every(([key,{min,max}]) =>
-  Number.isInteger(config[key]) && config[key]>=min && config[key]<=max);
+export const runnerCameraRange = Object.freeze({ zoom: Object.freeze({ min: 80, max: 120 }) });
+export const validRunnerCamera = config => config && Number.isFinite(config.angle) &&
+  Number.isInteger(config.zoom) && config.zoom>=runnerCameraRange.zoom.min && config.zoom<=runnerCameraRange.zoom.max;
+
+export function runnerCameraElevation(angle) {
+  // Fold a full rotation into the above-road view so steering stays oriented forward.
+  const halfTurn=Math.abs(angle % 180);
+  return Math.min(halfTurn,180-halfTurn);
+}
 
 const POD_OPEN_DISTANCE = 3.2;
 

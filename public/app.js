@@ -1391,7 +1391,7 @@ function renderExerciseSettings(mode, table) {
       ${settingsSwitch('voices', 'Voces de la carrera', config.voices, 'Avisos de batalla y celebraciones de los aciertos.')}
       <h3>Cámara y velocidad</h3>
       <div class="runner-time-settings runner-camera-settings">
-        <label>Inclinación (°)<input type="number" name="camera-angle" inputmode="numeric" min="${runnerCameraRange.angle.min}" max="${runnerCameraRange.angle.max}" step="1" value="${camera.angle}" required></label>
+        <label>Inclinación (°)<input type="number" name="camera-angle" step="any" value="${camera.angle}" required></label>
         <label>Zoom inicial (%)<input type="number" name="camera-zoom" inputmode="numeric" min="${runnerCameraRange.zoom.min}" max="${runnerCameraRange.zoom.max}" step="1" value="${camera.zoom}" required></label>
         <label>Velocidad (%)<input type="number" name="runner-speed" inputmode="numeric" min="${RUNNER_SPEED_RANGE.min}" max="${RUNNER_SPEED_RANGE.max}" step="1" value="${config.speedPercent ?? DEFAULT_RUNNER_SPEED}" required></label>
       </div>
@@ -1669,7 +1669,7 @@ document.addEventListener('submit', event => {
   if (mode === 'runner') {
     const values = new FormData(form);
     const times = values.getAll('runner-seconds').map(Number);
-    const camera = { angle:Number(values.get('camera-angle')), zoom:Number(values.get('camera-zoom')) };
+    const camera = { angle:form.elements['camera-angle'].valueAsNumber, zoom:Number(values.get('camera-zoom')) };
     const speedPercent = Number(values.get('runner-speed'));
     if (!validRunnerTimes(times) || !validRunnerCamera(camera) || !validRunnerSpeed(speedPercent)) return;
     saveSettings(null,mode,{ effects:values.has('effects'), voices:values.has('voices'), times, camera, speedPercent });

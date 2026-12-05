@@ -14,7 +14,7 @@ import { BoundingBox } from '@babylonjs/core/Culling/boundingBox.js';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import '@babylonjs/loaders/glTF/glTFFileLoader.js';
 import { block, city, color, gates, groundStamps, hoop, material, metal, pod, propSet, roadFork, sinkhole, squad, streetSurface } from './runner-world.js';
-import { defaultRunnerCamera, podOpening, UNIT_SCALE, followCamera } from './runner-formation.js';
+import { defaultRunnerCamera, podOpening, UNIT_SCALE, followCamera, runnerCameraElevation } from './runner-formation.js';
 import { ROAD_HALF, LANE_WIDTH, laneX, roadBounds, flightHeight } from './runner-road.js';
 import { runnerAsset } from './runner-assets.js';
 
@@ -24,7 +24,8 @@ const cameraHeight=17.8;
 const cameraBack=18.6;
 const cameraLookAhead=-15.6;
 const cameraAimHeight=.37;
-const defaultViewAngle=Math.atan2(cameraHeight-cameraAimHeight,cameraBack-cameraLookAhead);
+const cameraOrbit=Math.hypot(cameraHeight-cameraAimHeight,cameraBack-cameraLookAhead);
+const cameraDefaultHorizontal=(cameraBack-cameraLookAhead)/cameraOrbit;
 const portalDepthLimit=-123;
 
 function sparkTexture(scene) {
@@ -188,12 +189,14 @@ export function runnerScene(canvas) {
       const aspect=width/height;
       camera.fov=clamp(2*Math.atan(.335/aspect),.87,1.48);
     }
-    const viewAngle=defaultViewAngle+(cameraSettings.angle-defaultRunnerCamera.angle)*Math.PI/180;
-    const elevation=cameraAimHeight+Math.tan(viewAngle)*(cameraBack-cameraLookAhead);
-    const cameraDepth=elevation*Math.sin(viewAngle)+cameraBack*Math.cos(viewAngle);
+    const viewAngle=runnerCameraElevation(cameraSettings.angle)*Math.PI/180;
+    const vertical=Math.sin(viewAngle), horizontal=Math.cos(viewAngle);
+    const elevation=cameraAimHeight+cameraOrbit*vertical;
+    const back=cameraLookAhead+cameraOrbit*horizontal;
+    const cameraDepth=elevation*vertical+back*horizontal;
     const horizontalTangent=Math.tan(camera.fov/2)*width/height;
     // Frame the road at the rear row before applying the player's initial zoom.
-    const fitted=((ROAD_HALF+.1)/horizontalTangent+.7*Math.cos(viewAngle))/cameraDepth;
+    const fitted=((ROAD_HALF+.1)/horizontalTangent+.7*horizontal)/cameraDepth;
     const nearScale=fitted*100/cameraSettings.zoom;
     const farScale=Math.max(1.095,fitted+.14,nearScale+.14);
     cameraScale=followCamera(cameraScale,teamSize,dt,reduce.matches,nearScale,farScale);
@@ -203,8 +206,10 @@ export function runnerScene(canvas) {
     const sideFollow=Math.max(air*.72,clamp((cameraScale-nearScale)/(farScale-nearScale),0,1));
     camera.position.set(teamX*.29*sideFollow,
       elevation*scale+(reduce.matches?0:Math.sin(distance*.44)*.065),
-      cameraBack*scale);
-    camera.setTarget(new Vector3(teamX*.24*sideFollow,cameraAimHeight*scale,cameraLookAhead*scale));
+      back*scale);
+    camera.upVector.set(0,horizontal,-vertical);
+    const aimX=camera.position.x-teamX*.05*sideFollow*horizontal/cameraDefaultHorizontal;
+    camera.setTarget(new Vector3(aimX,cameraAimHeight*scale,cameraLookAhead*scale));
     skyLight.intensity=.57+.08*Math.exp(-distance/24);
     floor(distance,gaps);
     forkSigns.setEnabled(Boolean(fork));
