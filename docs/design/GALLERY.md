@@ -132,3 +132,5 @@ Verificación en producción con perfil aislado. [Salto a 320 px](captures/deplo
 [Demo reproducida](captures/deploy-22b7e65/18-demo-clearcoat.jpg) · Prueba aislada con la misma luz y cámara [a 390 px](captures/deploy-22b7e65/18-materiales-390.jpg) y [a 320 px](captures/deploy-22b7e65/18-materiales-320.jpg) · Producción antes y después [a 390 px](captures/deploy-22b7e65/18-avenida-390.jpg) y [a 320 px](captures/deploy-22b7e65/18-avenida-320.jpg) · [Avenida en marcha](captures/deploy-22b7e65/18-avenida-en-marcha.jpg)
 
 [Reflejos en tres posiciones de la animación de carrera](captures/deploy-22b7e65/18-reflejos-en-carrera.jpg)
+
+Ajustes de inclinación y zoom inicial verificados en producción con perfil aislado. [390 px](captures/deploy-e3b34ba/18-ajustes-camara-390.jpg) · [320 px](captures/deploy-e3b34ba/18-ajustes-camara-320.jpg)

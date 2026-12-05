@@ -148,3 +148,5 @@ Los mapas tienen 1.024 px por lado. Color usa sRGB; normales y ORM usan espacio 
 ## Ajustes de cámara
 
 Al final de Ajustes → Carrera de refuerzos, «Cámara» ofrece inclinación de 20° a 40° y zoom inicial de 80% a 120%. Los valores de serie son 27° bajo la horizontal y 100% del encuadre que se adapta al ancho de pantalla. Un zoom inicial mayor acerca el escuadrón. La cámara ajusta la distancia a medida que crece la formación y mantiene la inclinación elegida. En la vista simplificada, la inclinación ajusta el horizonte de la perspectiva dibujada.
+
+Ajustes de inclinación y zoom inicial verificados en producción con perfil aislado. [390 px](../captures/deploy-e3b34ba/18-ajustes-camara-390.jpg) · [320 px](../captures/deploy-e3b34ba/18-ajustes-camara-320.jpg)

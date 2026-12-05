@@ -703,6 +703,22 @@
       "sha256": "28ef71c93c39e5a6a201efdccab95949d2511b82163d42d7b13a4534d62610e0"
     },
     {
+      "path": "captures/deploy-e3b34ba/18-ajustes-camara-320.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 48671,
+      "sha256": "52b6bf281b480c19744099522e40998d21346b1ca81ffd77dc1e760df47c3c66",
+      "width": 320,
+      "height": 620
+    },
+    {
+      "path": "captures/deploy-e3b34ba/18-ajustes-camara-390.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 67901,
+      "sha256": "b1442c54331d57466d5c4819708ee510767113da00f5e57a70a286e885279cd8",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/deploy-e93770b/18-portales-horizontal.jpg",
       "role": "verified-deployment-capture",
       "bytes": 70281,
