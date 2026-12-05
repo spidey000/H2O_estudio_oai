@@ -53,24 +53,14 @@ def verify(browser, base, captures, width, height, webgl, private_model=None):
     expect(troops).to_have_text('12')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     slider = page.get_by_role('slider', name='Posición del escuadrón')
-    if width == 390:
-        bounds = page.locator('.runner-stage canvas').bounding_box()
-        x, y = bounds['x'] + bounds['width']/2, bounds['y'] + bounds['height']*.74
-        page.mouse.move(x, y)
-        page.mouse.down()
-        page.mouse.move(x + 27, y, steps=4)
-        page.mouse.up()
-        displacement = int(slider.input_value())
-        assert 60 < displacement < 190, displacement
-        assert displacement % 215 != 0
 
     def steer(value):
         slider.evaluate('(input, position) => { input.value=position; input.dispatchEvent(new Event("input", {bubbles:true})); }', value)
 
-    def capture(name):
+    def capture(name, *, full_page=False):
         if captures:
             page.locator('#toast').evaluate('(element) => { element.hidden = true; }')
-            page.screenshot(path=captures / f'{width}-{name}.png', animations='disabled')
+            page.screenshot(path=captures / f'{width}-{name}.png', animations='disabled', full_page=full_page)
 
     rounds = len(gates) if width == 390 else 1
     for index, gate in enumerate(gates[:rounds]):
@@ -86,6 +76,28 @@ def verify(browser, base, captures, width, height, webgl, private_model=None):
                 steer(x if item['kind']=='pod' else 565 if x<0 else -565)
             if index == 0 and item['kind'] == 'pod' and width == 390:
                 expect(page.locator('.runner-delta[data-kind=gain]').first).to_have_text('+'+str(item['amount']),timeout=10000)
+            if index == 0 and item['kind'] == 'trap' and width == 390:
+                side = 1 if x < 0 else -1
+                steer(side * 230)
+                bounds = page.locator('.runner-stage canvas').bounding_box()
+                start_x = round(bounds['x'] + bounds['width']*.48)
+                start_y = round(bounds['y'] + bounds['height']*.55)
+                touch = page.context.new_cdp_session(page)
+
+                def finger(kind, dx=0):
+                    points = [] if kind == 'touchEnd' else [{'x': start_x + dx, 'y': start_y}]
+                    touch.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': points})
+
+                finger('touchStart')
+                finger('touchMove', side * 32)
+                page.wait_for_function('side => Number(document.querySelector(".runner-steering input")?.value) * side > 310', arg=side,timeout=3500)
+                before = int(slider.input_value())
+                assert before % 215 != 0
+                expect(runner).to_have_attribute('data-phase', 'approach', timeout=14000)
+                finger('touchMove', side * 60)
+                page.wait_for_function('([before, side]) => (Number(document.querySelector(".runner-steering input")?.value) - before) * side > 80',
+                                       arg=[before, side],timeout=3000)
+                finger('touchEnd')
         if index == 0 and webgl and width == 390:
             expect(page.locator('.runner-forecasts span:visible')).to_have_count(4,timeout=14000)
             capture('avenida')
@@ -124,10 +136,17 @@ def verify(browser, base, captures, width, height, webgl, private_model=None):
                 steer(565 if detour<0 else -565)
             expect(runner).to_have_attribute('data-phase','battle',timeout=16000)
             expect(page.locator('.runner-delta[data-kind=loss]').first).to_be_visible(timeout=12000)
-            assert int(page.locator('[data-runner-drones]').inner_text()) < gate['drones']
+            page.wait_for_function('''total => {
+                const allies = document.querySelector('[data-runner-troops]').textContent;
+                const enemies = document.querySelector('[data-runner-drones]').textContent;
+                const count = document.querySelector('[data-battle-count]')?.textContent;
+                return Number(enemies) < total && count === `${allies} soldados · ${enemies} drones`;
+            }''', arg=gate['drones'], timeout=4000)
             if index==1: capture('combate')
         expect(runner).to_have_attribute('data-phase','complete' if index==len(gates)-1 else 'road',timeout=15000)
-    if rounds>1: capture('mision-cumplida')
+    if rounds>1:
+        expect(page.locator('.runner-results')).to_contain_text(f'{rounds-1}/{rounds}')
+        capture('mision-cumplida', full_page=True)
     assert not errors, errors
     assert not writes, writes
     print(f'{width}×{height} {"Babylon.js" if webgl else "2D"}: {rounds} cruces verificados, Administrador sin escrituras.', flush=True)

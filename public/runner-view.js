@@ -212,7 +212,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     if (phaseChanged) {
       gateTime = 0;
       crossing = null;
-      drag = null;
+      if (drag?.portal || !steering()) drag = null;
     }
     if (state.phase === 'battle') {
       reportedLosses = 0;
