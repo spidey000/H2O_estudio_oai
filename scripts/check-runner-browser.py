@@ -98,10 +98,12 @@ def verify(browser, base, captures, width, height, webgl, private_model=None, *,
     rounds = len(gates) if width == 390 else 1
     for index, gate in enumerate(gates[:rounds]):
         for road_index, (item, x) in enumerate(zip(gate['road'],positions[index])):
-            object_name = {'car':'Coche atravesado','pod':'Pod de refuerzos','rubble':'Escombros','trap':'Trampa de Ultrón'}[item['kind']]
+            object_name = {'car':'Transporte Stark atravesado','pod':'Pod de refuerzos','rubble':'Escombros','trap':'Trampa de Ultrón'}[item['kind']]
             expect(page.locator(f'.runner-road-alert[data-road-index="{road_index}"]')).to_contain_text(object_name,timeout=14000)
             if index == 0 and item['kind'] == 'car' and width == 390:
                 steer(x)
+                page.wait_for_timeout(300)
+                capture('transporte')
                 expect(troops).to_have_text(str(12-item['amount']),timeout=10000)
                 expect(page.locator('.runner-delta[data-kind=loss]').first).to_have_text('−'+str(item['amount']))
                 capture('impacto')
@@ -189,13 +191,14 @@ def verify(browser, base, captures, width, height, webgl, private_model=None, *,
                 expect(page.locator('.runner-road-alert')).to_contain_text('Trampa de Ultrón',timeout=14000)
                 steer(565 if detour<0 else -565)
             expect(runner).to_have_attribute('data-phase','battle',timeout=16000)
+            initial_enemies = int(page.locator('[data-runner-drones]').inner_text())
             expect(page.locator('.runner-delta[data-kind=loss]').first).to_be_visible(timeout=12000)
             page.wait_for_function('''total => {
                 const allies = document.querySelector('[data-runner-troops]').textContent;
                 const enemies = document.querySelector('[data-runner-drones]').textContent;
                 const count = document.querySelector('[data-battle-count]')?.textContent;
                 return Number(enemies) < total && count === `${allies} soldados · ${enemies} drones`;
-            }''', arg=gate['drones'], timeout=4000)
+            }''', arg=initial_enemies, timeout=6000)
             if index == 1 and width == 390:
                 resume = reopen_runner()
                 if webgl:
@@ -231,6 +234,102 @@ def verify(browser, base, captures, width, height, webgl, private_model=None, *,
     assert not errors, errors
     assert not writes, writes
     print(f'{width}×{height} {"Babylon.js" if webgl else "2D"}: {rounds} cruces verificados, Administrador sin escrituras.', flush=True)
+    page.close()
+
+
+def verify_advanced(browser, base, captures):
+    page = browser.new_page(viewport={'width':390,'height':844}, is_mobile=True,has_touch=True)
+    errors,writes = [],[]
+    page.on('pageerror',lambda error: errors.append(str(error)))
+
+    def profile(route):
+        if route.request.method != 'GET':
+            writes.append(route.request.method)
+        route.fulfill(json=EMPTY)
+
+    page.route('**/api/progress*',profile)
+    page.add_init_script(f"crypto.randomUUID=()=>'{SEED}'")
+    page.goto(base+'/#/matematicas')
+    page.locator('#topbar').get_by_role('button',name='Ajustes',exact=True).click()
+    page.get_by_role('switch',name='Modo Administrador').check()
+    page.goto(base+'/#/matematicas/escudron?tabla=6')
+    runner=page.locator('.runner')
+    expect(runner).to_have_attribute('data-engine','babylon',timeout=15000)
+    expect(runner).to_have_attribute('data-models','ready',timeout=24000)
+    page.get_by_label('Nivel').select_option('2')
+    expect(page.get_by_label('Tiempo por cruce')).to_be_hidden()
+    expect(page.get_by_text('Portales en marcha · 5 s para elegir')).to_be_visible()
+    gates=page.evaluate('''async id => {
+        const {runnerCourse,RUNNER_VERSION}=await import('/runner-model.js');
+        const {propX}=await import('/runner-road.js');
+        return runnerCourse({id,tables:[6],level:2,version:RUNNER_VERSION}).slice(0,2).map(gate=>({
+            ...gate, dodge:gate.road.map(item=>propX(item)>0 ? -565 : 565),
+            dodgeRescue:gate.detour?.map(item=>propX(item)>0 ? -565 : 565)
+        }));
+    }''',SEED)
+    page.get_by_role('button',name='Iniciar nueva partida').click()
+    slider=page.get_by_role('slider',name='Posición del escuadrón')
+    answers=page.locator('.runner-portals button')
+
+    def steer(position):
+        slider.evaluate('(input, position) => { input.value=position; input.dispatchEvent(new Event("input",{bubbles:true})); }',position)
+
+    def dodge(positions):
+        for index,position in enumerate(positions):
+            expect(page.locator(f'.runner-road-alert[data-road-index="{index}"]')).to_be_visible(timeout=14000)
+            steer(position)
+
+    def capture(name,full_page=False):
+        page.locator('#toast').evaluate('(element) => { element.hidden = true; }')
+        page.screenshot(path=captures/f'390-{name}.png',animations='disabled',full_page=full_page)
+
+    dodge(gates[0]['dodge'])
+    expect(runner).to_have_attribute('data-phase','gate',timeout=14000)
+    expect(answers).to_have_count(2)
+    expect(slider).to_be_visible()
+    expect(page.locator('.runner-stage canvas')).to_have_css('touch-action','none')
+    coordinates=answers.first.bounding_box()
+    page.wait_for_timeout(350)
+    assert abs(answers.first.bounding_box()['y']-coordinates['y'])>1
+    bounds=page.locator('.runner-stage canvas').bounding_box()
+    x,y=round(bounds['x']+bounds['width']/2),round(bounds['y']+bounds['height']*.75)
+    initial=int(slider.input_value())
+    direction=-1 if initial>0 else 1
+    finger=page.context.new_cdp_session(page)
+    for kind,dx in [('touchStart',0),('touchMove',45*direction),('touchEnd',0)]:
+        finger.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[] if kind=='touchEnd' else [{'x':x+dx,'y':y}]})
+    finger.detach()
+    assert (int(slider.input_value())-initial)*direction>50
+    correct=gates[0]['answers'].index(gates[0]['product'])
+    for side in [1-correct,correct]:
+        # A portal in motion never satisfies Playwright's stable-element wait.
+        box=answers.nth(side).bounding_box()
+        page.touchscreen.tap(box['x']+box['width']/2,box['y']+box['height']/2)
+        assert int(slider.input_value()) * (-1 if side==0 else 1)>0
+    assert page.get_by_role('progressbar').get_attribute('value')=='0'
+    expect(answers.nth(correct)).to_have_attribute('data-aimed','true',timeout=2000)
+    capture('portales-en-marcha')
+    expect(page.locator('.runner-message h2')).to_have_text('¡Pods desbloqueados!',timeout=12000)
+
+    expect(runner).to_have_attribute('data-phase','road',timeout=14000)
+    dodge(gates[1]['dodge'])
+    expect(runner).to_have_attribute('data-phase','gate',timeout=14000)
+    steer(0)
+    expect(page.locator('.runner-message h2')).to_have_text('Cruce sin portal',timeout=20000)
+    expect(runner).to_have_attribute('data-phase','detour',timeout=15000)
+    dodge(gates[1]['dodgeRescue'])
+    expect(runner).to_have_attribute('data-phase','battle',timeout=18000)
+    expect(runner).to_have_attribute('data-phase','defeat',timeout=18000)
+    expect(page.get_by_role('heading',name='Misión fallida')).to_be_visible()
+    expect(page.locator('.runner-results')).to_contain_text('Cruces acertados1/8')
+    expect(page.locator('.runner-results')).to_contain_text('Supervivientes0')
+    capture('mision-fallida',full_page=True)
+    page.get_by_role('button',name='Reintentar misión').click()
+    page.get_by_role('button',name='Ver último resultado').click()
+    expect(runner).to_have_attribute('data-phase','defeat')
+    assert not errors,errors
+    assert not writes,writes
+    print('390×844 Avanzado: arrastre y portales en marcha, elección al cruzar, desvío, derrota y resultado recuperado.',flush=True)
     page.close()
 
 
@@ -306,6 +405,7 @@ def main():
         for width,height in [(390,844)] if args.mobile_only else [(390,844),(320,620),(1280,920)]:
             verify(browser,args.base.rstrip('/'),args.captures,width,height,True,args.private_model)
         verify(browser,args.base.rstrip('/'),args.captures,320,400,True,args.private_model,table=10,seed=THREE_DIGIT_PORTAL_SEED)
+        verify_advanced(browser,args.base.rstrip('/'),args.captures)
         verify_portal_clock(browser,args.base.rstrip('/'))
         browser.close()
         if not args.mobile_only:

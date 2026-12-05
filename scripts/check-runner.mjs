@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { RUNNER_VERSION, runnerCourse, runnerRoad, runnerEvent, restoreRunner, runnerAttempts, cleanRunner } from '../public/runner-model.js';
+import { RUNNER_VERSION, MOVING_GATE_MS, battleStrength, runnerCourse, runnerRoad, runnerEvent, restoreRunner, runnerAttempts, cleanRunner } from '../public/runner-model.js';
 import { formationSlot, recruitmentFrame, RECRUIT_DISTANCE, podOpening } from '../public/runner-formation.js';
-import { newTrack, recordTravel, roadFrame, phaseTravel, ROAD_STEP, APPROACH, TRAVEL } from '../public/runner-track.js';
+import { newTrack, recordTravel, roadFrame, phaseTravel, ROAD_STEP, APPROACH, MOVING_APPROACH, TRAVEL } from '../public/runner-track.js';
 let seeds = 0;
 for (const tables of [[1], [10], [2,3,4,5], [6,7,8], [1,2,3,4,5,6,7,8,9,10]]) {
   for (const level of [1,2,3]) {
@@ -153,14 +153,17 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
   const { MAX_STEER, hitsProp, propX, steerCm } = await import('../public/runner-road.js');
   const occupied = new Set();
   let races = 0;
-  for (const version of [2,RUNNER_VERSION]) for (const level of [1,2,3]) for (let seed=1;seed<=105;seed++) {
+  for (const version of [2,3,RUNNER_VERSION]) for (const level of [1,2,3]) for (let seed=1;seed<=105;seed++) {
     let run={ id:`99887766-5432-1234-9876-${String(seed).padStart(12,'0')}`,
       tables:[[1],[10],[6],[6,7,8]][seed%4], level, elapsed:0, limit:10, version, position:0, travel:0, events:[] };
     const course=runnerCourse(run);
-    assert.equal(course.length, version === 2 ? (level === 3 ? 5 : 4) : 5 + level);
+    assert.equal(course.length, version === 2 ? (level === 3 ? 5 : 4) : (version === 3 ? 5 : 6) + level);
     assert.equal(new Set(course.map(gate => gate.table*11 + gate.factor)).size,course.length);
-    if (version === RUNNER_VERSION) assert.equal(course.flatMap(gate => gate.road)
-      .filter(prop => prop.kind === 'trap').length, [6,13,16][level-1]);
+    if (version === RUNNER_VERSION) {
+      assert.equal(course.flatMap(gate => gate.road).filter(prop => prop.kind === 'trap').length, [7,15,18][level-1]);
+      assert.equal(course.filter(gate => gate.drones > 0).length, [3,4,4][level-1]);
+      assert.equal(course.every(gate => Boolean(gate.moving) === (level === 2)), true);
+    }
     let state=restoreRunner(run,course);
     let track=newTrack();
     const action = event => {
@@ -191,15 +194,17 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
         action({type:'drive',value});
       };
       while (state.phase==='road') steer();
-      action({type:'answer',value:gate.product,ms:1400});
+      action({type:'answer',value:gate.product,ms:gate.moving ? MOVING_GATE_MS : 1400});
       action({type:'continue'});
       if (state.phase==='rally') {
-        if (state.troops<=gate.drones) {
+        assert.equal(state.drones,battleStrength(gate,state.troops));
+        if (state.troops<=state.drones) {
           action({type:'detour'});
           while (state.phase==='detour') steer();
         }
         action({type:'fight'});
         assert(state.troops>0);
+        if (version === RUNNER_VERSION) assert(state.troops<=10,`Demasiados supervivientes: ${state.troops}`);
         action({type:'continue'});
       }
     }
@@ -216,4 +221,44 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
   }
   assert.equal(occupied.size,6);
   console.log(`${races} partidas de seis carriles con colisiones continuas, recuperación y núcleo visible al terminar o reanudar.`);
+}
+
+{
+  const { MAX_STEER, propX } = await import('../public/runner-road.js');
+  let run = { id: '12345678-1234-1234-1234-123456789012', tables: [6], level: 2, limit: 0,
+    elapsed: 0, version: RUNNER_VERSION, position: 0, travel: 0, events: [] };
+  const course=runnerCourse(run);
+  let state=restoreRunner(run,course);
+  let track=newTrack();
+  const act = event => {
+    const next=runnerEvent(run,course,state,event);
+    assert(next);
+    track=recordTravel(track,state,course[state.index],event);
+    ({run,state}=next);
+  };
+  const dodge = () => {
+    const obstacle=runnerRoad(course[state.index],state)[state.road];
+    act({type:'drive',value:propX(obstacle)>0 ? -MAX_STEER : MAX_STEER});
+  };
+  for (let index=0;index<2;index++) {
+    const gate=course[index];
+    while (state.phase==='road') dodge();
+    assert.equal(roadFrame(track,state,gate,track.distance + MOVING_APPROACH).portal.z,0);
+    assert.equal(runnerEvent(run,course,state,{type:'answer',value:gate.product,ms:MOVING_GATE_MS-1}),null);
+    act({type:'answer',value:null,ms:MOVING_GATE_MS});
+    act({type:'continue'});
+  }
+  assert.equal(state.missed,2);
+  assert.equal(state.expired,0);
+  assert.equal(runnerAttempts(run,course,Date.now()).length,0);
+  assert.equal(state.phase,'rally');
+  act({type:'detour'});
+  while (state.phase==='detour') dodge();
+  act({type:'fight'});
+  act({type:'continue'});
+  assert.equal(state.troops,0);
+  assert.equal(state.phase,'defeat');
+  assert.deepEqual(restoreRunner(cleanRunner(run),course),state);
+  assert.equal(runnerEvent(run,course,state,{type:'rescue'}),null);
+  console.log('Cruces en movimiento, registro sin portal y derrota definitiva al perder la formación.');
 }

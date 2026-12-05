@@ -183,5 +183,5 @@ export function runnerScene(canvas) {
       team:viewPoint(teamX,2.24,0), enemy:drones?viewPoint(enemyX,2.24,enemyZ):null, threat:threat?.kind,
       models:allies.loaded && hostiles.loaded};
   }
-  return {draw,dispose(){ props.dispose(); allies.dispose(); hostiles.dispose(); scene.dispose(); engine.dispose(); }};
+  return {draw,dispose(){ allies.dispose(); hostiles.dispose(); scene.dispose(); engine.dispose(); }};
 }

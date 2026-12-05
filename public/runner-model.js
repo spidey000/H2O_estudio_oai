@@ -3,8 +3,9 @@ import { hitsProp, LANES, MAX_STEER } from './runner-road.js';
 export const RUNNER_NAME = 'Carrera de refuerzos';
 export const RUNNER_PATH = '#/matematicas/escudron';
 export const RUNNER_KEY = 'mixed:runner';
-export const RUNNER_VERSION = 3;
-export const continuousSteering = version => version === 2 || version === RUNNER_VERSION;
+export const RUNNER_VERSION = 4;
+export const MOVING_GATE_MS = 5000;
+export const continuousSteering = version => [2,3,RUNNER_VERSION].includes(version);
 
 const tableNumbers = Array.from({ length: 10 }, (_, index) => index + 1);
 const startTroops = 12;
@@ -24,10 +25,11 @@ function randomFor(seed) {
 export function runnerCourse({ id, tables, level, version }) {
   const random = randomFor(id);
   const continuous = continuousSteering(version);
-  const compact = version === RUNNER_VERSION;
+  const enhanced = version === RUNNER_VERSION;
+  const compact = enhanced || version === 3;
   const lanes = continuous ? LANES : 3;
   const gates = [];
-  const count = compact ? 5 + level : level === 3 ? 5 : 4;
+  const count = enhanced ? 6 + level : compact ? 5 + level : level === 3 ? 5 : 4;
   const pool = tables.flatMap(table => tableNumbers.map(factor => ({ table, factor })));
   const firstTable = tables[random(tables.length)];
   for (let index = 0; index < count; index++) {
@@ -49,11 +51,29 @@ export function runnerCourse({ id, tables, level, version }) {
       road.push({ kind: 'trap', lane, amount: level + 1 });
     }
     gates.push({ ...question, product, answers, road: continuous ? road.map(prop => ({ ...prop, continuous })) : road,
-      ...(compact ? { compact } : {}), flipped: level === 3 && random(2) === 1, drones: 0 });
+      ...(compact ? { compact } : {}), ...(enhanced && level === 2 ? { moving: true } : {}),
+      flipped: level === 3 && random(2) === 1, drones: 0 });
   }
-  gates[1].drones = startTroops + gates[0].product + Math.floor((gates[1].product - 1) / 2);
-  const remaining = gates.reduce((total, gate) => total + gate.product, startTroops - gates[1].drones);
-  gates.at(-1).drones = Math.max(1, remaining - Math.max(1, Math.ceil(gates.at(-1).product / 2)));
+  if (enhanced) {
+    let troops = startTroops;
+    for (let index = 0; index < count; index++) {
+      const gate = gates[index];
+      troops += gate.product;
+      if (index % 2 && index < count - 2 || index === count - 1) {
+        gate.reserve = 6 - level;
+        gate.drones = Math.max(1, troops - gate.reserve);
+        troops -= gate.drones;
+      }
+      if (index % 2) {
+        const lane = (gate.road[0].lane + 2 + random(lanes - 3)) % lanes;
+        gate.road.splice(1,0,{ kind: 'rubble', lane, amount: 2 + Number(level > 1), continuous });
+      }
+    }
+  } else {
+    gates[1].drones = startTroops + gates[0].product + Math.floor((gates[1].product - 1) / 2);
+    const remaining = gates.reduce((total, gate) => total + gate.product, startTroops - gates[1].drones);
+    gates.at(-1).drones = Math.max(1, remaining - Math.max(1, Math.ceil(gates.at(-1).product / 2)));
+  }
   for (const gate of gates) {
     if (!gate.drones) continue;
     const lane = random(lanes);
@@ -64,7 +84,7 @@ export function runnerCourse({ id, tables, level, version }) {
 
 function advance(state, course) {
   const index = state.index + 1;
-  return { ...state, index, road: 0, phase: index === course.length ? 'complete' : 'road', detour: false };
+  return { ...state, index, road: 0, phase: index === course.length ? 'complete' : 'road', detour: false, drones: null };
 }
 
 export function runnerRoad(gate, state) {
@@ -74,8 +94,10 @@ export function runnerRoad(gate, state) {
 }
 
 export const neededReinforcements = (troops, drones) => Math.max(2, drones-troops+3);
+export const battleStrength = (gate, troops) => gate.drones +
+  (gate.reserve ? Math.floor(Math.max(0,troops - gate.drones - gate.reserve)*.7) : 0);
 
-function transition(state, event, course, limit) {
+function transition(state, event, course, { limit, version }) {
   const gate = course[state.index];
   const { type, value } = event;
   if (state.phase === 'road' || state.phase === 'detour') {
@@ -91,38 +113,43 @@ function transition(state, event, course, limit) {
       phase: index === road.length ? (state.phase === 'road' ? 'gate' : 'rally') : state.phase };
   }
   if (state.phase === 'gate' && type === 'answer') {
-    if (!isInteger(event.ms, 0, 3600000) ||
-        (value === null ? !limit || event.ms !== limit * 1000 : !gate.answers.includes(value) || Boolean(limit && event.ms >= limit * 1000))) return null;
+    const validValue = value === null || gate.answers.includes(value);
+    const validTime = gate.moving ? event.ms === MOVING_GATE_MS :
+      isInteger(event.ms, 0, 3600000) &&
+      (value === null ? limit && event.ms === limit * 1000 : !limit || event.ms < limit * 1000);
+    if (!validValue || !validTime) return null;
     const correct = value === gate.product;
-    return { ...state, phase: 'feedback', choice: value, troops: state.troops + (correct ? gate.product : 0),
+    const troops = state.troops + (correct ? gate.product : 0);
+    return { ...state, phase: 'feedback', choice: value, troops, drones: battleStrength(gate,troops),
       correct: state.correct + Number(correct), recruited: state.recruited + (correct ? gate.product : 0),
-      expired: state.expired + Number(value === null), delta: 0 };
+      expired: state.expired + Number(value === null && !gate.moving),
+      missed: state.missed + Number(value === null && gate.moving), delta: 0 };
   }
   if (state.phase === 'feedback' && type === 'continue') {
     return gate.drones ? { ...state, phase: 'rally' } : advance(state, course);
   }
-  if (state.phase === 'rally' && type === 'detour' && !state.detour && state.troops <= gate.drones) {
-    return { ...state, phase: 'detour', road: 0, detour: true, rescueAmount: neededReinforcements(state.troops, gate.drones) };
+  if (state.phase === 'rally' && type === 'detour' && !state.detour && state.troops <= state.drones) {
+    return { ...state, phase: 'detour', road: 0, detour: true, rescueAmount: neededReinforcements(state.troops, state.drones) };
   }
   if (state.phase === 'rally' && type === 'fight') {
-    return { ...state, phase: 'battle', before: state.troops, troops: Math.max(0, state.troops - gate.drones),
-      lost: state.lost + Math.min(state.troops, gate.drones) };
+    return { ...state, phase: 'battle', before: state.troops, troops: Math.max(0, state.troops - state.drones),
+      lost: state.lost + Math.min(state.troops, state.drones) };
   }
   if (state.phase === 'battle' && type === 'continue') {
     if (state.troops > 0) return advance(state, course);
-    return { ...state, phase: 'retreat' };
+    return { ...state, phase: version === RUNNER_VERSION ? 'defeat' : 'retreat' };
   }
   if (state.phase === 'retreat' && type === 'rescue' && !state.detour) {
-    return { ...state, phase: 'detour', road: 0, troops: state.before, lost: state.lost - state.before, detour: true, rescueAmount: neededReinforcements(state.before, gate.drones) };
+    return { ...state, phase: 'detour', road: 0, troops: state.before, lost: state.lost - state.before, detour: true, rescueAmount: neededReinforcements(state.before, state.drones) };
   }
   return null;
 }
 
 export function restoreRunner(run, course, onEvent) {
   let state = { phase: 'road', index: 0, road: 0, troops: startTroops, rescued: 0,
-    lost: 0, correct: 0, recruited: 0, expired: 0, delta: 0, detour: false };
+    lost: 0, correct: 0, recruited: 0, expired: 0, missed: 0, delta: 0, detour: false, drones: null };
   for (const event of run.events) {
-    const next = transition(state, event, course, run.limit);
+    const next = transition(state, event, course, run);
     if (!next) return null;
     onEvent?.(state, course[state.index], event);
     state = next;
@@ -132,7 +159,7 @@ export function restoreRunner(run, course, onEvent) {
 
 export function runnerEvent(run, course, state, event) {
   if (run.events.length >= maxEvents) return null;
-  const next = transition(state, event, course, run.limit);
+  const next = transition(state, event, course, run);
   if (!next) return null;
   return { state: next, run: { ...run, events: [...run.events, event], elapsed: 0,
     ...(continuousSteering(run.version) ? { travel: 0 } : {}) } };

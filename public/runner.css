@@ -10,7 +10,7 @@
 .runner-stage { position: relative; overflow: hidden; isolation: isolate; height: clamp(264px, 52svh, 510px); border: 1px solid #a4774d; border-radius: 14px; background: #161924; }
 .runner[data-phase="lobby"] .runner-stage { height: clamp(220px, 42svh, 380px); }
 .runner-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; -webkit-tap-highlight-color: transparent; }
-.runner:is([data-phase="lobby"], [data-phase="gate"], [data-phase="complete"], [data-phase="retreat"]) .runner-stage canvas {
+.runner:is([data-phase="lobby"], [data-phase="gate"]:not([data-moving-gate]), [data-phase="complete"], [data-phase="defeat"], [data-phase="retreat"]) .runner-stage canvas {
   touch-action: pan-y pinch-zoom;
 }
 .runner-stage-panel { position: absolute; z-index: 2; inset: 0; pointer-events: none; display: flex; flex-direction: column; align-items: center; }
@@ -41,6 +41,7 @@
 .runner-config strong { color: var(--stark-text); margin-right: .25rem; }
 .runner-fields, .runner-results { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .44rem; }
 .runner-fields label { min-width: 0; font-size: .83rem; font-weight: 700; }
+.runner-fields [hidden] { display: none; }
 .runner-fields select { width: 100%; min-height: 44px; margin-top: .25rem; }
 .runner-steering { display: grid; grid-template-columns: 2rem minmax(0,1fr) 2rem; align-items: center; min-height: 44px; border: 1px solid #416476; border-radius: .55rem; background: #102331; color: var(--stark-cyan); text-align: center; }
 .runner-steering span { font-size: 1.24rem; }
@@ -77,6 +78,12 @@
 .runner[data-renderer="3d"] .runner-portals button:nth-child(2) { left: var(--gate-x,66%); }
 .runner[data-renderer="3d"] .runner-portals button:disabled { opacity: .31; }
 .runner[data-renderer="3d"] .runner-portals button[data-entering="true"] { opacity: .92; border-color: #9fffed; }
+.runner[data-moving-gate] .runner-portals button[data-aimed="true"]:not(:disabled) {
+  border-color: var(--stark-cyan); background: #104457ee; box-shadow: inset 0 0 12px #2affed42, 0 0 10px #55e7f588;
+}
+.runner[data-phase="defeat"][data-renderer] .runner-stage { height: clamp(190px,32svh,310px); }
+.runner[data-phase="defeat"] .runner-message { border-color: var(--stark-error); background: #30141e; }
+.runner[data-phase="defeat"] .runner-message h2 { color: #ffafb5; }
 @media (max-height: 670px) {
   .runner[data-renderer="3d"] .runner-stage { height: clamp(245px, 53svh, 360px); }
 }

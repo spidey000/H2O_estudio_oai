@@ -1,9 +1,9 @@
-import { RUNNER_NAME, RUNNER_KEY, RUNNER_PATH, RUNNER_VERSION, continuousSteering, runnerCourse, runnerEvent, restoreRunner, runnerAttempts, runnerRoad, neededReinforcements } from './runner-model.js';
+import { RUNNER_NAME, RUNNER_KEY, RUNNER_PATH, RUNNER_VERSION, MOVING_GATE_MS, continuousSteering, runnerCourse, runnerEvent, restoreRunner, runnerAttempts, runnerRoad, neededReinforcements } from './runner-model.js';
 import { runnerFallback } from './runner-fallback.js';
 import { runnerOverlays } from './runner-overlays.js';
 import { recruitmentFrame } from './runner-formation.js';
 import { driveX, LEGACY_LANE_WIDTH, MAX_STEER, ROAD_HALF, steerCm } from './runner-road.js';
-import { APPROACH, SPEED, TRAVEL, phaseTravel, newTrack, recordTravel, roadFrame } from './runner-track.js';
+import { APPROACH, MOVING_APPROACH, SPEED, TRAVEL, phaseTravel, newTrack, recordTravel, roadFrame } from './runner-track.js';
 
 const difficulty = ['Inicial', 'Avanzado', 'Experto'];
 const numberList = new Intl.ListFormat('es', { type: 'conjunction' });
@@ -11,12 +11,15 @@ const laneNames = ['izquierda', 'centro', 'derecha'];
 const gateSide = ROAD_HALF/2;
 const lateralSpeed = 14;
 const driveInstruction = 'Desliza sobre la calle o mantén pulsadas las flechas.';
-const roadNames = { car: 'Coche atravesado', rubble: 'Escombros', trap: 'Trampa de Ultrón', pod: 'Pod de refuerzos' };
+const roadNames = { car: 'Transporte Stark atravesado', rubble: 'Escombros', trap: 'Trampa de Ultrón', pod: 'Pod de refuerzos' };
 const approachDuration = APPROACH / SPEED;
 const crossingSpeed = SPEED * 1.65;
 const battleProgress = travel => Math.min(1, travel * SPEED / TRAVEL.battle);
 const lossesAt = (soldiers, drones, progress) =>
   Math.floor(Math.min(soldiers,drones)*Math.max(0,(progress-.46)/.54));
+const defeated = state => state?.phase === 'defeat' || state?.phase === 'retreat' && state.detour;
+const finished = state => state?.phase === 'complete' || defeated(state);
+const portalAt = x => Math.abs(x) < .24 ? null : x < 0 ? 0 : 1;
 export { RUNNER_NAME, RUNNER_KEY, RUNNER_PATH };
 
 export function runnerLink(icon, table) {
@@ -78,10 +81,15 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
   const active = () => !lobby && Boolean(state);
   const driving = () => active() && ['road','detour'].includes(state.phase);
   const atGate = () => active() && state.phase === 'gate';
-  const deciding = () => atGate() && phaseTime >= approachDuration;
-  const steering = () => driving() || (atGate() && !deciding()) || active() && ['feedback','rally','battle'].includes(state.phase);
+  const movingGate = () => atGate() && course[state.index].moving;
+  const deciding = () => atGate() && (movingGate() || phaseTime >= approachDuration);
+  const steering = () => driving() || atGate() && (movingGate() ? !crossing : !deciding()) ||
+    active() && ['feedback','rally','battle'].includes(state.phase);
   const gateElapsed = () => gateTime + (gateSince === null ? 0 : Math.max(0, performance.now() - gateSince));
-  const gateClockLabel = () => `${Math.max(0, Math.ceil(run.limit - gateElapsed() / 1000))} s`;
+  const gateClockLabel = () => {
+    const remaining = movingGate() ? MOVING_GATE_MS - phaseTime : run.limit * 1000 - gateElapsed();
+    return `${Math.max(0, Math.ceil(remaining / 1000))} s`;
+  };
 
   function freezeGateClock() {
     gateTime = gateElapsed();
@@ -138,25 +146,36 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     if (slider) slider.value = Math.round(targetX*100);
   };
 
+  function updateLevelOption() {
+    const moving = controls.querySelector('[name="level"]').value === '2';
+    const timer = controls.querySelector('[name="limit"]');
+    timer.disabled = moving;
+    timer.closest('label').hidden = moving;
+    controls.querySelector('[data-moving-help]').hidden = !moving;
+  }
+
   function render(focus = false) {
     hud.hidden = !active();
-    view.dataset.phase = lobby ? 'lobby' : atGate() && !deciding() ? 'approach' : state.phase;
+    view.dataset.phase = lobby ? 'lobby' : defeated(state) ? 'defeat' : atGate() && !deciding() ? 'approach' : state.phase;
+    view.toggleAttribute('data-moving-gate', Boolean(movingGate()));
     if (lobby) {
       panel.innerHTML = heading('Alerta en la torre Stark', 'Reúne tu escuadrón y detén a los drones de Ultrón.');
       controls.innerHTML = `<form class="runner-config">
-        ${state && (state.phase !== 'retreat' || !state.detour) ? action('resume', state.phase === 'complete' ? 'Ver último resultado' : 'Continuar partida') : ''}
+        ${state ? action('resume', finished(state) ? 'Ver último resultado' : 'Continuar partida') : ''}
         <p><strong>Tablas</strong> ${tables.length ? numberList.format(tables.map(String)) : 'Elige al menos una en Matemáticas.'}</p>
         <div class="runner-fields"><label>Nivel<select name="level">${difficulty.map((name,i) => `<option value="${i+1}" ${i+1>maxLevel ? 'disabled' : ''} ${i+1===maxLevel ? 'selected' : ''}>${name}</option>`).join('')}</select></label>
-        <label>Tiempo por cruce<select name="limit"><option value="0">Sin límite</option><option value="7">7 segundos</option><option value="10">10 segundos</option><option value="15">15 segundos</option><option value="20">20 segundos</option></select></label></div>
+        <label>Tiempo por cruce<select name="limit"><option value="0">Sin límite</option><option value="7">7 segundos</option><option value="10">10 segundos</option><option value="15">15 segundos</option><option value="20">20 segundos</option></select></label>
+        <p data-moving-help hidden>Portales en marcha · 5 s para elegir</p></div>
         <button type="submit" class="button ${state ? 'secondary' : 'primary'}" ${tables.length ? '' : 'disabled'}>Iniciar nueva partida</button>
       </form><details class="runner-credits"><summary>Créditos</summary>
-      <p><a href="https://sketchfab.com/3d-models/low-poly-iron-man-97ea1d796c1843579109b2d1db99dd56">Low Poly Iron Man</a> de Aneeq Ayounas (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Adaptado con articulaciones y una malla simplificada. Vehículo de Kenney (CC0).</p></details>`;
+      <p><a href="https://sketchfab.com/3d-models/low-poly-iron-man-97ea1d796c1843579109b2d1db99dd56">Low Poly Iron Man</a> de Aneeq Ayounas (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Adaptado con articulaciones y una malla simplificada. El transporte Stark es un modelo original de H2O.</p></details>`;
+      updateLevelOption();
       return;
     }
     const gate = course[state.index];
     const boss = state.index === course.length - 1;
     const equation = gate && (gate.flipped ? [gate.factor,gate.table] : [gate.table,gate.factor]).join(' × ');
-    root.querySelector('[data-runner-progress]').textContent = state.phase === 'complete' ? 'Misión finalizada' : `Cruce ${state.index+1} de ${course.length}`;
+    root.querySelector('[data-runner-progress]').textContent = finished(state) ? 'Misión finalizada' : `Cruce ${state.index+1} de ${course.length}`;
     progressBar.max = course.length;
     progressBar.value = run.events.filter(event => event.type === 'answer').length;
     panel.innerHTML = '';
@@ -172,42 +191,48 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     } else if (deciding()) {
       panel.innerHTML = `<div class="runner-equation"><h2 tabindex="-1">${equation} = ?</h2>
         ${run.level === 1 && !run.limit ? `<p>${gate.table} pods · ${gate.factor} por pod</p>` : ''}
-        ${run.limit ? `<small class="runner-clock" aria-label="Tiempo restante">${gateClockLabel()}</small>` : ''}</div>
+        ${run.limit || gate.moving ? `<small class="runner-clock" aria-label="Tiempo restante">${gateClockLabel()}</small>` : ''}</div>
         <div class="runner-portals" aria-label="Elige el portal correcto">${gate.answers.map((answer,index) => `<button type="button" data-answer="${index}"><span>${answer}</span></button>`).join('')}</div>`;
-      controls.innerHTML = '<p class="runner-instruction">Toca un resultado o desliza de lado.</p>';
-      gateSince ??= performance.now();
+      if (gate.moving) renderSteering('Toca un resultado o guía al escuadrón hacia su portal.');
+      else {
+        controls.innerHTML = '<p class="runner-instruction">Toca un resultado o desliza de lado.</p>';
+        gateSince ??= performance.now();
+      }
     } else if (state.phase === 'feedback') {
       const correct = state.choice === gate.product;
-      panel.innerHTML = heading(correct ? '¡Pods desbloqueados!' : state.choice === null ? 'Tiempo agotado' : 'El portal no se abrió',
+      const emptyCrossing = gate.moving ? 'Cruce sin portal' : 'Tiempo agotado';
+      panel.innerHTML = heading(correct ? '¡Pods desbloqueados!' : state.choice === null ? emptyCrossing : 'El portal no se abrió',
         `${equation} = ${gate.product}${correct ? ` · +${gate.product} soldados` : ''}`);
-      renderSteering(gate.drones ? `Próxima batalla: ${gate.drones} drones.` : 'El escuadrón sigue hacia el próximo cruce.');
+      renderSteering(state.drones ? `Próxima batalla: ${state.drones} drones.` : 'El escuadrón sigue hacia el próximo cruce.');
     } else if (state.phase === 'rally') {
-      const rescue = needsRescue(gate);
+      const rescue = needsRescue();
       panel.innerHTML = heading(rescue ? 'Desvío de rescate' : boss ? 'Núcleo de Ultrón' : 'Patrulla de Ultrón',
-        rescue ? `Hay un pod con +${neededReinforcements(state.troops, gate.drones)} soldados por delante.` :
-          `${state.troops} soldados frente a ${gate.drones} drones`);
+        rescue ? `Hay un pod con +${neededReinforcements(state.troops, state.drones)} soldados por delante.` :
+          `${state.troops} soldados frente a ${state.drones} drones`);
       renderSteering(rescue ? 'Sigue al escuadrón por el desvío.' : 'El escuadrón entra en combate.');
     } else if (state.phase === 'battle') {
       panel.innerHTML = heading('Batalla de armaduras', '<b data-battle-count></b>');
       renderSteering('La formación sigue avanzando.');
-    } else if (state.phase === 'retreat') {
+    } else if (state.phase === 'retreat' && !defeated(state)) {
       panel.innerHTML = heading('Escuadrón replegado', 'J.A.R.V.I.S. ha puesto a salvo las armaduras.');
-      controls.innerHTML = state.detour ? `<p>Se agotaron los refuerzos de este tramo.</p>
-        ${action('lobby','Volver al inicio del juego','secondary')}` :
-        '<p class="runner-instruction">El escuadrón sigue hacia el punto de rescate.</p>';
+      controls.innerHTML = '<p class="runner-instruction">El escuadrón sigue hacia el punto de rescate.</p>';
     } else {
-      panel.innerHTML = heading('¡Misión cumplida!', 'Núcleo desactivado');
+      const lost = defeated(state);
+      panel.innerHTML = lost ? heading('Misión fallida', `El escuadrón cayó en la batalla del cruce ${state.index+1}.`) :
+        heading('¡Misión cumplida!', 'Núcleo desactivado');
       controls.innerHTML = `<dl class="runner-results"><div><dt>Cruces acertados</dt><dd>${state.correct}/${course.length}</dd></div>
         <div><dt>Supervivientes</dt><dd>${state.troops}</dd></div><div><dt>Refuerzos de portal</dt><dd>${state.recruited}</dd></div>
         <div><dt>Rescatados en la calle</dt><dd>${state.rescued}</dd></div><div><dt>Bajas de armaduras</dt><dd>${state.lost}</dd></div>
-        ${state.expired ? `<div><dt>Tiempo agotado</dt><dd>${state.expired}</dd></div>` : ''}</dl>${action('lobby','Jugar otra partida')}`;
+        ${state.expired ? `<div><dt>Tiempo agotado</dt><dd>${state.expired}</dd></div>` : ''}
+        ${state.missed ? `<div><dt>Cruces sin portal</dt><dd>${state.missed}</dd></div>` : ''}</dl>
+        ${action('lobby',lost ? 'Reintentar misión' : 'Jugar otra partida')}`;
     }
-    if (focus && (deciding() || state.phase === 'complete' || state.phase === 'retreat' && state.detour)) {
+    if (focus && (deciding() || finished(state))) {
       panel.querySelector('h2')?.focus({ preventScroll: true });
     }
   }
 
-  const needsRescue = gate => !state.detour && state.troops <= gate.drones;
+  const needsRescue = () => !state.detour && state.troops <= state.drones;
 
   function commit(event) {
     const next = runnerEvent(run, course, state, event);
@@ -218,7 +243,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     track = recordTravel(track, state, gate, event, state.index === course.length - 1);
     distance = track.distance;
     if (event.type === 'drive' || event.type === 'answer') overlays.change(delta,distance,teamX);
-    if (state.phase === 'battle') battleLosses(Math.min(state.before,gate.drones),true);
+    if (state.phase === 'battle') battleLosses(Math.min(state.before,state.drones),true);
     ({ run, state } = next);
     if (continuousSteering(run.version)) run = { ...run, position: steerCm(teamX) };
     phaseTime = 0;
@@ -240,17 +265,25 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
 
   function choose(index) {
     if (!deciding() || paused() || document.hidden || crossing) return;
+    if (movingGate()) {
+      setSteering((index === 0 ? -1 : 1)*gateSide);
+      return;
+    }
     freezeGateClock();
     const ms = Math.min(3600000, Math.floor(gateTime));
     const timedOut = run.limit && gateTime >= run.limit * 1000;
     setSteering(timedOut ? 0 : (index === 0 ? -1 : 1)*gateSide);
+    crossPortal(timedOut ? null : index, timedOut ? run.limit * 1000 : ms);
+  }
+
+  function crossPortal(index, ms) {
+    const gate = course[state.index];
     crossing = { event: {
-      type: 'answer', value: timedOut ? null : course[state.index].answers[index],
-      ms: timedOut ? run.limit * 1000 : ms
-    }, elapsed: 0 };
+      type: 'answer', value: index === null ? null : gate.answers[index], ms
+    }, elapsed: 0, start: gate.moving ? MOVING_APPROACH : APPROACH, speed: gate.moving ? SPEED : crossingSpeed };
     panel.querySelectorAll('[data-answer]').forEach((button,side) => {
       button.disabled = true;
-      button.dataset.entering = String(!timedOut && index === side);
+      button.dataset.entering = String(index === side);
     });
   }
 
@@ -279,9 +312,19 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
   function move(step) {
     if (crossing) {
       crossing.elapsed += step;
-      const advance = Math.min(TRAVEL.crossing, crossing.elapsed * crossingSpeed);
-      distance = track.distance + APPROACH + advance;
-      if (advance === TRAVEL.crossing) commit(crossing.event);
+      const length = APPROACH + TRAVEL.crossing - crossing.start;
+      const advance = Math.min(length, crossing.elapsed * crossing.speed);
+      distance = track.distance + crossing.start + advance;
+      if (advance === length) commit(crossing.event);
+      return;
+    }
+    if (movingGate()) {
+      phaseTime = Math.min(phaseTime + step, MOVING_GATE_MS);
+      distance = track.distance + MOVING_APPROACH * phaseTime / MOVING_GATE_MS;
+      if (phaseTime === MOVING_GATE_MS) {
+        setSteering(teamX);
+        crossPortal(portalAt(teamX), MOVING_GATE_MS);
+      }
       return;
     }
     if (deciding()) {
@@ -298,7 +341,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     if (phaseTime < length / SPEED) return;
     if (phase === 'gate') render(true);
     else if (driving()) commit({ type: 'drive', value: continuousSteering(run.version) ? steerCm(teamX) : Math.round(teamX/LEGACY_LANE_WIDTH)+1 });
-    else if (phase === 'rally') commit({ type: needsRescue(gate) ? 'detour' : 'fight' });
+    else if (phase === 'rally') commit({ type: needsRescue() ? 'detour' : 'fight' });
     else if (phase === 'retreat') commit({ type: 'rescue' });
     else commit({ type: 'continue' });
   }
@@ -334,15 +377,14 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
       const label = gateClockLabel();
       if (clock.textContent !== label) clock.textContent = label;
     }
-    const moving = active() && !blocked && (!deciding() || Boolean(crossing)) &&
-      phase !== 'complete' && !(phase === 'retreat' && state.detour);
+    const moving = active() && !blocked && (!deciding() || movingGate() || Boolean(crossing)) && !finished(state);
     const battleTime = phase === 'battle' ? battleProgress(phaseTime) : 0;
-    const lost = phase === 'battle' ? lossesAt(state.before,gate.drones,battleTime) : 0;
+    const lost = phase === 'battle' ? lossesAt(state.before,state.drones,battleTime) : 0;
     const count = panel.querySelector('[data-battle-count]');
     if (count) {
       battleLosses(lost);
       const soldiers = String(state.before-lost);
-      const text = `${soldiers} soldados · ${gate.drones-lost} drones`;
+      const text = `${soldiers} soldados · ${state.drones-lost} drones`;
       if (count.textContent !== text) count.textContent = text;
     }
     if (now-lastPaint < 25) {
@@ -355,19 +397,26 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     const troops = phase === 'battle' ? state.before-lost : active() ? state.troops : 12;
     const recruitment = recruitmentFrame(active() ? track.batches : [], distance, teamX);
     const formed = Math.max(0, troops - recruitment.incoming);
-    const enemyVisible = active() && gate?.drones && ['feedback','rally','battle'].includes(phase);
+    const enemyVisible = active() && state.drones && ['feedback','rally','battle'].includes(phase);
     const enemyZ = phase === 'battle' ? -10.6 + 10.1*Math.min(1,battleTime/.6) :
       -20.6 + phaseTime*SPEED - (phase === 'feedback' ? TRAVEL.feedback : 0);
-    const drones = enemyVisible ? gate.drones - lost : 0;
+    const drones = enemyVisible ? state.drones - lost : 0;
     const points = paint({ phase, choosing: deciding(), distance, teamX, moving, ...world,
       troops, recruitment, drones, battleTime, enemyZ, dt: Math.min(dt,66),
       impacts: overlays.impacts(distance) });
     overlays.render(points,formed,drones,recruitment.incoming,active());
     if (points.models) view.dataset.models = 'ready';
-    if (points.portals.length === 2 && phase === 'gate') {
+    if (phase === 'gate') {
+      const [left,right] = points.portals;
+      const offset = movingGate() && left && right
+        ? Math.max(0, (7800 / canvas.clientWidth - (right.x-left.x)) / 2) : 0;
       panel.querySelectorAll('[data-answer]').forEach((button,index) => {
-        button.style.setProperty('--gate-x', `${points.portals[index].x.toFixed(2)}%`);
-        button.style.setProperty('--gate-y', `${points.portals[index].y.toFixed(2)}%`);
+        if (movingGate() && !crossing) button.dataset.aimed = String(portalAt(teamX) === index);
+        const point = points.portals[index];
+        if (!point) return;
+        const x = point.x + (index === 0 ? -offset : offset);
+        button.style.setProperty('--gate-x', `${x.toFixed(2)}%`);
+        button.style.setProperty('--gate-y', `${point.y.toFixed(2)}%`);
       });
     }
     frame = requestAnimationFrame(tick);
@@ -377,14 +426,16 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     if (!event.target.matches('.runner-config')) return;
     event.preventDefault();
     const settings = new FormData(event.target);
-    if (!tables.length || ![1,2,3].includes(Number(settings.get('level'))) || Number(settings.get('level')) > maxLevel) return;
-    run = { id: crypto.randomUUID(), tables, level: Number(settings.get('level')), limit: Number(settings.get('limit')), elapsed: 0, events: [], version: RUNNER_VERSION, position: 0, travel: 0 };
+    const level = Number(settings.get('level'));
+    if (!tables.length || ![1,2,3].includes(level) || level > maxLevel) return;
+    run = { id: crypto.randomUUID(), tables, level, limit: level === 2 ? 0 : Number(settings.get('limit')), elapsed: 0, events: [], version: RUNNER_VERSION, position: 0, travel: 0 };
     course = runnerCourse(run);
     state = restoreRunner(run, course);
     track = newTrack();
     overlays.clear();
     lobby = false;
     targetX = teamX = 0;
+    crossing = null;
     phaseTime = distance = gateTime = 0;
     gateSince = null;
     save(run);
@@ -400,14 +451,15 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
       lobby = false;
       const continuous = continuousSteering(run.version);
       const gate = course[state.index];
-      const length = phaseTravel(state.phase, gate) ?? 0;
-      phaseTime = continuous ? Math.min(run.travel ?? 0,length/SPEED) : state.phase === 'gate' ? approachDuration : 0;
-      if (state.phase === 'gate' && (run.elapsed || phaseTime >= approachDuration-1)) phaseTime = approachDuration;
+      const travelDuration = movingGate() ? MOVING_GATE_MS : (phaseTravel(state.phase, gate) ?? 0) / SPEED;
+      phaseTime = continuous ? Math.min(run.travel ?? 0,travelDuration) : state.phase === 'gate' ? approachDuration : 0;
+      if (state.phase === 'gate' && !movingGate() && (run.elapsed || phaseTime >= approachDuration-1)) phaseTime = approachDuration;
       gateTime = run.elapsed;
-      distance = track.distance + phaseTime*SPEED;
+      gateSince = null;
+      distance = track.distance + phaseTime * (movingGate() ? MOVING_APPROACH / MOVING_GATE_MS : SPEED);
       targetX = teamX = continuous ? driveX(run.position ?? 0,true) : driveX(run.events.findLast(event => event.type === 'drive')?.value ?? 1,false);
       if (state.phase === 'battle') {
-        reportedLosses = lossesAt(state.before,gate.drones,battleProgress(phaseTime));
+        reportedLosses = lossesAt(state.before,state.drones,battleProgress(phaseTime));
         lastBattleSignal = phaseTime;
       }
       render(true);
@@ -419,12 +471,15 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     }
   },options);
 
+  root.addEventListener('change', event => {
+    if (event.target.matches('.runner-config [name="level"]')) updateLevelOption();
+  },options);
   root.addEventListener('input', event => {
     if (steering() && !paused() && event.target.matches('.runner-steering input')) setSteering(Number(event.target.value)/100);
   },options);
   stage.addEventListener('pointerdown', event => {
     if (drag || !event.isPrimary || event.button !== 0 || event.target !== canvas || (!steering() && !deciding()) || paused() || crossing) return;
-    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, start: targetX, portal: deciding() };
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, start: targetX, portal: deciding() && !movingGate() };
     stage.setPointerCapture(event.pointerId);
   },options);
   stage.addEventListener('pointermove', event => {

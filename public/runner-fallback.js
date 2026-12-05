@@ -60,6 +60,30 @@ function pod(ctx, x, y, size, opening = 0) {
   ctx.restore();
 }
 
+function rescueTransport(ctx, x, y, size) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(size,size);
+  polygon(ctx,'#262938',[[-35,-3],[31,-3],[36,-11],[13,-20],[-37,-12]]);
+  polygon(ctx,'#85263d',[[-34,-14],[-30,-33],[-14,-35],[12,-28],[34,-20],[28,-11]]);
+  polygon(ctx,'#553043',[[-15,-34],[-12,-47],[7,-44],[18,-29],[3,-25]]);
+  polygon(ctx,'#345160',[[-10,-43],[5,-41],[12,-34],[-13,-34]]);
+  polygon(ctx,'#e1a34b',[[-34,-18],[29,-15],[27,-11],[-33,-14]]);
+  polygon(ctx,'#64f8ff',[[19,-24],[33,-19],[32,-16],[18,-20]]);
+  for (const wheel of [-24,-6,16]) {
+    ctx.fillStyle='#131b28';
+    ctx.beginPath(); ctx.arc(wheel,-9,7.5,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#d5a261';
+    ctx.beginPath(); ctx.arc(wheel,-9,2.6,0,Math.PI*2); ctx.fill();
+  }
+  ctx.strokeStyle='#ffce74';
+  ctx.lineWidth=1.6;
+  ctx.beginPath();
+  ctx.moveTo(-20,-20); ctx.lineTo(-15,-29); ctx.lineTo(-10,-20);
+  ctx.moveTo(-18,-23); ctx.lineTo(-12,-23); ctx.stroke();
+  ctx.restore();
+}
+
 const drawSprite = (ctx, image, x, y, width, height) => {
   if (image.complete && image.naturalWidth) ctx.drawImage(image, x, y, width, height);
 };
@@ -67,7 +91,7 @@ const drawSprite = (ctx, image, x, y, width, height) => {
 export function runnerFallback(canvas) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return () => ({ portals: [] });
-  const images = ['tower-a', 'tower-b', 'wreck'].map(asset);
+  const images = ['tower-a', 'tower-b'].map(asset);
   const avenue = asset('avenue');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   return ({ distance, teamX, moving, troops, drones, objects, supply, recruitment, enemyZ, impacts }) => {
@@ -142,8 +166,7 @@ export function runnerFallback(canvas) {
       if (kind === 'pod') pod(ctx,x,y,size,collected ? podOpening(z) : 0);
       if (kind === 'car') {
         glow(ctx,x,y-10,32*size,'#fa96665a');
-        polygon(ctx,'#392b33',[[x-30*size,y],[x+30*size,y],[x+11*size,y-22*size],[x-24*size,y-18*size]]);
-        drawSprite(ctx,images[2],x-40*size,y-58*size,80*size,61*size);
+        rescueTransport(ctx,x,y,size);
       }
       if (kind === 'rubble') {
         for (let j = -2; j < 3; j++) {

@@ -198,23 +198,54 @@ export function pod(scene,palette,parent) {
   };
 }
 
+function rescueTransport(scene,root,palette,tire) {
+  const body=node(scene,'Blindaje Stark',root);
+  const { red, steel, gold, cyan }=palette;
+  const meshes=[];
+  const plate=(mat,...dimensions) => {
+    const mesh=block(scene,body,mat,...dimensions);
+    meshes.push(mesh);
+    return mesh;
+  };
+  plate(tire,0,.32,0,2.24,.25,1.30);
+  plate(red,.02,.57,0,2.37,.39,1.24);
+  plate(red,-.71,.86,0,.66,.23,1.14);
+  plate(steel,-.18,.86,0,.89,.41,1.02).rotation.z=-.20;
+  plate(red,-.30,1.09,0,.93,.14,1.08).rotation.z=-.11;
+  plate(cyan,.28,.90,0,.07,.17,.87).rotation.z=.39;
+  plate(gold,.73,.77,0,.56,.10,.46);
+  plate(steel,1.11,.47,0,.22,.35,1.36);
+  plate(cyan,1.24,.49,0,.045,.095,1.03);
+  for (const side of podPositions) {
+    const z=side*.65;
+    plate(gold,-.10,.67,z,1.97,.085,.068);
+    plate(red,.13,.81,z,.84,.27,.12).rotation.z=-.14;
+    for (const x of [-.78,0,.78]) {
+      for (const [mat,diameter,depth,offset] of [[tire,.60,.255,0],[steel,.40,.062,.141],[gold,.20,.030,.181]]) {
+        const hub=cylinder(scene,body,mat,x,.31,z+side*offset,diameter,depth,12);
+        hub.rotation.x=Math.PI/2;
+        meshes.push(hub);
+      }
+    }
+    const emblem=[[[.02,.72],[.23,1.01]],[[.23,1.01],[.40,.73]],[[.12,.84],[.34,.84]]];
+    for (const [a,b] of emblem) {
+      const stroke=barBetween(scene,body,gold,a,b,.042,.032);
+      stroke.position.z=side*.73;
+      meshes.push(stroke);
+    }
+  }
+  combine(scene,body,meshes);
+  root.rotation.y=.49;
+}
+
 export function propSet(scene,palette) {
-  let wreckLibrary;
-  let alive=true;
-  LoadAssetContainerAsync(assetRoot+'vehicle-truck-red.glb',scene).then(asset=>{
-    if (alive) wreckLibrary=asset;
-    else asset.dispose();
-  }).catch(()=>{});
+  const tire=material(scene,'#171b26');
   const random=randomMaker(301);
   const props=Array.from({ length:12 },()=>{
     const root=node(scene,'Objeto de calle');
     const supply=pod(scene,palette,root);
-    const car=node(scene,'Vehículo atravesado',root);
-    const placeholder=node(scene,'Carrocería',car);
-    block(scene,placeholder,palette.red,0,.43,0,2.3,.65,1.32);
-    block(scene,placeholder,palette.steel,-.19,.88,0,1.18,.43,1.27);
-    block(scene,placeholder,palette.amber,.31,.47,.68,.91,.085,.032);
-    car.rotation.y=.36;
+    const car=node(scene,'Transporte de rescate Stark',root);
+    rescueTransport(scene,car,palette,tire);
     const rubble=node(scene,'Escombros',root);
     for (let i=0;i<9;i++) {
       const rock=block(scene,rubble,i%2?palette.gravel:palette.steel,(random()-.5)*1.6,.18+(i%3)*.10,(random()-.5)*1.16,.22+random()*.69,.22+random()*.31,.35+random()*.52);
@@ -228,7 +259,7 @@ export function propSet(scene,palette) {
     for (let i=-2;i<=2;i++) block(scene,pivot,i%2?palette.amber:palette.red,i*.31,0,.164,.087,.28,.036).rotation.z=-.42;
     const marker=hoop(scene,root,palette.amber,2.1);
     marker.position.y=.028;
-    return { root,supply,car,rubble,trap,pivot,marker,placeholder, imported:false };
+    return { root,supply,car,rubble,trap,pivot,marker };
   });
   return {
     draw(objects,distance,threat) {
@@ -241,17 +272,10 @@ export function propSet(scene,palette) {
         prop.rubble.setEnabled(item.kind==='rubble'); prop.supply.root.setEnabled(item.kind==='pod');
         prop.marker.setEnabled(threat===item);
         prop.marker.material=item.kind==='pod'?palette.cyan:palette.amber;
-        if (item.kind==='car' && wreckLibrary && !prop.imported) {
-          prop.imported=true;
-          const {rootNodes}=wreckLibrary.instantiateModelsToScene(undefined,false);
-          for (const model of rootNodes) { const scaled=node(scene,'Vehículo Kenney',prop.car); scaled.scaling.setAll(2.42); scaled.rotation.y=1.15; model.parent=scaled; }
-          prop.placeholder.setEnabled(false);
-        }
         prop.pivot.rotation.y=distance*.64;
         prop.supply.pose(item.collected ? podOpening(item.z) : 0);
       });
-    },
-    dispose() { alive=false; wreckLibrary?.dispose(); }
+    }
   };
 }
 

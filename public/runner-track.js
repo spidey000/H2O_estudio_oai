@@ -1,4 +1,4 @@
-import { runnerRoad } from './runner-model.js';
+import { battleStrength, runnerRoad } from './runner-model.js';
 import { gatePod, RECRUIT_DISTANCE } from './runner-formation.js';
 import { hitsProp, propX } from './runner-road.js';
 
@@ -7,6 +7,7 @@ export const ROAD_STEP = 20;
 // A pickup at the end of the road has time to join before the next question.
 export const APPROACH = 15;
 const GATE_GAP = 8;
+export const MOVING_APPROACH = APPROACH + GATE_GAP;
 const WAIT_AT_CROSSING = 2.8;
 const CROSSING_LENGTH = GATE_GAP + WAIT_AT_CROSSING;
 const CORE_FINISH_GAP = 11;
@@ -54,7 +55,7 @@ export function recordTravel(track, state, gate, event, final = false) {
     }
     if (final) {
       const reinforced = state.troops + (event.value === gate.product ? gate.product : 0);
-      const rescue = reinforced <= gate.drones ? gate.detour.length * TRAVEL.detour + TRAVEL.rally : 0;
+      const rescue = reinforced <= battleStrength(gate,reinforced) ? gate.detour.length * TRAVEL.detour + TRAVEL.rally : 0;
       coreAt = distance + TRAVEL.feedback + TRAVEL.rally + rescue + TRAVEL.battle + CORE_FINISH_GAP;
     }
   } else if (final && event.type === 'fight') {

@@ -16,8 +16,8 @@ La referencia de ritmo y controles es *Count Control Legends*, de Jungle Tavern.
 
 J.A.R.V.I.S. guía a un escuadrón de Iron Man por una ciudad dañada por los drones de Ultrón. El objetivo es cruzar las avenidas entre rascacielos, rescatar refuerzos de los pods y llegar con suficientes soldados para desactivar un núcleo de Ultrón.
 
-- **Seis cruces en Inicial, siete en Avanzado y ocho en Experto.** Cada cruce tiene **dos portales físicos**, uno a cada lado. Hugo elige uno por cruce y resuelve una multiplicación.
-- Una patrulla espera tras el segundo cruce y el núcleo de Ultrón, tras el último. Las partidas guardadas conservan su recorrido al reanudarse.
+- **Siete cruces en Inicial, ocho en Avanzado y nueve en Experto.** Cada cruce tiene **dos portales físicos**, uno a cada lado. Hugo elige uno por cruce y resuelve una multiplicación.
+- Inicial tiene tres batallas y Avanzado y Experto tienen cuatro. Las patrullas aparecen cada dos cruces en la primera parte del recorrido y el núcleo de Ultrón espera al final. Las partidas guardadas conservan su recorrido al reanudarse.
 - El grupo avanza solo. Arrastrar en horizontal mueve el escuadrón. En escritorio se puede usar el puntero o las flechas. Un control de dos botones grandes permite elegir el portal sin arrastrar. Todos los métodos aplican las mismas reglas.
 - La cámara se coloca detrás y por encima del grupo. El contador visible muestra los soldados activos. **Próximo combate** anticipa el número de drones al salir del cruce anterior.
 - El recorrido acorta la distancia entre obstáculos para mantener el ritmo con más cruces. Entre cruces hay decisiones de conducción y recogidas.
@@ -25,36 +25,36 @@ J.A.R.V.I.S. guía a un escuadrón de Iron Man por una ciudad dañada por los dr
 ## 2. Dos portales, una multiplicación
 
 1. **Ver.** La misma operación aparece en una franja legible sobre ambos carriles. Cada portal muestra un resultado distinto en el mismo estilo. Por ejemplo, **3 × 4** arriba, **12** a un lado y **15** al otro.
-2. **Elegir.** La aproximación se ralentiza. En Aprendizaje el grupo se detiene antes de la línea de elección y espera hasta que Hugo decida. En Reto se puede usar un límite configurable. La posición al comenzar el cruce nunca selecciona sola un portal y siempre hay tiempo para cambiar de lado tras leer ambos.
-3. **Resolver.** Cruzar un portal, pulsar su botón o confirmarlo con teclado registra una sola elección y cierra las dos opciones. La solución cambia de lado a lo largo de la partida. Los números son legibles y distinguibles sin depender del color.
+2. **Elegir.** En Inicial y Experto el grupo se detiene antes de la línea y el límite de tiempo es configurable. En Avanzado aparece la operación cinco segundos antes de llegar al portal y la formación sigue en marcha.
+3. **Resolver.** En Avanzado se toma el portal por el que pasa la formación. Tocar el número orienta al grupo, con posibilidad de cambiar de lado hasta el cruce. El paso por el centro cuenta como cruce sin portal. La solución cambia de lado a lo largo de la partida. Los números son legibles y distinguibles sin depender del color.
 4. **Continuar.** Un acierto abre el depósito de pods y añade tantos soldados como indique el producto. Si Hugo falla, J.A.R.V.I.S. enseña **3 × 4 = 12** y puede mostrar tres grupos de cuatro. Conserva su escuadrón y sigue por un tramo despejado, sin los 12 refuerzos. Agotar el tiempo omite el refuerzo y se registra como «Tiempo agotado», sin una respuesta elegida.
 
 El generador toma una tabla habilitada y un factor del 1 al 10. Crea un distractor distinto y plausible, por ejemplo el producto del mismo factor por el multiplicador vecino si sigue entre 1 y 10. Con **1 × 1** puede mostrar **1** y **2**. Distribuye las soluciones entre ambos lados con una semilla reproducible y un orden impredecible y evita asociar la solución sistemáticamente con el número mayor, el menor o un color.
 
-**Aprendizaje** ofrece pausa sin límite y apoyo de grupos iguales. La primera elección queda registrada. La corrección se muestra mientras el escuadrón vuelve a avanzar. **Reto** puede usar 10 segundos como valor inicial ajustable. El cronómetro empieza con operación y opciones utilizables, se pausa si se interrumpe el juego y conserva el tiempo restante al reanudar. Las transiciones y correcciones no consumen el plazo. Las ayudas de grupos iguales se ofrecen en Aprendizaje. La elección entre dos puertas mide reconocimiento. Una prueba escrita opcional con el teclado integrado puede seguir disponible como actividad de repaso con su propia métrica.
+**Inicial** ofrece una pausa sin límite y apoyo de grupos iguales. La corrección se muestra mientras el escuadrón avanza. En Inicial y Experto se puede activar un cronómetro. Los relojes se pausan si se interrumpe el juego y conservan el tiempo restante al reanudar. La elección entre dos puertas mide reconocimiento. Una prueba escrita opcional con el teclado integrado puede seguir disponible como actividad de repaso con su propia métrica.
 
 ## 3. Pods, coches y trampas
 
 - **Pods de portal.** El ejemplo de 3 × 4 libera tres pods con cuatro armaduras cada uno. La animación, el texto **+12** y el contador muestran el mismo total. En Inicial se pueden representar los grupos antes de elegir. En Avanzado y Experto se reserva la animación completa para la corrección.
 - **Pods de calle.** Algunas cápsulas con **+2**, **+3** o **+5** están en carriles concretos. Al recogerlas se incorporan los soldados indicados. Cada pod se recoge una vez, sin otra pregunta ni recompensa duplicada por retroceder o reanudar.
-- **Escombros y coches.** Un coche atravesado o una pila de hormigón ocupa parte de la calle. Hugo puede esquivarlos con maniobras cortas. Una colisión descuenta una cantidad pequeña, visible en el contador. Una señal previa distingue los objetos con colisión del decorado. Cada objeto descuenta una vez por paso y permanece en su sitio hasta quedar fuera de cámara.
+- **Escombros y transporte Stark.** Un vehículo blindado de seis ruedas o una pila de hormigón ocupa parte de la calle. Hugo puede esquivarlos con maniobras cortas. Una colisión descuenta una cantidad pequeña, visible en el contador. Una señal previa distingue los objetos con colisión del decorado. Cada objeto descuenta una vez por paso y permanece en su sitio hasta quedar fuera de cámara.
 - **Trampas de Ultrón.** Una cuadrícula de energía marca el suelo antes de activarse. La franja peligrosa se ilumina con un patrón y un aviso de J.A.R.V.I.S. Un impacto resta soldados. Siempre queda un carril seguro y se reserva una salida despejada tras cada portal. Las pérdidas se representan con armaduras que se apagan y se retiran.
 - **Clonador ×2.** Evento posterior al prototipo, como máximo una vez en un nivel. Si se incorpora, el acierto habilita el clonador. El rótulo distingue **3 × 4 = 12** de **Premio: ×2 a tu escuadrón**. El primer nivel usa los pods como recompensa habitual para que el resultado coincida con los refuerzos.
 
 ## 4. Batallas y equilibrio
 
-La patrulla y el núcleo final tienen una fuerza fija para la configuración del nivel. Se anuncia antes de entrar. Para el prototipo, **cada dron desactiva a un soldado aliado al ser neutralizado**. Con 27 soldados ante 18 drones, el combate termina con 9 aliados. Si ambos bandos quedan a cero, el escuadrón se retira. Se muestran las filas reduciéndose, las dos cifras y el resultado. El combate comienza al llegar a la patrulla y se resuelve mientras avanza el escuadrón. Si hace falta un pod, J.A.R.V.I.S. toma el desvío de rescate durante la carrera.
+Las patrullas y el núcleo final parten de una fuerza que depende de la semilla y la dificultad. Antes de anunciar la batalla se añade una parte de los refuerzos excedentes al bando enemigo. Así, los aciertos y los pods mejoran el margen de Hugo y las batallas reducen la formación hasta dejar pocos supervivientes. **Cada dron desactiva a un soldado aliado al ser neutralizado**. Si caen todos los aliados, se muestra «Misión fallida» con el resumen y la opción de reintentar. El combate comienza al llegar a la patrulla y se resuelve mientras avanza el escuadrón. Si hace falta un pod, J.A.R.V.I.S. toma antes el desvío de rescate.
 
 | Situación | Resultado esperado |
 | --- | --- |
 | Hugo acierta el portal anterior al combate y esquiva los obstáculos | Puede elegir el paso directo con margen. |
 | Hugo falla el portal anterior y tiene pocos soldados | J.A.R.V.I.S. avisa. Un desvío de rescate con un pod antes de la batalla puede darle justo lo necesario si esquiva bien. |
-| Hugo llega con fuerza insuficiente | Retirada al punto de control o reinicio a elección. Se conserva el aprendizaje registrado. |
-| Hugo acierta y reúne muchos soldados | Llega con más supervivientes. El juego conserva la ventaja frente a la misma patrulla. |
+| Hugo llega con fuerza insuficiente y pierde la batalla | Pantalla de derrota y opción de iniciar otra partida. Se conservan las respuestas registradas. |
+| Hugo acierta y reúne muchos soldados | Llega con más supervivientes. |
 
-Las patrullas se eligen al generar el nivel según las tablas seleccionadas y la dificultad de conducción. Las mismas cantidades se conservan al reintentar ese recorrido. En tablas con productos pequeños, se ajusta la configuración inicial para que un premio de +1 o +2 siga pudiendo decidir un combate. Para cada recorrido publicado, verificar al menos una ruta ganadora con un error previo y conducción limpia. La configuración debe poner en riesgo el paso directo cuando se pierde un premio importante. Un buen escuadrón puede absorber errores de conducción ocasionales.
+La semilla y las decisiones reproducen el recorrido y la fuerza de las patrullas al reanudar. En tablas con productos pequeños, un premio de +1 o +2 puede decidir un combate. Para cada recorrido publicado, verificar al menos una ruta ganadora con un error previo y conducción limpia. La configuración debe poner en riesgo el paso directo cuando se pierde un premio importante. Un buen escuadrón puede absorber errores de conducción ocasionales.
 
-Un punto de control restaura el escuadrón según su estado inicial de tramo. Cada intento del tramo tiene sus propios objetos y eventos. Las respuestas ya confirmadas se conservan en el historial y un reinicio o una reconexión nunca registra de nuevo el mismo evento. Cualquier nueva respuesta tras reintentar se identifica como repaso.
+El guardado permite retomar la carrera en el tramo actual. Las respuestas ya confirmadas se conservan en el historial y una reconexión nunca registra de nuevo el mismo evento.
 
 ## 5. Recorrido de ejemplo · Avenida de la torre Stark
 
@@ -150,14 +150,14 @@ La asociación de una operación con su resultado se guarda como evidencia de em
 1. **Probar el ciclo en gris.** Construir un cruce doble y una patrulla para comprobar lectura, elección, pods, pérdidas y recuperación. Completar un nivel de cuatro cruces y dos batallas antes de ampliar el catálogo.
 2. **Vestir el nivel urbano.** Integrar rascacielos, coches, escombros, pods y siluetas diferenciadas. Revisar a 320, 360 y 390 px en vertical, con toque, teclado y movimiento reducido. Comprobar que la calle se puede leer y que los dos portales se ven con tiempo.
 3. **Probar con Hugo.** Pedirle que explique qué multiplicó, por qué su escuadrón creció y qué haría si llega con pocos soldados. Observar si puede escoger un portal con comodidad, reconocer una trampa y remontar un fallo. Ajustar si pierde el control al mismo tiempo que lee o si el paso directo funciona igual aunque falle un portal.
-4. **Ampliar los recorridos a seis, siete y ocho cruces.** Repetir las pruebas de equilibrio con una sola tabla, incluida la del 1, con tablas mezcladas y con varias semillas. Mantener el ritmo y la ventaja de acertar.
+4. **Ampliar los recorridos a siete, ocho y nueve cruces.** Repetir las pruebas de equilibrio con una sola tabla, incluida la del 1, con tablas mezcladas y con varias semillas. Mantener el ritmo y la ventaja de acertar.
 5. **Revisar cada entrega y semanalmente tras la primera versión jugable.** Repetir la matriz de abajo en una copia de prueba o en modo Administrador. Registrar versión, dispositivo, semilla, pasos y resultado. Ante un fallo, reproducirlo, corregirlo y repetir la prueba afectada antes de dar la entrega por revisada.
 
 | Prueba | Criterio de aceptación |
 | --- | --- |
-| Cruces | Seis, siete u ocho según el nivel de una partida nueva. Dos portales legibles por cruce y exactamente una opción correcta. Se puede anticipar el siguiente cruce en tramos sin combate. Pasar por el centro, tocar dos veces o tocar en el último instante nunca duplica refuerzos. |
+| Cruces | Siete, ocho o nueve según el nivel de una partida nueva. Dos portales legibles por cruce y exactamente una opción correcta. En Avanzado el escuadrón sigue en marcha y la posición al cruzar decide el resultado. |
 | Tiempo y ayudas | El reloj se pausa con la app. Cada corrección muestra la cuenta real. Un tiempo agotado conserva las tropas y queda identificado por separado. |
 | Conducción | El indicador de peligro coincide con la colisión, los escombros y coches se pueden esquivar y cada impacto se aplica una sola vez. |
-| Batalla | Con semilla fija, una patrulla conserva su fuerza. El ejemplo de avenida produce 11 supervivientes en el paso directo tras acertar y 4 tras fallar y recuperar el pod. Probar también igualdad, derrota y reinicio. |
+| Batalla | Con semilla y recorrido iguales, una patrulla conserva su fuerza. Tras una victoria quedan pocos supervivientes. Probar rescate, empate, derrota y reinicio. |
 | Persistencia | Recargar al elegir un portal, abrir un pod y terminar una batalla conserva el conteo coherente. Reanudar desde otro dispositivo nunca suma un premio dos veces. El modo Administrador no altera el perfil real. |
 | Parejas | Cualquier asociación matemáticamente válida encaja aunque haya productos duplicados. Las jugadas fallidas conservan su categoría de emparejamiento. |
