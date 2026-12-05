@@ -18,6 +18,8 @@ El escuadrón avanza durante la corrección, el desvío y el combate. En partida
 
 El arrastre continúa al pasar de un tramo de conducción a la aproximación al portal. Cuando aparece la multiplicación, se puede tocar una respuesta o elegirla con un deslizamiento lateral iniciado durante la pregunta. Un gesto vertical desplaza la página y deja pendiente la respuesta.
 
+En los cruces cronometrados, el límite se comprueba en el instante de elegir. Abrir el menú o Ajustes pausa el reloj. Al volver al mismo cruce se muestra el tiempo que quedaba.
+
 Cada formación lleva su total encima, con cian para las armaduras aliadas y rojo para los drones. El marcador enemigo se ve desde la aproximación. Cuando hay refuerzos o bajas aparecen cifras flotantes, con un halo y chispas en la calzada. Durante el combate bajan ambos totales conforme salen las unidades de sus formaciones. Las armaduras aliadas tienen placas rojas y doradas con reactor cian. Los drones tienen placas metálicas, casco de puntas cortas y luces rojas.
 
 En Babylon.js, el núcleo ocupa un punto fijo de la calle durante el combate final. Con la misión cumplida, permanece en ese punto con su luz apagada, incluso al volver a abrir el último resultado.

@@ -303,6 +303,7 @@ function showToast(message) {
 }
 
 function setMenu(open) {
+  if (open) runner?.pause();
   menuOpen = open;
   selectors.sidebar.classList.toggle('open', open);
   selectors.overlay.hidden = !open;
@@ -1251,6 +1252,7 @@ function enterExercise(hash) {
 }
 
 function openDialog(title, body, { style = '', art } = {}) {
+  runner?.pause();
   pauseRound();
   const dialog = selectors.dialog;
   dialog.setAttribute('aria-labelledby', 'dialog-title');

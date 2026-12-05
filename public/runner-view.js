@@ -68,6 +68,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
   let phaseTime = 0;
   let distance = 0;
   let gateTime = 0;
+  let gateSince = null;
   let previous = performance.now();
   let frame;
   let wasPaused = false;
@@ -79,6 +80,14 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
   const atGate = () => active() && state.phase === 'gate';
   const deciding = () => atGate() && phaseTime >= approachDuration;
   const steering = () => driving() || (atGate() && !deciding()) || active() && ['feedback','rally','battle'].includes(state.phase);
+  const gateElapsed = () => gateTime + (gateSince === null ? 0 : Math.max(0, performance.now() - gateSince));
+  const gateClockLabel = () => `${Math.max(0, Math.ceil(run.limit - gateElapsed() / 1000))} s`;
+
+  function freezeGateClock() {
+    gateTime = gateElapsed();
+    gateSince = null;
+  }
+
   function fallback() {
     const previousScene = scene;
     scene = null;
@@ -163,9 +172,10 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     } else if (deciding()) {
       panel.innerHTML = `<div class="runner-equation"><h2 tabindex="-1">${equation} = ?</h2>
         ${run.level === 1 && !run.limit ? `<p>${gate.table} pods · ${gate.factor} por pod</p>` : ''}
-        ${run.limit ? '<small class="runner-clock" aria-label="Tiempo restante"></small>' : ''}</div>
+        ${run.limit ? `<small class="runner-clock" aria-label="Tiempo restante">${gateClockLabel()}</small>` : ''}</div>
         <div class="runner-portals" aria-label="Elige el portal correcto">${gate.answers.map((answer,index) => `<button type="button" data-answer="${index}"><span>${answer}</span></button>`).join('')}</div>`;
       controls.innerHTML = '<p class="runner-instruction">Toca un resultado o desliza de lado.</p>';
+      gateSince ??= performance.now();
     } else if (state.phase === 'feedback') {
       const correct = state.choice === gate.product;
       panel.innerHTML = heading(correct ? '¡Pods desbloqueados!' : state.choice === null ? 'Tiempo agotado' : 'El portal no se abrió',
@@ -214,6 +224,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     phaseTime = 0;
     if (phaseChanged) {
       gateTime = 0;
+      gateSince = null;
       crossing = null;
       if (drag?.portal || !steering()) drag = null;
     }
@@ -228,9 +239,10 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
   }
 
   function choose(index) {
-    if (!deciding() || paused() || crossing) return;
-    const ms = Math.min(3600000, Math.round(gateTime));
-    const timedOut = run.limit && ms >= run.limit * 1000;
+    if (!deciding() || paused() || document.hidden || crossing) return;
+    freezeGateClock();
+    const ms = Math.min(3600000, Math.floor(gateTime));
+    const timedOut = run.limit && gateTime >= run.limit * 1000;
     setSteering(timedOut ? 0 : (index === 0 ? -1 : 1)*gateSide);
     crossing = { event: {
       type: 'answer', value: timedOut ? null : course[state.index].answers[index],
@@ -249,6 +261,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
       commit(crossing.event);
       return;
     }
+    freezeGateClock();
     const elapsed = Math.min(3600000, Math.floor(gateTime));
     if (continuousSteering(run.version)) {
       const position = steerCm(teamX);
@@ -263,7 +276,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     }
   }
 
-  function move(step, dt) {
+  function move(step) {
     if (crossing) {
       crossing.elapsed += step;
       const advance = Math.min(TRAVEL.crossing, crossing.elapsed * crossingSpeed);
@@ -272,8 +285,8 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
       return;
     }
     if (deciding()) {
-      gateTime += dt;
-      if (run.limit && gateTime >= run.limit * 1000) choose(0);
+      gateSince ??= performance.now();
+      if (run.limit && gateElapsed() >= run.limit * 1000) choose(0);
       return;
     }
     const phase = state.phase;
@@ -311,14 +324,14 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
         if (steering() && !crossing && keys.size) setSteering(targetX + (Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))*lateralSpeed*Math.min(dt,120)/1000);
         const diff = targetX-teamX;
         teamX += Math.sign(diff)*Math.min(Math.abs(diff),lateralSpeed*Math.min(dt,120)/1000);
-        move(Math.min(dt,120), dt);
+        move(Math.min(dt,120));
       }
     }
     const phase = active() ? state.phase : 'lobby';
     const gate = active() ? course[state.index] : null;
     const clock = panel.querySelector('.runner-clock');
     if (clock) {
-      const label = `${Math.max(0, Math.ceil(run.limit-gateTime/1000))} s`;
+      const label = gateClockLabel();
       if (clock.textContent !== label) clock.textContent = label;
     }
     const moving = active() && !blocked && (!deciding() || Boolean(crossing)) &&
@@ -373,6 +386,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     lobby = false;
     targetX = teamX = 0;
     phaseTime = distance = gateTime = 0;
+    gateSince = null;
     save(run);
     render(true);
   },options);
@@ -443,6 +457,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
   render();
   frame = requestAnimationFrame(tick);
   return {
+    pause: () => flush(),
     flush: () => flush(true),
     destroy() {
       flush(true);

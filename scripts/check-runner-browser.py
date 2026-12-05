@@ -213,6 +213,61 @@ def verify(browser, base, captures, width, height, webgl, private_model=None):
     page.close()
 
 
+def verify_portal_clock(browser, base):
+    page = browser.new_page()
+    page.route('**/api/progress*', lambda route: route.abort())
+    page.goto(base + '/runner-road.js')
+    outcomes = page.evaluate('''async () => {
+      document.body.innerHTML = '<main id="arena"></main>';
+      const {runnerCourse, runnerEvent, restoreRunner, RUNNER_VERSION} = await import('/runner-model.js');
+      const {mountRunner} = await import('/runner-view.js');
+      const {APPROACH, SPEED} = await import('/runner-track.js');
+      let run = {id:'12345678-1234-1234-1234-123456789012', tables:[6], level:1, limit:7,
+        elapsed:0, events:[], version:RUNNER_VERSION, position:0, travel:0};
+      const course = runnerCourse(run);
+      let state = restoreRunner(run, course);
+      while (state.phase === 'road') ({run,state}=runnerEvent(run,course,state,{type:'drive',value:0}));
+      run = {...run, elapsed:6900, travel:Math.ceil(APPROACH/SPEED)};
+
+      // Let a tap fall between two frames, on either side of the same deadline.
+      let now = 100, draw, view;
+      Object.defineProperty(performance, 'now', {value:() => now});
+      window.requestAnimationFrame = callback => { draw = callback; return 1; };
+      window.cancelAnimationFrame = () => { draw = null; };
+      const frame = delay => { now += delay; draw(now); };
+      const play = (delay, pausedFor = 0) => {
+        view?.destroy();
+        let saved, paused = false;
+        view = mountRunner(document.querySelector('#arena'), {
+          tables:[6], maxLevel:1, saved:run, save:value => {saved=value;}, paused:() => paused
+        });
+        document.querySelector('[data-runner="resume"]').click();
+        frame(0);
+        if (pausedFor) {
+          now += 10;
+          paused = true;
+          view.pause();
+          frame(pausedFor);
+          paused = false;
+          frame(0);
+        }
+        now += delay;
+        const index = course[0].answers.indexOf(course[0].product);
+        document.querySelector(`[data-answer="${index}"]`).click();
+        for (let step=0; step<7; step++) frame(120);
+        return saved.events.find(event => event.type === 'answer');
+      };
+      return {late:play(130), early:play(99.8), paused:play(35,5000)};
+    }''')
+    assert outcomes == {
+        'late': {'type': 'answer', 'value': None, 'ms': 7000},
+        'early': {'type': 'answer', 'value': 30, 'ms': 6999},
+        'paused': {'type': 'answer', 'value': 30, 'ms': 6945},
+    }, outcomes
+    print('Reloj del portal verificado entre fotogramas y con una pausa de 5 segundos.', flush=True)
+    page.close()
+
+
 def main():
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('base')
@@ -229,6 +284,7 @@ def main():
         browser=pw.chromium.launch(executable_path=chromium,args=browser_args+['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
         for width,height in [(390,844)] if args.mobile_only else [(390,844),(320,620),(1280,920)]:
             verify(browser,args.base.rstrip('/'),args.captures,width,height,True,args.private_model)
+        verify_portal_clock(browser,args.base.rstrip('/'))
         browser.close()
         if not args.mobile_only:
             browser=pw.chromium.launch(executable_path=chromium,args=browser_args+['--disable-webgl'])
