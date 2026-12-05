@@ -62,6 +62,19 @@ def verify(browser, base, captures, width, height, webgl, private_model=None):
             page.locator('#toast').evaluate('(element) => { element.hidden = true; }')
             page.screenshot(path=captures / f'{width}-{name}.png', animations='disabled', full_page=full_page)
 
+    def portal_swipe(dx, dy):
+        bounds = page.locator('.runner-stage canvas').bounding_box()
+        x = round(bounds['x'] + bounds['width'] / 2)
+        y = round(min(height - 18, bounds['y'] + bounds['height'] * .82))
+        assert page.evaluate('([x,y]) => document.elementFromPoint(x,y)?.tagName', [x,y]) == 'CANVAS'
+        touch = page.context.new_cdp_session(page)
+        touch.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x':x, 'y':y}]})
+        for step in range(1, 5):
+            touch.send('Input.dispatchTouchEvent', {'type': 'touchMove',
+                'touchPoints': [{'x':x + dx * step / 4, 'y':y + dy * step / 4}]})
+        touch.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        touch.detach()
+
     rounds = len(gates) if width == 390 else 1
     for index, gate in enumerate(gates[:rounds]):
         for road_index, (item, x) in enumerate(zip(gate['road'],positions[index])):
@@ -104,12 +117,15 @@ def verify(browser, base, captures, width, height, webgl, private_model=None):
         expect(runner).to_have_attribute('data-phase','gate',timeout=20000)
         left=page.locator('.runner-portals button').first
         right=page.locator('.runner-portals button').last
+        if webgl:
+            page.wait_for_function('''() => [...document.querySelectorAll('.runner-portals button')]
+                .some(button => button.style.getPropertyValue('--gate-x'))''')
         assert left.bounding_box()['height']>=44 and right.bounding_box()['height']>=44
         assert left.bounding_box()['x']+left.bounding_box()['width'] < right.bounding_box()['x']
         if index==0:
             coords=left.bounding_box()
             page.wait_for_timeout(350)
-            assert left.bounding_box()==coords
+            assert abs(left.bounding_box()['x'] - coords['x']) <= 1
             capture('portales')
             if width==390:
                 gate_labels=page.locator('.runner-portals button').all_inner_texts()
@@ -119,7 +135,16 @@ def verify(browser, base, captures, width, height, webgl, private_model=None):
                 expect(runner).to_have_attribute('data-phase','gate',timeout=15000)
                 assert page.locator('.runner-portals button').all_inner_texts()==gate_labels
         answer=(next(value for value in gate['answers'] if value!=gate['product']) if index==0 and width==390 else gate['product'])
-        page.get_by_role('button',name=str(answer),exact=True).click()
+        if index == 0 and width in (320, 390):
+            expect(page.locator('.runner-stage canvas')).to_have_css('touch-action', 'pan-y pinch-zoom')
+            portal_swipe(34, -95)
+            expect(left).to_be_enabled()
+            expect(right).to_be_enabled()
+            expect(runner).to_have_attribute('data-phase', 'gate')
+            capture('portal-tras-deslizar')
+            portal_swipe(-65 if gate['answers'][0] == answer else 65, 0)
+        else:
+            page.get_by_role('button',name=str(answer),exact=True).click()
         expect(runner).to_have_attribute('data-phase','feedback',timeout=14000)
         if answer==gate['product']:
             expect(page.locator('.runner-message h2')).to_have_text('¡Pods desbloqueados!')

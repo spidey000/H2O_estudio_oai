@@ -16,7 +16,7 @@ Los pods de calle y de portal abren las compuertas mientras el escuadrón avanza
 
 El escuadrón avanza durante la corrección, el desvío y el combate. En partida, solo se detiene al mostrar la multiplicación. J.A.R.V.I.S. toma el desvío de rescate si faltan armaduras. Los obstáculos, pods y portales conservan su posición en la calle después de activar su efecto y salen de escena detrás de la cámara.
 
-El arrastre continúa al pasar de un tramo de conducción a la aproximación al portal. Cuando aparece la multiplicación, se puede tocar una respuesta o elegirla con un deslizamiento iniciado durante la pregunta.
+El arrastre continúa al pasar de un tramo de conducción a la aproximación al portal. Cuando aparece la multiplicación, se puede tocar una respuesta o elegirla con un deslizamiento lateral iniciado durante la pregunta. Un gesto vertical desplaza la página y deja pendiente la respuesta.
 
 Cada formación lleva su total encima, con cian para las armaduras aliadas y rojo para los drones. El marcador enemigo se ve desde la aproximación. Cuando hay refuerzos o bajas aparecen cifras flotantes, con un halo y chispas en la calzada. Durante el combate bajan ambos totales conforme salen las unidades de sus formaciones. Las armaduras aliadas tienen placas rojas y doradas con reactor cian. Los drones tienen placas metálicas, casco de puntas cortas y luces rojas.
 

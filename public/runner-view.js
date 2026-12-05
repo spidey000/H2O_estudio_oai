@@ -162,7 +162,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
         ${run.level === 1 && !run.limit ? `<p>${gate.table} pods · ${gate.factor} por pod</p>` : ''}
         ${run.limit ? '<small class="runner-clock" aria-label="Tiempo restante"></small>' : ''}</div>
         <div class="runner-portals" aria-label="Elige el portal correcto">${gate.answers.map((answer,index) => `<button type="button" data-answer="${index}"><span>${answer}</span></button>`).join('')}</div>`;
-      controls.innerHTML = '<p class="runner-instruction">Toca un resultado o desliza hacia su portal.</p>';
+      controls.innerHTML = '<p class="runner-instruction">Toca un resultado o desliza de lado.</p>';
     } else if (state.phase === 'feedback') {
       const correct = state.choice === gate.product;
       panel.innerHTML = heading(correct ? '¡Pods desbloqueados!' : state.choice === null ? 'Tiempo agotado' : 'El portal no se abrió',
@@ -403,7 +403,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
   },options);
   stage.addEventListener('pointerdown', event => {
     if (drag || !event.isPrimary || event.button !== 0 || event.target !== canvas || (!steering() && !deciding()) || paused() || crossing) return;
-    drag = { id: event.pointerId, x: event.clientX, start: targetX, portal: deciding() };
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, start: targetX, portal: deciding() };
     stage.setPointerCapture(event.pointerId);
   },options);
   stage.addEventListener('pointermove', event => {
@@ -412,11 +412,12 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
   },options);
   stage.addEventListener('pointerup', event => {
     if (drag?.id !== event.pointerId) return;
-    const movement = event.clientX-drag.x;
+    const dx = event.clientX-drag.x;
+    const dy = event.clientY-drag.y;
     const wasPortal = drag.portal;
     drag = null;
-    if (wasPortal && Math.abs(movement) >= 26) choose(movement < 0 ? 0 : 1);
-    else if (!wasPortal && steering() && !paused() && Math.abs(movement) < 7)
+    if (wasPortal && Math.abs(dx) >= 26 && Math.abs(dx) > Math.abs(dy)) choose(dx < 0 ? 0 : 1);
+    else if (!wasPortal && steering() && !paused() && Math.hypot(dx,dy) < 7)
       setSteering(((event.clientX-canvas.getBoundingClientRect().left)/canvas.clientWidth-.5)*2*limitX());
   },options);
   stage.addEventListener('pointercancel', () => { drag = null; },options);

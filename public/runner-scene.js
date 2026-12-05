@@ -81,7 +81,7 @@ function collisionProbe() {
 export function runnerScene(canvas) {
   const context=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});
   if (!context) throw new Error('WebGL 2 unavailable');
-  const engine=new Engine(context,true,{doNotHandleContextLost:true,stencil:true});
+  const engine=new Engine(context,true,{doNotHandleContextLost:true,doNotHandleTouchAction:true,stencil:true});
   const scene=new Scene(engine);
   scene.useRightHandedSystem=true;
   scene.skipPointerMovePicking=true;
