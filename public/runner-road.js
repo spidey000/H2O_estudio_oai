@@ -33,10 +33,11 @@ export function hitsProp(prop, value, troops) {
 export function roadMembers(prop) {
   if (prop.kind==='supplies') return [
     {kind:'pod',lane:1,amount:prop.safe,continuous:true,marked:true},
-    {kind:prop.works ? 'pothole' : 'car',lane:3,amount:prop.amount,continuous:true,marked:true},
+    {kind:prop.landing ? 'worksite' : prop.works ? 'pothole' : 'car',lane:3,amount:prop.amount,continuous:true,marked:true},
     {kind:'pod',lane:4,amount:prop.risky,continuous:true,marked:true},
     {kind:prop.works ? 'worksite' : 'car',lane:5,amount:prop.amount,continuous:true,marked:true}
   ];
+  if (prop.kind==='gap') return (prop.blocked ?? []).map(lane=>({kind:'worksite',lane,amount:prop.amount,continuous:true,marked:true}));
   if (prop.kind==='convoy') return [
     {...prop,kind:'car'}, {...prop,kind:'car',lane:prop.lane+1,from:prop.from+1}
   ];
@@ -44,9 +45,9 @@ export function roadMembers(prop) {
 }
 
 export function roadImpact(prop,value,troops) {
-  if (prop.kind==='gap' || prop.kind==='fork') return null;
+  if (prop.kind==='fork') return null;
   const members=roadMembers(prop);
-  const hit=member=>hitsProp(member,value,troops);
+  const hit=member=>prop.kind==='gap' ? Math.abs(value/100-laneX(member.lane))<=LANE_WIDTH/2 : hitsProp(member,value,troops);
   return members.find(member=>member.kind!=='pod' && hit(member)) ?? members.find(hit) ?? null;
 }
 

@@ -133,7 +133,7 @@ export function runnerScene(canvas) {
     plate:metal(scene,'#32445b',.71,.39), edge:metal(scene,'#a5bac6',.81,.28),
     contact:groundStamps(scene,'Sombras de contacto','5,9,20',.49),
     energySpill:groundStamps(scene,'Reflejo de energía','24,179,224',.40),
-    gain:material(scene,'#5bffab',{glow:.92,alpha:.59}), damage:material(scene,'#ff557e',{glow:.8,alpha:.65})
+    gain:material(scene,'#5bffab',{glow:.92,alpha:.59}), damage:material(scene,'#ffbd68',{glow:.8,alpha:.65})
   };
   const wrecks=runnerAsset(scene,'wrecks');
   const supplyAsset=runnerAsset(scene,'sci-pod');
@@ -141,8 +141,8 @@ export function runnerScene(canvas) {
   const entrance=gates(scene,palette);
   const nextEntrance=gates(scene,palette);
   const forkSigns=roadFork(scene,palette);
-  const pit=sinkhole(scene,palette);
-  const warningMaterial=material(scene,'#ff3159',{glow:.7,alpha:.40});
+  const pits=Array.from({length:6},()=>sinkhole(scene,palette));
+  const warningMaterial=material(scene,'#ffc460',{glow:.30,alpha:.34});
   const warnings=Array.from({length:8},()=>block(scene,null,warningMaterial,0,.019,0,LANE_WIDTH-.13,.022,1));
   const props=propSet(scene,palette,wrecks,supplyAsset);
   const pods=Array.from({length:10},()=>pod(scene,palette,null,supplyAsset));
@@ -160,7 +160,7 @@ export function runnerScene(canvas) {
   });
   const texture=sparkTexture(scene);
   const gains=blast(scene,texture,'#8cffcd',palette.gain);
-  const losses=blast(scene,texture,'#ff8065',palette.damage);
+  const losses=blast(scene,texture,'#ffba61',palette.damage);
   const canHit=collisionProbe();
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let width=0,height=0;
@@ -175,7 +175,7 @@ export function runnerScene(canvas) {
   };
   const portalLabels = z => [-1,1].map(side=>viewPoint(side*ROAD_HALF/2,1.47,z+.50));
 
-  function draw({ phase, choosing, distance, teamX, moving, troops, teamSize=troops, drones, patrolPreview, objects, supply, portal, upcoming, fork, gap, recruitment, battleTime, enemyZ, impacts, core, attack, dt=16 }) {
+  function draw({ phase, choosing, distance, teamX, moving, troops, teamSize=troops, drones, patrolPreview, objects, supply, portal, upcoming, fork, gap, gaps=[], recruitment, battleTime, enemyZ, enemyX=0, impacts, core, attack, dt=16 }) {
     if (!canvas.clientWidth || !canvas.clientHeight || context.isContextLost()) return {portals:[], previews:[]};
     if (canvas.clientWidth!==width || canvas.clientHeight!==height) {
       width=canvas.clientWidth; height=canvas.clientHeight;
@@ -198,11 +198,14 @@ export function runnerScene(canvas) {
       cameraBack*scale);
     camera.setTarget(new Vector3(teamX*.24*sideFollow,cameraAimHeight*scale,cameraLookAhead*scale));
     skyLight.intensity=.57+.08*Math.exp(-distance/24);
-    floor(distance,gap);
+    floor(distance,gaps);
     forkSigns.setEnabled(Boolean(fork));
     if (fork) forkSigns.position.z=fork.z;
-    pit.setEnabled(Boolean(gap));
-    if (gap) pit.position.z=gap.z;
+    const visibleGaps=gaps.filter(item=>item.z>-110);
+    pits.forEach((pit,index)=>{
+      pit.setEnabled(Boolean(visibleGaps[index]));
+      if (visibleGaps[index]) pit.position.z=visibleGaps[index].z;
+    });
     const visible=Boolean(portal && portal.z>portalDepthLimit);
     entrance.root.setEnabled(visible);
     if (visible) entrance.root.position.z=portal.z;
@@ -229,7 +232,6 @@ export function runnerScene(canvas) {
       unit.pose(podOpening(capsule.age,index));
     });
     const combat=phase==='battle';
-    const enemyX=combat?teamX*Math.min(.96,battleTime*1.65):0;
     coreMesh.setEnabled(Boolean(core));
     shieldRings.forEach((ring,index) => {
       ring.setEnabled(index<(core?.shield ?? 0) && !core.shutDown);
@@ -243,8 +245,8 @@ export function runnerScene(canvas) {
       coreLight.material=core.shutDown ? palette.steel : palette.amber;
       coreLight.scaling.setAll(combat && !reduce.matches ? 1+.16*Math.sin(distance*2) : 1);
     }
-    allies.draw(troops,teamX,0,distance,moving && !reduce.matches,recruitment,combat?battleTime:0,gap);
-    hostiles.draw(drones || Math.min(18,patrolPreview?.count ?? 0),enemyX,drones ? enemyZ : patrolPreview?.z,
+    allies.draw(troops,teamX,0,distance,moving && !reduce.matches,recruitment,combat?battleTime:0,gaps);
+    hostiles.draw(drones || (patrolPreview?.count ?? 0),enemyX,drones ? enemyZ : patrolPreview?.z,
       distance,Boolean(drones && (combat || moving && enemyZ>-22) && !reduce.matches),null,combat?battleTime:0,null,
       patrolPreview ? 1.7 : 1);
     gains(reduce.matches?[]:impacts.filter(impact=>impact.gain),!moving);

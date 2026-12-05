@@ -5,7 +5,7 @@ export const RUNNER_NAME = 'Carrera de refuerzos';
 export const RUNNER_PATH = '#/matematicas/escudron';
 export const RUNNER_KEY = 'mixed:runner';
 export const RUNNER_VERSION = 8;
-export const RUNNER_LAYOUT = 'works';
+export const RUNNER_LAYOUT = 'jumps';
 export const MOVING_GATE_MS = 5000;
 export const DEFAULT_RUNNER_SECONDS = MOVING_GATE_MS/1000;
 export const MAX_RUNNER_SECONDS = 30;
@@ -61,7 +61,8 @@ function missionCourse(run, random, stage=1) {
   const timed = timedRunner(version);
   const expanded = version>=7;
   const modern = version===RUNNER_VERSION;
-  const works = modern && run.layout===RUNNER_LAYOUT;
+  const jumping = modern && run.layout===RUNNER_LAYOUT;
+  const works = jumping || modern && run.layout==='works';
   const rule = runnerDifficulty[level-1];
   const templates = runnerChallengeTemplates(run,random,timed ? (run.limit ?? DEFAULT_RUNNER_SECONDS)*1000 : undefined);
   let troops = startTroops;
@@ -108,9 +109,16 @@ function missionCourse(run, random, stage=1) {
       const first=(index+stage+wave*3)%LANES;
       return Array.from({length:stage>=4 ? 3 : 2},(_,offset)=>(first+offset)%LANES);
     }) : null;
-    return { ...template.initial, template, road, ...fork, compact:true, moving:true,
-      speed:modern ? Math.min(1.48,rule.speed+.07*(stage-1)) : rule.speed, written:timed && level===2,
-      ...(modern ? {modern,stage,boss:last,attacks} : {}),
+    const prepare = objects => jumping ? objects.map(object => {
+      if (object.kind==='supplies') return {...object,landing:true};
+      if (!['pothole','gap'].includes(object.kind)) return object;
+      return {...object,kind:'gap',amount:object.amount ?? level+1,
+        blocked:[object.lane,object.tail ?? (object.lane+1)%LANES]};
+    }) : objects;
+    const route = fork && { road:prepare(fork.road), routes:fork.routes.map(branch=>({...branch,road:prepare(branch.road)})) };
+    return { ...template.initial, template, road:prepare(road), ...route, compact:true, moving:true,
+      speed:modern ? Math.min(1.48,rule.speed+.07*(stage-1)+(jumping ? .22*index/(templates.length-1) : 0)) : rule.speed, written:timed && level===2,
+      ...(modern ? {modern,stage,boss:last,attacks,...(jumping ? {gradual:true} : {})} : {}),
       approachRate:level === 1 ? .75 : !timed && level === 2 && template.duration > rule.time ? .88 : 1,
       shieldLayers:shield ? rule.layers : 0, shieldPercent:shield ? rule.shield : 0, drones:drones && modern ? drones+(stage-1)*(level+2) : drones, reserve,
       ...(drones ? { detour:[{kind:'pod',lane,continuous:true},{kind:'trap',lane,amount:4,continuous:true}] } : {}) };
@@ -221,7 +229,7 @@ function scheduleReview(state,gate,course) {
   return offset ? {...state.reviews,[state.index+offset]:{table:gate.table,factor:gate.factor,type:gate.type}} : state.reviews;
 }
 
-function advance(state, course) {
+function advance({contactStart,...state}, course) {
   const index = state.index + 1;
   const gate=gateAt(course,index);
   return { ...state, index, road: 0, branch:undefined, phase: gate ? 'road' : 'complete', detour: false, drones: null,
@@ -298,6 +306,10 @@ function transition(state, event, course, { limit, version },gate=runnerGate(cou
     const damage=struck ? Math.min(state.troops,3+gate.stage) : 0;
     const last=state.wave===gate.attacks.length-1;
     const contact=last ? Math.min(state.troops-damage,battlePower(state)) : 0;
+    if (gate.gradual && last && state.troops>damage) {
+      return {...state,wave:state.wave+1,contactStart:state.troops-damage,troops:state.troops-damage-contact,
+        lost:state.lost+damage+contact,dronesBeaten:Math.min(state.drones,Math.floor(contact*(100-state.protection)/100))};
+    }
     return {...state,wave:state.wave+1,troops:state.troops-damage-contact,lost:state.lost+damage+contact,
       dronesBeaten:Math.min(state.drones,Math.floor(contact*(100-state.protection)/100)),
       phase:state.troops===damage+contact ? 'defeat' : 'battle'};
@@ -350,7 +362,7 @@ export function cleanRunner(value) {
   if (modern ? !uuid.test(seed) || !['mission','endless'].includes(mode) || runnerGuest(guest)!==guest :
     value.mode!==undefined || value.guest!==undefined || value.seed!==undefined || goal!==undefined) return null;
   if (goal!=null && (!isInteger(goal.points,0,Number.MAX_SAFE_INTEGER) || !isInteger(goal.stage,1,1000000000))) return null;
-  if (layout!==undefined && (!modern || layout!==RUNNER_LAYOUT)) return null;
+  if (layout!==undefined && (!modern || !['works',RUNNER_LAYOUT].includes(layout))) return null;
   const continuous = continuousSteering(version);
   if (version !== undefined && !continuous || continuous &&
       (!isInteger(position ?? 0, -MAX_STEER, MAX_STEER) || !isInteger(travel ?? 0, 0, timedRunner(version) ? MAX_RUNNER_SECONDS*1000 : 15000))) return null;

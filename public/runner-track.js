@@ -24,7 +24,7 @@ export function phaseTravel(phase,gate,object,wave) {
   if (phase==='road' && gate?.compact) return 14;
   if (gate?.modern && phase==='feedback') return 11;
   if (gate?.modern && phase==='rally') return 5;
-  if (phase==='battle' && gate?.attacks) return wave<gate.attacks.length ? 17 : 10;
+  if (phase==='battle' && gate?.attacks) return wave<gate.attacks.length ? 17 : gate.gradual ? TRAVEL.battle : 10;
   if (phase==='feedback' && gate?.template) return 26;
   return TRAVEL[phase];
 }
@@ -113,7 +113,7 @@ export function roadFrame(track, state, gate, distance, nextGate) {
     ...nextRoad
   ].map(prop => ({ ...prop, z: distance - prop.at })).filter(prop => prop.z <= BEHIND_CAMERA);
   const objects=landmarks.flatMap(prop=>{
-    if (prop.kind==='gap' || prop.kind==='fork') return [];
+    if (prop.kind==='fork') return [];
     return roadMembers(prop).map(item=>({...prop,...item,x:propX(item,prop.z),
       collected:prop.kind==='supplies' ? prop.collectedLane===item.lane : prop.collected}));
   });
@@ -128,6 +128,7 @@ export function roadFrame(track, state, gate, distance, nextGate) {
   const visibleCrossing = crossing => crossing && { z: distance - crossing.at, pods: crossing.pods, answers: crossing.answers };
   const core = track.coreAt === null || gate && !gate.boss && gate.modern ? null : { z: distance - track.coreAt, shutDown: phase === 'complete',
     ...(state?.protection ? {shield:state.shield} : {}) };
-  return { objects, supply, portal: visibleCrossing(portal), upcoming: visibleCrossing(upcoming), core,
-    fork:landmarks.find(prop=>prop.kind==='fork'), gap:landmarks.find(prop=>prop.kind==='gap') };
+  const gaps=landmarks.filter(prop=>prop.kind==='gap');
+  return { objects, supply, gaps, portal: visibleCrossing(portal), upcoming: visibleCrossing(upcoming), core,
+    fork:landmarks.find(prop=>prop.kind==='fork'), gap:gaps.find(prop=>prop.z<2) ?? gaps.at(-1) };
 }

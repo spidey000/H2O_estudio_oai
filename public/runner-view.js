@@ -7,7 +7,7 @@ import { renderKeypad } from './practice-view.js';
 import { defaultRunnerAudio, makeRunnerAudio, promptEffect, runnerTransitionAudio } from './runner-audio.js';
 import { recruitmentFrame } from './runner-formation.js';
 import { driveX, flightHeight, LEGACY_LANE_WIDTH, MAX_STEER, ROAD_HALF, steerCm } from './runner-road.js';
-import { APPROACH, SPEED, TRAVEL, phaseTravel, newTrack, recordTravel, roadFrame, runnerSpeed, portalDistance, answerTravel, portalLabels } from './runner-track.js';
+import { APPROACH, SPEED, phaseTravel, newTrack, recordTravel, roadFrame, runnerSpeed, portalDistance, answerTravel, portalLabels } from './runner-track.js';
 
 const difficulty = ['Inicial', 'Avanzado', 'Experto'];
 const numberList = new Intl.ListFormat('es', { type: 'conjunction' });
@@ -19,8 +19,19 @@ const roadNames = { car: 'Vehículo siniestrado', rubble: 'Escombros', trap: 'Tr
   pothole:'Socavón', worksite:'Obras' };
 const approachDuration = APPROACH / SPEED;
 const crossingSpeed = SPEED * 1.65;
-const battleProgress = (travel,gate) => Math.min(1,travel*runnerSpeed(gate)/TRAVEL.battle);
-const lossesAt = (total,progress) => Math.floor(total*Math.max(0,(progress-.46)/.54));
+const battleProgress = (time,gate,wave) => Math.min(1,time*runnerSpeed(gate)/phaseTravel('battle',gate,null,wave));
+const lossesAt = (total,progress,approach=.34) => Math.floor(total*Math.max(0,(progress-approach)/(1-approach)));
+function battleFrame(state,gate,time) {
+  const progress=battleProgress(time,gate,state.wave);
+  if (state.contactStart!==undefined) {
+    return {progress:.48+progress*.52, allies:state.contactStart-lossesAt(state.contactStart-state.troops,progress,.04),
+      enemies:state.drones-lossesAt(state.dronesBeaten,progress,.04)};
+  }
+  if (gate.attacks) return {progress:Math.min(.46,(state.wave+progress)*.46/gate.attacks.length),
+    allies:state.troops,enemies:state.drones-state.dronesBeaten};
+  return {progress,allies:state.before-lossesAt(state.before-state.troops,progress),
+    enemies:state.drones-lossesAt(state.dronesBeaten,progress)};
+}
 const defeated = state => state?.phase === 'defeat' || state?.phase === 'retreat' && state.detour;
 const finished = state => runnerFinished(state) || defeated(state);
 const escapeText = text => String(text).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
@@ -185,7 +196,16 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     visibleRecords=[];
     const current=renderGroup(config,details.querySelector('[data-current-records]'));
     const previous=details.querySelector('[data-previous-records]');
-    previous.hidden=!renderGroup({...config,layout:undefined},previous.querySelector('ol'));
+    const previousRecords=records().filter(record=>record.layout!==config.layout &&
+      runnerRules({...record,layout:config.layout})===runnerRules(config));
+    const legacy = previous.querySelector('ol');
+    const start=visibleRecords.length;
+    visibleRecords.push(...previousRecords.sort(compareRecords));
+    const legacyContent=previousRecords.map((record,index)=>`<li><strong>${escapeText(runnerPlayer(record))}</strong>
+      <span>${record.points} puntos · tramo ${record.stage}</span>
+      <button class="button secondary" type="button" data-replay="${start+index}">Intentar batir este récord</button></li>`).join('');
+    if (legacy.innerHTML!==legacyContent) legacy.innerHTML=legacyContent;
+    previous.hidden=!previousRecords.length;
     details.querySelector('p').hidden=current>0;
   }
 
@@ -324,9 +344,9 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
             <small>${side===0 ? 'Izquierda' : 'Derecha'}${jump ? ' · Salto y obstáculos' : gate.routes[1].jump ? ' · Calle lateral' : ''}</small></button>`).join('')}</div></div>`;
         renderSteering('Toca una ruta o conduce hacia su lado.');
       } else {
-        const detail=object.kind==='supplies' ? `Pod seguro +${object.safe} a la izquierda · Pod +${object.risky} ${object.works ? 'entre un socavón y obras' : 'entre coches'}` :
+        const detail=object.kind==='supplies' ? `Pod seguro +${object.safe} a la izquierda · Pod +${object.risky} ${object.works ? (object.landing ? 'entre barreras' : 'entre un socavón y obras') : 'entre coches'}` :
           object.kind==='convoy' ? `Convoy desde la izquierda · Cruza hacia el carril ${object.lane+1}` :
-          object.kind==='gap' ? 'Socavón delante · Salto con propulsores' : object.tail!==undefined
+          object.kind==='gap' ? object.blocked ? `Salto con propulsores · Cerrados al aterrizar: ${numberList.format(object.blocked.map(lane=>String(lane+1)))}` : 'Rotura delante · Salto con propulsores' : object.tail!==undefined
           ? `${object.kind==='car' ? 'Dos coches' : object.kind==='pothole' ? 'Socavones' : roadNames[object.kind]} · carriles ${object.lane+1} y ${object.tail+1}`
           : `${roadNames[object.kind]} · ${object.continuous ? `carril ${object.lane+1} de 6` : laneNames[object.lane]}`;
         panel.innerHTML = `<p class="runner-road-alert" data-road-index="${state.road}"${object.kind==='gap' ? ' data-gap' : ''} role="status">${detail}${delta}</p>`;
@@ -424,15 +444,16 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     const gate = currentGate();
     const boss=gate?.boss ?? state.index===course.length-1;
     audio.transition(runnerTransitionAudio(state,next.state,event,gate,boss));
-    const delta = next.state.troops - state.troops;
+    const delta = (event.type==='evade' ? next.state.contactStart ?? next.state.troops : next.state.troops) - state.troops;
     track = recordTravel(track,state,gate,event,boss,next.state);
     distance = track.distance;
     if (['drive','answer','evade'].includes(event.type)) overlays.change(delta,distance,teamX);
     if (event.type==='evade') {
-      overlays.change(state.dronesBeaten-next.state.dronesBeaten,distance,0,true);
+      if (next.state.contactStart===undefined) overlays.change(state.dronesBeaten-next.state.dronesBeaten,distance,0,true);
       audio.effect('clash');
     }
-    if (state.phase === 'battle' && !gate.attacks && event.type==='continue') battleLosses(state.before-state.troops,state.dronesBeaten,true);
+    if (state.phase === 'battle' && event.type==='continue' && (!gate.attacks || state.contactStart!==undefined))
+      battleLosses((state.contactStart ?? state.before)-state.troops,state.dronesBeaten,true);
     const attempt=runnerAttempt(next.run,course,state,gate,event,Date.now());
     ({ run, state } = next);
     if (driving()) announceRoad();
@@ -599,14 +620,15 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
       if (clock.textContent !== label) clock.textContent = label;
     }
     const moving = active() && !blocked && (!deciding() || movingGate() || Boolean(crossing)) && !finished(state);
-    const battleTime = phase === 'battle' ? battleProgress(phaseTime,gate) : 0;
-    const lost = phase === 'battle' ? gate.attacks ? state.before-state.troops : lossesAt(state.before-state.troops,battleTime) : 0;
-    const enemyLost=phase==='battle' ? gate.attacks ? state.dronesBeaten : lossesAt(state.dronesBeaten,battleTime) : 0;
+    const battle = phase==='battle' ? battleFrame(state,gate,phaseTime) : null;
+    const battleTime = battle?.progress ?? 0;
+    const troops = battle?.allies ?? (active() ? state.troops : 12);
+    const recruitment = recruitmentFrame(active() ? track.batches : [], distance, teamX,troops);
+    const formed = Math.max(0, troops - recruitment.incoming);
     const count = panel.querySelector('[data-battle-count]');
-    if (count) {
-      if (!gate.attacks) battleLosses(lost,enemyLost);
-      const soldiers = String(state.before-lost);
-      const text = `${soldiers} soldados · ${state.drones-enemyLost} drones`;
+    if (count && battle) {
+      if (!gate.attacks || state.contactStart!==undefined) battleLosses((state.contactStart ?? state.before)-battle.allies,state.drones-battle.enemies);
+      const text = `${formed} soldados · ${battle.enemies} drones`;
       if (count.textContent !== text) count.textContent = text;
     }
     if (now-lastPaint < 25) {
@@ -620,9 +642,10 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     if (lift>0 && !airborne && !blocked) {
       audio.effect('clear');
       const notice=panel.querySelector('[data-gap]');
-      if (notice) notice.textContent='Propulsores encendidos';
+      if (notice) notice.textContent=atObstacle(gate)?.blocked ?
+        `Propulsores encendidos · Carriles cerrados: ${numberList.format(atObstacle(gate).blocked.map(lane=>String(lane+1)))}` : 'Propulsores encendidos';
       const instruction=controls.querySelector('.runner-instruction');
-      if (notice && instruction) instruction.textContent='Al aterrizar, cambia de carril para esquivar los obstáculos.';
+      if (notice && instruction) instruction.textContent='Elige un carril libre antes de aterrizar.';
     }
     airborne=lift>0;
     view.toggleAttribute('data-airborne',airborne);
@@ -630,25 +653,22 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
       const selected=Number(teamX>0)===index;
       if (button.getAttribute('aria-pressed')!==String(selected)) button.setAttribute('aria-pressed',String(selected));
     });
-    const troops = phase === 'battle' ? state.before-lost : active() ? state.troops : 12;
-    const recruitment = recruitmentFrame(active() ? track.batches : [], distance, teamX);
     if (!blocked && recruitment.incoming < previousIncoming && now-lastJoin > 450) {
       audio.effect('join');
       lastJoin = now;
     }
     previousIncoming = recruitment.incoming;
-    const formed = Math.max(0, troops - recruitment.incoming);
     const enemyVisible = active() && gate?.drones && ['feedback','rally','battle'].includes(phase);
-    const enemyZ = phase === 'battle' ? -10.6 + 10.1*Math.min(1,battleTime/.6) :
+    const enemyZ = phase === 'battle' ? -10.6 + 10.1*Math.min(1,battleTime/.34) :
       phase==='feedback' ? -10.6-phaseTravel('rally',gate)-phaseTravel('feedback',gate)+phaseTime*runnerSpeed(gate) :
         -10.6-phaseTravel('rally',gate)+phaseTime*runnerSpeed(gate);
-    const drones = enemyVisible ? state.drones-enemyLost : 0;
+    const drones = enemyVisible ? (battle?.enemies ?? state.drones) : 0;
     const farCrossing=[world.fork,world.portal,world.upcoming].find(crossing=>crossing?.z < -9 && crossing.z > -81);
     // This sighting is only a visual preview of the same patrol announced in the HUD.
     const patrolPreview=farCrossing && nextPatrol && phase==='road' ?
       {count:nextPatrol.drones,z:Math.min(-22,farCrossing.z+(canvas.clientWidth<350 ? 19 : 8))} : null;
     const points = paint({ phase, choosing: deciding(), distance, teamX, moving, ...world,
-      troops, teamSize:formed, recruitment, drones, patrolPreview, battleTime, enemyZ, dt:blocked ? 0 : Math.min(dt,66),
+      troops, teamSize:formed, recruitment, drones, patrolPreview, battleTime, enemyZ, enemyX:phase==='battle' ? teamX*Math.min(.96,battleTime*2.85) : 0, dt:blocked ? 0 : Math.min(dt,66),
       attack:phase==='battle' ? gate.attacks?.[state.wave] : null,
       impacts: overlays.impacts(distance) });
     overlays.render(points,formed,drones || points.previewCount || 0,recruitment.incoming,active());
@@ -733,9 +753,9 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
       distance = track.distance + phaseTime * (movingGate() ? portalDistance(gate)/gateTimeLimit(gate) : runnerSpeed(gate));
       targetX = teamX = continuous ? driveX(run.position ?? 0,true) : driveX(run.events.findLast(event => event.type === 'drive')?.value ?? 1,false);
       if (state.phase === 'battle') {
-        const progress=battleProgress(phaseTime,gate);
-        reportedLosses=lossesAt(state.before-state.troops,progress);
-        reportedEnemyLosses=lossesAt(state.dronesBeaten,progress);
+        const battle=battleFrame(state,gate,phaseTime);
+        reportedLosses=(state.contactStart ?? state.before)-battle.allies;
+        reportedEnemyLosses=state.drones-battle.enemies;
         lastBattleSignal = phaseTime;
       }
       if (!finished(state)) {

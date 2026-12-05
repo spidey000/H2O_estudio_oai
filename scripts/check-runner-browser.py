@@ -137,11 +137,13 @@ def verify(browser, base, captures, width, height, webgl, *, table=6, seed=SEED,
                 capture('bifurcacion-salto' if index==2 else 'bifurcacion')
                 continue
             alert=page.locator(f'.runner-road-alert[data-road-index="{road_index}"]')
-            expect(alert).to_contain_text('Socavón' if item['kind']=='gap' else names[item['kind']],timeout=17000)
+            expect(alert).to_contain_text('Salto con propulsores' if item['kind']=='gap' else names[item['kind']],timeout=17000)
             if item['kind']=='gap':
+                open_lane=next(lane for lane in range(6) if lane not in item.get('blocked',[]))
+                steer(round((open_lane-2.5)*215))
                 if width==390:
                     reopen_runner()
-                    expect(alert).to_contain_text('Socavón')
+                    expect(alert).to_contain_text('Salto con propulsores')
                 expect(runner).to_have_attribute('data-airborne','',timeout=17000)
                 page.wait_for_timeout(330)
                 capture('salto-socavon')

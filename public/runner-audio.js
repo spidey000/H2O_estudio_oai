@@ -27,7 +27,7 @@ export function runnerTransitionAudio(before, after, event, gate, boss) {
       effects.push(after.delta>0 ? 'pod-open' : after.delta<0 ? hit.kind==='car' ? 'car-hit' : 'rubble-hit' : 'clear');
     } else if (kind==='convoy') effects.push(after.delta<0 ? 'car-hit' : 'clear');
     else if (kind==='fork') effects.push('portal-cross');
-    else if (kind==='gap') effects.push('clear');
+    else if (kind==='gap') effects.push(after.delta<0 ? 'rubble-hit' : 'clear');
     else if (kind === 'pod') effects.push(after.delta > 0 ? 'pod-open' : 'pod-missed');
     else effects.push(after.delta < 0 ? ['pothole','worksite'].includes(kind) ? 'rubble-hit' : `${kind}-hit` : 'clear');
   } else if (event.type === 'answer') {

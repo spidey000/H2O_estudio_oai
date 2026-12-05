@@ -1,5 +1,5 @@
 import { ROAD_HALF, LANE_WIDTH, laneX, GAP_NEAR, GAP_FAR, flightHeight, potholeRim } from './runner-road.js';
-import { formationSlot, MAX_ALLIES, podOpening, UNIT_SCALE, followCamera } from './runner-formation.js';
+import { formationSlot, podOpening, UNIT_SCALE, followCamera } from './runner-formation.js';
 
 const asset = name => Object.assign(new Image(), { src: `/assets/runner/${name}.webp` });
 
@@ -95,7 +95,7 @@ export function runnerFallback(canvas) {
   const avenue = asset('avenue');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let cameraScale=1;
-  return ({ distance, teamX, moving, troops, teamSize=troops, drones, objects, supply, recruitment, enemyZ, impacts, core, portal, fork, gap, attack, dt=16 }) => {
+  return ({ distance, teamX, moving, troops, teamSize=troops, drones, objects, supply, recruitment, enemyZ, enemyX=0, impacts, core, portal, fork, gap, gaps=[], attack, dt=16 }) => {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width || !height) return { portals: [] };
@@ -172,7 +172,7 @@ export function runnerFallback(canvas) {
     for (const {lane,z,length} of marked) {
       const left=(laneX(lane)-LANE_WIDTH*.46)/ROAD_HALF,right=(laneX(lane)+LANE_WIDTH*.46)/ROAD_HALF;
       const far=depth(z-length/2), near=depth(z+length/2);
-      polygon(ctx,'#ff315975',[point(left,far),point(right,far),point(right,near),point(left,near)]);
+      polygon(ctx,'#ffbe5570',[point(left,far),point(right,far),point(right,near),point(left,near)]);
     }
     if (fork && fork.z>-38) {
       const start=depth(fork.z-5), end=depth(fork.z+6);
@@ -182,7 +182,7 @@ export function runnerFallback(canvas) {
         polygon(ctx,'#ffd079',[point(-.025,d),point(.025,d),point(.025,d+.035),point(-.025,d+.035)]);
       }
     }
-    if (gap && gap.z>-40) {
+    for (const gap of gaps.filter(item=>item.z>-40)) {
       const rim=edge=>[-1,-.8,-.4,-.17,.23,.46,.69,1].map((x,i)=>point(x,depth(gap.z+edge+(i%3)*.51)));
       const far=rim(GAP_FAR), near=rim(GAP_NEAR);
       polygon(ctx,'#151326',[...far,...near.toReversed()]);
@@ -239,9 +239,9 @@ export function runnerFallback(canvas) {
         }
       }
       if (kind === 'trap') {
-        glow(ctx,x,y,40*size,'#ff334d6b');
-        polygon(ctx,'#a43551aa',[[x-26*size,y+3],[x+26*size,y+3],[x+18*size,y-20*size],[x-18*size,y-20*size]]);
-        for (let j=-2;j<=2;j++) bar(ctx,'#f98b77',x+j*8*size,y-15*size,3*size,14*size);
+        glow(ctx,x,y,40*size,'#ffbd536b');
+        polygon(ctx,'#956e30aa',[[x-26*size,y+3],[x+26*size,y+3],[x+18*size,y-20*size],[x-18*size,y-20*size]]);
+        for (let j=-2;j<=2;j++) bar(ctx,'#ffe09a',x+j*8*size,y-15*size,3*size,14*size);
       }
     }
     if (core?.shield && !core.shutDown && core.z > -22) {
@@ -252,12 +252,12 @@ export function runnerFallback(canvas) {
       if (reduce.matches) break;
       const [px,py] = point(x/ROAD_HALF,depth(z));
       ctx.globalAlpha=1-life;
-      glow(ctx,px,py,12+life*30,gain ? '#49ebc294' : '#f8654bbd');
+      glow(ctx,px,py,12+life*30,gain ? '#49ebc294' : '#ffb85abd');
       ctx.globalAlpha=1;
     }
     if (drones) {
-      for (let i = Math.min(20,drones)-1; i >= 0; i--) {
-        const pose=formationSlot(i,0,enemyZ,true);
+      for (let i = drones-1; i >= 0; i--) {
+        const pose=formationSlot(i,enemyX,enemyZ,true);
         const d=depth(pose.z);
         const [px,py]=point(pose.x/ROAD_HALF,d);
         const step = reduce.matches ? 0 : Math.sin(distance*1.6+i*2)*2.1;
@@ -271,8 +271,8 @@ export function runnerFallback(canvas) {
       const [x,y] = point(capsule.x / ROAD_HALF,depth);
       pod(ctx,x,y,(.3 + depth*.72)*Math.min(1.35,width/345),podOpening(capsule.age,i));
     }
-    const actors = [...recruitment.overflow];
-    for (let i=0;i<Math.min(MAX_ALLIES,troops);i++) {
+    const actors = [];
+    for (let i=0;i<troops;i++) {
       const pose = recruitment.slots.has(i) ? recruitment.slots.get(i) : formationSlot(i,teamX);
       if (pose) actors.push(pose);
     }
@@ -280,7 +280,7 @@ export function runnerFallback(canvas) {
     actors.forEach(({ x,z,scale = 1 },index) => {
       const depth = Math.max(.04,.79+z*.037);
       const [px,py] = point(x / ROAD_HALF,depth);
-      const lift=gap ? flightHeight(gap.z-z)*height*.055 : 0;
+      const lift=gaps.reduce((peak,gap)=>Math.max(peak,flightHeight(gap.z-z)),0)*height*.055;
       const step = lift || reduce.matches || !moving ? 0 : Math.sin(distance*1.8+index*2)*2.1;
       if (lift>0) for (const side of [-1,1]) {
         const focus=px+side*2.7;
@@ -301,6 +301,6 @@ export function runnerFallback(canvas) {
     if (gap) team.y-=flightHeight(gap.z)*5.5;
     const podLabels=objects.filter(item=>item.kind==='pod' && !item.collected && item.z<=2 && item.z>=-25)
       .map(item=>({at:label(item.x/ROAD_HALF,item.z),amount:item.amount,lane:item.lane+1}));
-    return { portals, team,podLabels,enemy: drones ? label(0,enemyZ) : null };
+    return { portals, team,podLabels,enemy: drones ? label(enemyX,enemyZ) : null };
   };
 }

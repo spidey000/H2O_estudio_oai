@@ -95,7 +95,7 @@ def verify(browser, base, captures):
             if item['kind']=='supplies':
                 steer(0)
                 continue
-            if index==0 and item['kind'] in {'pothole','worksite'} and impacts<2:
+            if index==0 and item['kind'] in {'pothole','worksite','gap'} and impacts<2:
                 steer(item['x'])
                 impacts += 1
                 expect(page.locator('[data-runner-troops]')).to_have_text(str(12-2*impacts), timeout=14000)

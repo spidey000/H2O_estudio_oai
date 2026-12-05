@@ -143,8 +143,9 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
   const full = { ...batch, before: 42, amount: 100 };
   const saturated = recruitmentFrame([full],batch.at+5,0);
   assert.equal(saturated.incoming,100);
-  assert.equal(saturated.slots.size,0);
-  assert(saturated.overflow.length > 0);
+  assert.equal(saturated.slots.size,100);
+  assert([...saturated.slots.values()].every(Boolean));
+  assert.equal(recruitmentFrame([full],batch.at+5,0,45).incoming,3);
   assert.equal(recruitmentFrame([full],batch.at+RECRUIT_DISTANCE+.1,0).incoming,0);
   console.log('Apertura gradual, incorporación a cada fila y recuento exacto de refuerzos.');
 }
@@ -471,11 +472,11 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
           act({type:'drive',value:steerCm(laneX(decisions.risk ? 4 : 1))});
           assert.equal(state.troops-before.troops,decisions.risk ? 10 : 3);
           assert.equal(state.points-before.points,25);
-        } else if (prop.kind==='fork' || prop.kind==='gap') act({type:'drive',value:-565});
+        } else if (prop.kind==='fork') act({type:'drive',value:-565});
         else {
           const dodge=[-565,565,0,-300,300].find(value=>!roadImpact(prop,value,state.troops));
           act({type:'drive',value:prop.kind==='pod' ? steerCm(propX(prop)) : dodge});
-          assert.equal(state.points-before.points,prop.kind==='pod' ? before.phase==='road' ? 25 : 0 : 10);
+          assert.equal(state.points-before.points,prop.kind==='pod' ? before.phase==='road' ? 25 : 0 : prop.kind==='gap' ? 0 : 10);
         }
       } else if (state.phase==='gate') {
         const event={type:'answer',value:gate.correct,ms:1220,early:true,at:Date.now()};
@@ -524,13 +525,21 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
     const legacyCourse=runnerCourse({...fixture,level});
     const members=course=>course.flatMap(gate=>[...gate.road,...(gate.routes ?? []).flatMap(route=>route.road)]).flatMap(roadMembers);
     const objects=members(newCourse);
-    for (const kind of ['pothole','worksite','rubble','trap','car']) assert(objects.some(item=>item.kind===kind));
+    for (const kind of ['worksite','rubble','trap','car']) assert(objects.some(item=>item.kind===kind));
     assert(objects.filter(item=>item.kind==='car').length<members(legacyCourse).filter(item=>item.kind==='car').length/2);
     const route=newCourse[2].routes.find(branch=>branch.jump).road;
-    assert(route.some(item=>item.kind==='gap') && route.some(item=>item.kind==='pothole' && item.tail!==undefined));
+    assert(!objects.some(item=>item.kind==='pothole'));
+    assert(newCourse.at(-1).speed>newCourse[0].speed);
+    const gaps=route.filter(item=>item.kind==='gap');
+    assert(gaps.length>=2);
+    for (const gap of gaps) {
+      assert(gap.blocked.length>=2);
+      assert(roadImpact(gap,steerCm(laneX(gap.blocked[0])),100));
+      assert.equal(roadImpact(gap,steerCm(laneX([0,1,2,3,4,5].find(lane=>!gap.blocked.includes(lane)))),100),null);
+    }
     const supplies=newCourse[0].road.find(item=>item.kind==='supplies');
     assert.deepEqual(roadMembers(supplies).map(item=>[item.kind,item.amount]),
-      [['pod',3],['pothole',level+2],['pod',10],['worksite',level+2]]);
+      [['pod',3],['worksite',level+2],['pod',10],['worksite',level+2]]);
     for (const troops of [12,42,100]) {
       for (const item of objects.filter(item=>['pothole','worksite'].includes(item.kind))) {
         assert(roadImpact(item,steerCm(laneX(item.lane)),troops));

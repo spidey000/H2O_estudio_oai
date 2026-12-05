@@ -9,7 +9,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial.js';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
-import { formationSlot, MAX_ALLIES, podOpening, UNIT_SCALE } from './runner-formation.js';
+import { formationSlot, podOpening, UNIT_SCALE } from './runner-formation.js';
 import { ROAD_HALF, LANE_WIDTH, GAP_NEAR, GAP_FAR, flightHeight, potholeRim } from './runner-road.js';
 import { animatedModel, runnerAsset, wreckNames, wreckPiece } from './runner-assets.js';
 
@@ -166,7 +166,7 @@ export function city(scene, wrecks, lamps) {
     const anchor=node(scene,`manzana ${index}`);
     const meshes=[];
     const piece=(mat,...args)=>{ const mesh=block(scene,anchor,mat,...args); meshes.push(mesh); return mesh; };
-    const surface=Array.from({length:2},()=>block(scene,anchor,base,0,-.20,0,ROAD_HALF*2+.38,.35,1));
+    const surface=Array.from({length:3},()=>block(scene,anchor,base,0,-.20,0,ROAD_HALF*2+.38,.35,1));
     for (let j=0;j<7;j++) {
       const direction=(random()-.5)*2.1, x=(random()-.5)*(ROAD_HALF*2-1), z=(random()-.5)*16;
       piece(fracture,x,.001,z,.025,.009,.38+random()*.97).rotation.y=direction;
@@ -215,7 +215,7 @@ export function city(scene, wrecks, lamps) {
     mesh.position.z=(from+to)/2;
     mesh.scaling.z=to-from;
   }
-  return (distance,gap) => {
+  return (distance,gaps) => {
     if (wrecks.container && !pilesPlaced) {
       chunks.forEach(({anchor}, index) => {
         if (index % 2 !== 0) return;
@@ -239,13 +239,16 @@ export function city(scene, wrecks, lamps) {
     }
     for (const {anchor,surface,markings} of chunks) {
       anchor.metadata=distance;
-      const far=(gap?.z ?? Infinity)+GAP_FAR-anchor.position.z;
-      const near=far+GAP_NEAR-GAP_FAR;
       const half=(length+.025)/2;
-      const broken=far<half && near>-half;
-      markings?.setEnabled(!broken);
-      stretch(surface[0],-half,broken ? Math.min(half,far) : half);
-      stretch(surface[1],broken ? Math.max(-half,near) : half,half);
+      const cuts=gaps.map(gap=>gap.z+GAP_FAR-anchor.position.z)
+        .filter(start=>start<half && start+GAP_NEAR-GAP_FAR>-half).sort((a,b)=>a-b);
+      markings?.setEnabled(!cuts.length);
+      let from=-half;
+      surface.forEach((mesh,index)=>{
+        const to=cuts[index] ?? (index===cuts.length ? half : from);
+        stretch(mesh,from,Math.min(half,to));
+        from=Math.max(from,to+GAP_NEAR-GAP_FAR);
+      });
     }
     // One light per sidewalk. Distant lamps use the shared ground gradient.
     lamps.forEach((lamp,index)=>{
@@ -502,9 +505,9 @@ export function propSet(scene,palette,wrecks,pods) {
     const trap=node(scene,'Barrera móvil',root);
     const pivot=node(scene,'Brazo',trap); pivot.position.y=.84;
     cylinder(scene,trap,palette.steel,0,.29,0,.60,.56);
-    hoop(scene,trap,palette.red,1.78).position.y=.02;
+    hoop(scene,trap,palette.amber,1.78).position.y=.02;
     block(scene,pivot,palette.steel,0,0,0,1.82,.33,.29);
-    for (let i=-2;i<=2;i++) block(scene,pivot,i%2?palette.amber:palette.red,i*.31,0,.164,.087,.28,.036).rotation.z=-.42;
+    for (let i=-2;i<=2;i++) block(scene,pivot,i%2?palette.amber:palette.steel,i*.31,0,.164,.087,.28,.036).rotation.z=-.42;
     const marker=hoop(scene,root,palette.amber,2.1);
     marker.position.y=.028;
     return { root,supply,car,spare,rubble,trap,pivot,pothole,worksite,marker,wreck:null };
@@ -544,7 +547,6 @@ export function propSet(scene,palette,wrecks,pods) {
 const stride=[.42,-.42,-.53,.53];
 
 export function squad(scene,palette,hostile=false) {
-  const cap=hostile ? 28 : MAX_ALLIES;
   const armor=runnerAsset(scene,hostile?'armor-guard':'armor-rig');
   const machines=hostile ? [
     {asset:runnerAsset(scene,'sci-eye'),size:1.04,lift:.63},
@@ -570,7 +572,7 @@ export function squad(scene,palette,hostile=false) {
     pool.push(actor);
     return actor;
   };
-  function pose(i, point, day, moving, clash, gap) {
+  function pose(i, point, day, moving, clash, gaps) {
     const actor=pool[i] ?? make();
     const variant=hostile && i%4===0 ? machines[Math.floor(i/4)%machines.length] : null;
     const asset=variant?.asset ?? armor;
@@ -583,7 +585,7 @@ export function squad(scene,palette,hostile=false) {
     const swing=moving ? Math.sin(day*1.5+i*.63) : 0;
     actor.root.setEnabled(true);
     const hover=variant?.lift && moving ? Math.sin(day*.8+i)*.13 : 0;
-    const lift=gap ? flightHeight(gap.z-point.z) : 0;
+    const lift=(gaps ?? []).reduce((height,gap)=>Math.max(height,flightHeight(gap.z-point.z)),0);
     if (lift && !actor.jets) {
       actor.jets=combine(scene,actor.root,podPositions.map(side=>{
         const flame=CreateCylinder('Propulsor del pie',{diameterTop:.24,diameterBottom:.025,height:.85,tessellation:6},scene);
@@ -599,7 +601,7 @@ export function squad(scene,palette,hostile=false) {
     actor.shadow.setEnabled(lift<.65);
     actor.shadow.position.set(actor.root.position.x,.010,actor.root.position.z-.08);
     if (actor.model) {
-      const combat=clash>.44;
+      const combat=clash>.33;
       const hit=combat && clash>.54 && i%4===1 && (day*.19+i*.13)%1>.68;
       const clip=lift>0 ? 'idle' : hit ? 'hit' : combat ? 'attack' : moving ? 'run' : 'idle';
       const progress=!moving || lift>0 ? .16 : (day*(combat ? .23 : .155)+i*.173)%1;
@@ -608,18 +610,14 @@ export function squad(scene,palette,hostile=false) {
   }
   return {
     get loaded() { return Boolean(armor.container) && machines.every(({asset})=>asset.container); },
-    draw(total,x,z,day,moving,recruitment,clash=0,gap,spread=1) {
+    draw(total,x,z,day,moving,recruitment,clash=0,gaps,spread=1) {
       let i=0;
-      for (let slot=0;slot<Math.min(cap,total);slot++) {
+      for (let slot=0;slot<total;slot++) {
         const point=recruitment?.slots.has(slot)?recruitment.slots.get(slot):formationSlot(slot,x,z,hostile);
         if (point) {
           if (spread!==1) point.x=x+(point.x-x)*spread;
-          pose(i++,point,day,moving,clash,gap);
+          pose(i++,point,day,moving,clash,gaps);
         }
-      }
-      for (const point of recruitment?.overflow ?? []) {
-        if (i>=cap+8) break;
-        pose(i++,point,day,true,0,gap);
       }
       for (;i<pool.length;i++) {
         pool[i].root.setEnabled(false);

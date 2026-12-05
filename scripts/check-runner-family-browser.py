@@ -55,7 +55,7 @@ DRIVE = '''async ({stage=1,answer=false,reckless=false}={}) => {
       const object=model.runnerRoad(gate,current)[current.road];
       const value=object.kind==='pod' ? steerCm(propX(object)) : object.kind==='supplies' ? steerCm(laneX(4)) :
         [-565,565,0,-300,300].find(value=>!roadImpact(object,value,current.troops)) ?? 0;
-      steer(reckless && current.correct && ['car','convoy','trap','rubble','pothole','worksite'].includes(object.kind) ? steerCm(propX(object)) : value);
+      steer(reckless && current.correct && ['car','convoy','trap','rubble','pothole','worksite','gap'].includes(object.kind) ? steerCm(propX(object)) : value);
     } else if(current.phase==='battle' && gate.attacks?.[current.wave]) {
       const lanes=gate.attacks[current.wave];
       if (!document.querySelector('[data-attack]')) throw Error('Missing attack marker');
@@ -191,7 +191,7 @@ def road_labels(browser, base, captures, renderer):
         dodge=width==390
         steer((565 if closed_lane<4 else -565) if dodge else round((closed_lane-3.5)*215))
         page.evaluate('runnerStep(24)')
-        expect(page.get_by_text('Pod seguro +3 a la izquierda · Pod +10 entre un socavón y obras')).to_be_visible()
+        expect(page.get_by_text('Pod seguro +3 a la izquierda · Pod +10 entre barreras')).to_be_visible()
         troops=page.locator('[data-runner-troops]')
         before=12 if dodge else 10
         expect(troops).to_have_text(str(before))
