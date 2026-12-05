@@ -126,3 +126,5 @@ Rutas de +3 y +10 con socavón y obras en producción, con datos aislados. [Vist
 Hora azul en producción, con datos aislados en modo Administrador. [Antes y después a 390 px](captures/deploy-2f16ca8/18-comparacion-390.jpg) · [Antes y después a 320 px](captures/deploy-2f16ca8/18-comparacion-320.jpg) · [En movimiento](captures/deploy-2f16ca8/18-en-movimiento-390.jpg)
 
 Metal pulido en combate en producción, con datos aislados. [390 × 844 px](captures/deploy-a20b937/18-metal-en-batalla-390.jpg) · [320 × 620 px](captures/deploy-a20b937/18-metal-en-batalla-320.jpg)
+
+Verificación en producción con perfil aislado. [Salto a 320 px](captures/deploy-b603cb5/18-320-salto.jpg) · [Salto a 390 px](captures/deploy-b603cb5/18-390-salto.jpg) · [Batalla gradual](captures/deploy-b603cb5/18-390-batalla.jpg)

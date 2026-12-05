@@ -581,6 +581,30 @@
       "sha256": "1d71f1b26fefb704dd541030a96e89fadef7ef81c91466ee8a9a9f396dcae494"
     },
     {
+      "path": "captures/deploy-b603cb5/18-320-salto.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 59957,
+      "sha256": "094eed55a50779d9f91f8b2c4fb6cba6956c68b5005ea4929d4fd8d05d08aaca",
+      "width": 320,
+      "height": 620
+    },
+    {
+      "path": "captures/deploy-b603cb5/18-390-batalla.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 95778,
+      "sha256": "07b20c3247c4a954e21a217be5d18466bbf2964cbeb87db8674a8f117f509eb6",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/deploy-b603cb5/18-390-salto.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 97856,
+      "sha256": "cc12a478791809abe6e2565724e2b3ad7596ee6cb35eb9f6fc5ae42e972ef195",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/deploy-cab2a56/18-aproximacion.jpg",
       "role": "verified-deployment-capture",
       "bytes": 77565,
