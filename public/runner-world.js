@@ -663,7 +663,7 @@ export function squad(scene,palette,hostile,glow,crowdGeometry) {
   }
   return {
     get loaded() { return Boolean(armor.container) && machines.every(({asset})=>asset.container); },
-    draw(total,x,z,day,moving,recruitment,clash=0,gaps,spread=1,crowded=false) {
+    draw(total,x,z,day,moving,recruitment,clash=0,gaps,crowded=false) {
       for (const batch of batches.values()) batch.reset();
       jets?.reset();
       const detailed=crowded && this.loaded ? 7 : total;
@@ -676,7 +676,6 @@ export function squad(scene,palette,hostile,glow,crowdGeometry) {
       for (let slot=0;slot<total;slot++) {
         const point=recruitment?.slots.has(slot)?recruitment.slots.get(slot):formationSlot(slot,x,z,hostile);
         if (point) {
-          if (spread!==1) point.x=x+(point.x-x)*spread;
           const sharePose=i>=detailed;
           pose(i++,point,day,moving,clash,gaps,sharePose);
         }

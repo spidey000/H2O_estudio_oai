@@ -48,6 +48,9 @@
 .runner-route-hud progress::-moz-progress-bar { background: linear-gradient(90deg,#3293a6,var(--stark-cyan)); }
 .runner-briefing { color: var(--stark-text); line-height: 1.15; font-size: .78rem; font-weight: 740; }
 .runner-metrics { margin: 0; color: var(--stark-muted); font-size: .71rem; line-height: 1.2; overflow-wrap: anywhere; }
+.runner-next-patrol { display: inline-block; }
+.runner-metrics > span:first-child:not([hidden]) + .runner-next-patrol::before { content: ' · '; }
+.runner-next-patrol strong { color: var(--stark-error); font-weight: 850; }
 .runner-score-gain { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .runner-score-gain::before, .runner-score-gain::after {
   content: ''; position: absolute; inset: 0; border-radius: 50%; opacity: 0;

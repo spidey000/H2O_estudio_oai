@@ -199,7 +199,9 @@ def road_labels(browser, base, captures, renderer):
         expect(troops).to_have_text(str(before))
         expect(page.locator('.runner-pod-labels').get_by_text('+3',exact=True)).to_be_visible()
         expect(page.locator('.runner-pod-labels').get_by_text('+10',exact=True)).to_be_visible()
-        expect(page.locator('[data-runner-metrics]')).to_contain_text('Próximos drones')
+        expect(page.locator('.runner-next-patrol')).to_contain_text('Próxima batalla')
+        assert int(page.locator('[data-runner-next-drones]').inner_text()) > 0
+        expect(page.locator('.runner-enemies')).to_be_hidden()
         assert page.evaluate('innerWidth===document.documentElement.scrollWidth')
         assert not writes,writes
         page.locator('#toast').evaluate('(toast)=>toast.hidden=true')

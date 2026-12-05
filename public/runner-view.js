@@ -65,7 +65,9 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
         <div class="runner-route-heading"><strong data-runner-progress></strong><small data-runner-goal></small></div>
         <div class="runner-route-meter"><progress aria-label="Cruces resueltos"></progress><i aria-hidden="true"></i></div>
         <span class="runner-briefing" data-runner-briefing></span>
-        <p class="runner-metrics" data-runner-metrics hidden></p>
+        <p class="runner-metrics" data-runner-metrics hidden><span data-runner-player></span>
+          <span class="runner-next-patrol" hidden>Próxima batalla <strong data-runner-next-drones></strong> drones</span>
+        </p>
       </div>
     </div>
     <div class="runner-stage">
@@ -118,6 +120,9 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   const goal = hud.querySelector('[data-runner-goal]');
   const briefing = hud.querySelector('[data-runner-briefing]');
   const metrics = hud.querySelector('[data-runner-metrics]');
+  const playerName = metrics.querySelector('[data-runner-player]');
+  const patrolNotice = metrics.querySelector('.runner-next-patrol');
+  const patrolCount = metrics.querySelector('[data-runner-next-drones]');
   const overlays = runnerOverlays(root.querySelector('.runner-field'));
   const audio = makeRunnerAudio({ settings:audioSettings, paused:() => paused() || document.hidden });
   let run = saved;
@@ -129,7 +134,6 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   let lobby = true;
   let visibleRecords=[];
   let targetRecord;
-  let nextPatrol;
   let targetX = 0;
   let teamX = 0;
   const keys = new Set();
@@ -364,8 +368,22 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
 
     score.hidden=!modern;
     goal.textContent=modern && targetRecord ? `Récord ${pointsFormat.format(targetRecord.points)}` : '';
-    metrics.hidden=!modern;
-    metrics.textContent=modern ? `${player}${nextPatrol && !done ? ' · Próximos drones\u00a0'+nextPatrol.drones : ''}` : '';
+    let nextDrones=0;
+    if (!done && state.phase!=='battle') {
+      for (let index=state.index;index<=state.index+stageLength;index++) {
+        const upcoming=runnerGate(course,state,index);
+        if (!upcoming) break;
+        if (upcoming.drones) {
+          nextDrones=index===state.index ? state.drones ?? upcoming.drones : upcoming.drones;
+          break;
+        }
+      }
+    }
+    metrics.hidden=!modern && !nextDrones;
+    playerName.hidden=!modern;
+    playerName.textContent=player;
+    patrolNotice.hidden=!nextDrones;
+    patrolCount.textContent=nextDrones || '';
     if (!modern) return;
     scoreValue.textContent=pointsFormat.format(state.points);
     scoreValue.toggleAttribute('data-wide',scoreValue.textContent.length>5);
@@ -417,14 +435,6 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     const stageLength=runnerDifficulty[run.level-1].count;
     const player=runnerPlayer(run);
     view.querySelector('.runner-team .sr-only').textContent=`Soldados de ${player}`;
-    nextPatrol=null;
-    if (run.version===RUNNER_VERSION && !finished(state)) {
-      for (let index=state.index;index<=state.index+stageLength;index++) {
-        const upcoming=runnerGate(course,state,index);
-        if (!upcoming) break;
-        if (upcoming.drones) { nextPatrol=upcoming; break; }
-      }
-    }
     renderHud(endless,stageLength,player);
     if (equationPanel) {
       equationLayout.unobserve(equationPanel);
@@ -489,12 +499,12 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
         : correct ? '¡Pods desbloqueados!' : state.reward ? 'Refuerzo menor' : gate.written ? 'Respuesta incorrecta' : 'El portal no se abrió';
       const change=state.reward ? ` · +${state.reward} soldados` : state.penalty ? ` · −${state.penalty} soldados` : '';
       panel.innerHTML = heading(title,`${gateSolution(gate)}${change}${gate.shieldLayers ? `<br>${shieldStatus(gate)}` : ''}`);
-      renderSteering(state.drones ? `Próxima batalla: ${state.drones} drones.` : 'El escuadrón sigue hacia el próximo cruce.');
+      renderSteering('El escuadrón sigue avanzando.');
     } else if (state.phase === 'rally') {
       const rescue = needsRescue();
-      panel.innerHTML = heading(rescue ? 'Desvío de rescate' : boss ? 'Núcleo de Ultrón' : 'Patrulla de Ultrón',
+      panel.innerHTML = heading(rescue ? 'Desvío de rescate' : boss ? 'Núcleo de Ultrón' : 'Preparando el combate',
         rescue ? `Hay un pod con +${neededReinforcements(state.troops,battlePower(state))} soldados por delante.` :
-          `${state.troops} soldados frente a ${state.drones} drones${state.protection ? ` · Escudo al ${state.protection}%` : ''}`);
+          state.protection ? `Escudo al ${state.protection}%` : '');
       renderSteering(rescue ? 'Sigue al escuadrón por el desvío.' : 'El escuadrón entra en combate.');
     } else if (state.phase === 'battle') {
       const lanes=gate.attacks?.[state.wave];
@@ -772,20 +782,13 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
       lastJoin = now;
     }
     previousIncoming = recruitment.incoming;
-    const enemyVisible = active() && gate?.drones && ['feedback','rally','battle'].includes(phase);
-    const enemyZ = phase === 'battle' ? -10.6 + 10.1*Math.min(1,battleTime/.34) :
-      phase==='feedback' ? -10.6-phaseTravel('rally',gate)-phaseTravel('feedback',gate)+phaseTime*runnerSpeed(gate) :
-        -10.6-phaseTravel('rally',gate)+phaseTime*runnerSpeed(gate);
-    const drones = enemyVisible ? (battle?.enemies ?? state.drones) : 0;
-    const farCrossing=[world.fork,world.portal,world.upcoming].find(crossing=>crossing?.z < -9 && crossing.z > -81);
-    // This sighting is only a visual preview of the same patrol announced in the HUD.
-    const patrolPreview=farCrossing && nextPatrol && phase==='road' ?
-      {count:nextPatrol.drones,z:Math.min(-22,farCrossing.z+(canvas.clientWidth<350 ? 19 : 8))} : null;
+    const enemyZ = -10.6 + 10.1*Math.min(1,battleTime/.34);
+    const drones = battle?.enemies ?? 0;
     const points = paint({ cameraSettings:cameraSettings(), phase, choosing: deciding(), distance, teamX, moving, ...world,
-      troops, teamSize:formed, recruitment, drones, patrolPreview, battleTime, enemyZ, enemyX:phase==='battle' ? teamX*Math.min(.96,battleTime*2.85) : 0, dt:blocked ? 0 : Math.min(dt,66),
+      troops, teamSize:formed, recruitment, drones, battleTime, enemyZ, enemyX:teamX*Math.min(.96,battleTime*2.85), dt:blocked ? 0 : Math.min(dt,66),
       attack:phase==='battle' ? gate.attacks?.[state.wave] : null,
       impacts: overlays.impacts(distance) });
-    overlays.render(points,formed,drones || points.previewCount || 0,recruitment.incoming,active());
+    overlays.render(points,formed,drones,recruitment.incoming,active());
     if (points.models) view.dataset.models = 'ready';
     if (phase === 'gate') {
       const [left,right] = points.portals;
