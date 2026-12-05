@@ -1,4 +1,4 @@
-"""Build the runner's twilight materials from the original rig and Sci-Fi chest.
+"""Build the runner's twilight materials from the original rigs and Sci-Fi models.
 
 Usage: python scripts/build-runner-twilight.py <directory with the original GLBs>
 Requires NumPy and Pillow. Meshes, joints, and animation channels are retained.
@@ -79,30 +79,45 @@ class Model:
                          struct.pack('<I4s', len(self.payload), b'BIN\0') + self.payload)
 
 
-def armor(path):
+def armor(path, hostile=False):
     model = Model(path)
     finish, arc = model.definition['materials']
     attributes = model.definition['meshes'][0]['primitives'][0]['attributes']
     colors = model.floats(attributes['COLOR_0'], 3)
     uvs = model.floats(attributes['TEXCOORD_0'], 2)
-    # Existing paint encodes four finishes as flat vertex colors. Sample the center of
+    # Existing paint encodes distinct finishes as flat vertex colors. Sample the center of
     # each texel so the patches share one draw call and retain the original skinned mesh.
-    original = np.array([[.418,.019,.048], [.753,.397,.056], [.038,.030,.041], [.133,.004,.024]])
+    if hostile:
+        original = np.array([[.29,.32,.38], [.50,.55,.63], [.085,.10,.126]])
+        palette = [[121,145,164], [187,207,220], [57,68,82]]
+        finishes = [(0,52,237), (0,40,248), (0,170,76)]
+    else:
+        original = np.array([[.418,.019,.048], [.753,.397,.056], [.038,.030,.041], [.133,.004,.024]])
+        palette = [[168,23,41], [207,162,79], [54,59,68], [113,21,35]]
+        finishes = [(224,54,184), (0,59,245), (0,184,20), (158,64,151)]
     index = np.argmin(((colors[:,None] - original)**2).sum(axis=2), axis=1)
-    srgb = np.array([[168,23,41], [207,162,79], [54,59,68], [113,21,35]]) / 255
+    srgb = np.array(palette) / 255
     colors[:] = np.where(srgb > .04045, ((srgb+.055)/1.055)**2.4, srgb/12.92)[index]
-    uvs[:] = np.column_stack(((index+.5)/4, np.full(len(index), .5)))
+    uvs[:] = np.column_stack(((index+.5)/len(finishes), np.full(len(index), .5)))
     del colors, uvs
-    swatches = Image.new('RGB', (4,1))
+    swatches = Image.new('RGB', (len(finishes),1))
     # Red stores clear coat, green roughness, blue metallic.
-    swatches.putdata([(166,77,82), (0,94,233), (0,184,20), (89,87,64)])
+    swatches.putdata(finishes)
     model.definition['samplers'] = [{'magFilter': 9728, 'minFilter': 9728, 'wrapS': 33071, 'wrapT': 33071}]
     texture = model.add_image(swatches, 'Laca, dorado y juntas', 0)
     finish['pbrMetallicRoughness'] = {'metallicFactor': 1, 'roughnessFactor': 1, 'metallicRoughnessTexture': texture}
-    finish['extensions'] = {'KHR_materials_clearcoat': {'clearcoatFactor': 1, 'clearcoatTexture': texture, 'clearcoatRoughnessFactor': .18}}
-    model.definition['extensionsUsed'].append('KHR_materials_clearcoat')
-    arc['emissiveFactor'] = [.44,.89,1]
-    arc['extensions']['KHR_materials_emissive_strength']['emissiveStrength'] = 1.28
+    if not hostile:
+        finish['extensions'] = {'KHR_materials_clearcoat': {'clearcoatFactor': 1, 'clearcoatTexture': texture, 'clearcoatRoughnessFactor': .12}}
+        model.definition['extensionsUsed'].append('KHR_materials_clearcoat')
+        arc['emissiveFactor'] = [.44,.89,1]
+        arc['extensions']['KHR_materials_emissive_strength']['emissiveStrength'] = 1.28
+    model.save(OUTPUT / path.name)
+
+
+def drone(path, roughness):
+    model = Model(path)
+    for finish in model.definition['materials']:
+        finish['pbrMetallicRoughness'].update(metallicFactor=.87,roughnessFactor=roughness)
     model.save(OUTPUT / path.name)
 
 
@@ -196,5 +211,8 @@ if __name__ == '__main__':
     parser.add_argument('source', type=Path)
     source = parser.parse_args().source
     armor(source/'armor-rig.glb')
+    armor(source/'armor-guard.glb', hostile=True)
+    for name,roughness in [('sci-eye',.19), ('sci-quad',.24), ('sci-trilobite',.26)]:
+        drone(source/f'{name}.glb', roughness)
     pod(source/'sci-pod.glb')
     environment()

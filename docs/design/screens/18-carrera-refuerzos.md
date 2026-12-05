@@ -101,14 +101,16 @@ Rutas de +3 y +10 con socavón y obras en producción, con datos aislados. [Vist
 | Focos | Dos focos reutilizados, `#FFC17A` con reflejo `#FFE0AE`, intensidad máxima 18 y alcance 6,9 unidades. Gradientes en acera y borde de calzada. |
 | Energía | Cian `#1AD9F5` y núcleo `#C7FCFF`. GlowLayer a 0,52 con resolución de 0,32 y filtro de 12. Reflejo en el suelo mediante una textura independiente. |
 | Entorno de reflexión | `stark-twilight.env` RGBD de 64 px por cara con siete niveles prefiltrados GGX, áreas frías y cálidas e intensidad 1,14. |
-| Armadura roja | `#A81729`, metalicidad 0,32, rugosidad 0,30, barniz 0,65 con rugosidad 0,18. |
-| Piezas doradas | `#CFA24F`, metalicidad 0,91, rugosidad 0,37. |
+| Armadura roja | `#A81729`, metalicidad 0,72, rugosidad 0,21, barniz 0,88 con rugosidad 0,12. |
+| Piezas doradas | `#CFA24F`, metalicidad 0,96, rugosidad 0,23. |
 | Juntas de grafito | `#363B44`, metalicidad 0,08, rugosidad 0,72. |
+| Blindados enemigos | Acero pulido con metalicidad 0,93–0,97 y rugosidad 0,16–0,20. Juntas oscuras con rugosidad 0,67. |
+| Drones | EyeDrone, QuadShell y Trilobite conservan sus atlas. Metalicidad 0,87 y rugosidad 0,19, 0,24 y 0,26, respectivamente. |
 | Pods | Atlas de acero con emisión cian en las juntas, metalicidad 0,61 y rugosidad 0,40. |
 | Portales | Bastidor `#32445B`, metalicidad 0,71 y rugosidad 0,39. Cantos `#A5BAC6`, metalicidad 0,81 y rugosidad 0,28. |
 | Asfalto | `#303D50`, metalicidad 0,05, rugosidad 0,82, grano fino repetido. Sombras de contacto para armaduras, pods y vallas. |
 
-La armadura incorpora sus cuatro acabados en una textura de cuatro texeles que comparte la malla articulada original. El pod conserva su malla, textura UV y apertura. Los dos focos cercanos se reutilizan entre farolas. El resto de farolas se apoya en gradientes, sin mapas de sombras dinámicas. Se redujeron las partículas por impacto de 34 a 24.
+Los blindados aliados y enemigos concentran sus acabados en texturas de tres o cuatro texeles sobre las mallas articuladas originales. Los reflejos se desplazan por sus superficies al correr y proceden del mapa prefiltrado compartido. El pod conserva su malla, textura UV y apertura. Los dos focos cercanos se reutilizan entre farolas. El resto de farolas se apoya en gradientes, sin mapas de sombras dinámicas. Se redujeron las partículas por impacto de 34 a 24.
 
 Hora azul en producción, con datos aislados en modo Administrador. [Antes y después a 390 px](../captures/deploy-2f16ca8/18-comparacion-390.jpg) · [Antes y después a 320 px](../captures/deploy-2f16ca8/18-comparacion-320.jpg) · [En movimiento](../captures/deploy-2f16ca8/18-en-movimiento-390.jpg)
 
