@@ -183,6 +183,30 @@
       "height": 844
     },
     {
+      "path": "captures/deploy-1411046/18-formacion-antes-390.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 97169,
+      "sha256": "acd8faa20047f9871c761d9525aeeccbaf7e285f1e7d105f7048c448aacfdca1",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/deploy-1411046/18-formacion-despues-320.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 56761,
+      "sha256": "67703a55f041a0bc055e2adb3bd5a2c04f12a434cdfeacc952ce7a4bf0ab7d65",
+      "width": 320,
+      "height": 620
+    },
+    {
+      "path": "captures/deploy-1411046/18-formacion-despues-390.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 86966,
+      "sha256": "9d88e305ed13345e602317dcda4d6ac69b69859565ad792ece4e2dc68913224c",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/deploy-1d519fe/18-angulo-libre-320.jpg",
       "role": "verified-deployment-capture",
       "bytes": 49229,

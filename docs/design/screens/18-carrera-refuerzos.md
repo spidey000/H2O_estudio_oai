@@ -162,3 +162,5 @@ Ajuste de inclinación libre verificados en producción con perfil aislado. [390
 La escena entra en modo de formación densa con 48 armaduras y drones combinados y sale al bajar de 34. Los primeros siete de cada bando conservan el detalle completo. Los demás comparten poses y usan mallas simplificadas cuando están disponibles. Cada figura conserva su posición y sus movimientos de combate, salto e incorporación. El búfer 3D se dibuja al 77 % de su resolución habitual durante la formación densa. Los rótulos mantienen su resolución y los reactores lejanos mantienen su emisión sin un halo adicional.
 
 En Chromium con SwiftShader a 390 px, se midieron 16 fotogramas de la misma batalla de 73 armaduras contra 55 drones forzando la finalización de WebGL en cada fotograma. La mediana bajó de 780 a 452 ms. Es una comparación con renderizado por software.
+
+Formación de 73 armaduras frente a 55 drones en producción. [Antes a 390 px](../captures/deploy-1411046/18-formacion-antes-390.jpg) · [Después a 390 px](../captures/deploy-1411046/18-formacion-despues-390.jpg) · [Después a 320 px](../captures/deploy-1411046/18-formacion-despues-320.jpg)
