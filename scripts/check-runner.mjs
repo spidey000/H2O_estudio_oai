@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { RUNNER_VERSION, MOVING_GATE_MS, battleStrength, runnerCourse, runnerRoad, runnerEvent, restoreRunner, runnerAttempts, cleanRunner } from '../public/runner-model.js';
+import { RUNNER_VERSION, RUNNER_LAYOUT, MOVING_GATE_MS, battleStrength, runnerCourse, runnerRoad, runnerEvent, restoreRunner, runnerAttempts, cleanRunner } from '../public/runner-model.js';
 import { formationSlot, recruitmentFrame, RECRUIT_DISTANCE, podOpening } from '../public/runner-formation.js';
 import { newTrack, recordTravel, roadFrame, phaseTravel, ROAD_STEP, APPROACH, MOVING_APPROACH, TRAVEL } from '../public/runner-track.js';
 let seeds = 0;
@@ -437,7 +437,7 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
   const { runnerRecord, mergeRunnerRecords, runnerRules }=await import('../public/runner-family.js');
   const { emptyRunnerLearning }=await import('../public/runner-challenges.js');
   const { portalDistance }=await import('../public/runner-track.js');
-  const { propX, roadImpact, laneX, steerCm }=await import('../public/runner-road.js');
+  const { propX, roadImpact, roadMembers, laneX, steerCm }=await import('../public/runner-road.js');
   const fixture={id:'12345678-1234-1234-1234-000000000022',seed:'12345678-1234-1234-1234-000000000022',
     tables:[6],level:1,limit:5,elapsed:0,version:RUNNER_VERSION,learning:emptyRunnerLearning,inverse:false,
     events:[],travel:0,position:0,guest:'',mode:'mission'};
@@ -514,8 +514,34 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
     assert.deepEqual(restoreRunner(cleanRunner(run),runnerCourse(run)),state);
     return {run,state,checkpoints,record:runnerRecord(run,state)};
   }
-  const child=simulate(fixture,{lose:true});
-  const guest=simulate({...fixture,id:'12345678-1234-1234-1234-000000000023',guest:'Papá'},{risk:true});
+  const updated={...fixture,layout:RUNNER_LAYOUT};
+  assert.equal(cleanRunner(updated).layout,RUNNER_LAYOUT);
+  assert.equal(cleanRunner(fixture).layout,undefined);
+  assert.equal(cleanRunner({...updated,layout:'unknown'}),null);
+  for (const level of [1,2,3]) {
+    const newCourse=runnerCourse({...updated,level});
+    assert.deepEqual(newCourse,runnerCourse({...updated,level}));
+    const legacyCourse=runnerCourse({...fixture,level});
+    const members=course=>course.flatMap(gate=>[...gate.road,...(gate.routes ?? []).flatMap(route=>route.road)]).flatMap(roadMembers);
+    const objects=members(newCourse);
+    for (const kind of ['pothole','worksite','rubble','trap','car']) assert(objects.some(item=>item.kind===kind));
+    assert(objects.filter(item=>item.kind==='car').length<members(legacyCourse).filter(item=>item.kind==='car').length/2);
+    const route=newCourse[2].routes.find(branch=>branch.jump).road;
+    assert(route.some(item=>item.kind==='gap') && route.some(item=>item.kind==='pothole' && item.tail!==undefined));
+    const supplies=newCourse[0].road.find(item=>item.kind==='supplies');
+    assert.deepEqual(roadMembers(supplies).map(item=>[item.kind,item.amount]),
+      [['pod',3],['pothole',level+2],['pod',10],['worksite',level+2]]);
+    for (const troops of [12,42,100]) {
+      for (const item of objects.filter(item=>['pothole','worksite'].includes(item.kind))) {
+        assert(roadImpact(item,steerCm(laneX(item.lane)),troops));
+        const open=[0,1,2,3,4,5].find(lane=>lane!==item.lane && lane!==item.tail);
+        assert.equal(roadImpact(item,steerCm(laneX(open)),troops),null);
+      }
+      assert.deepEqual([1,4].map(lane=>roadImpact(supplies,steerCm(laneX(lane)),troops)?.amount),[3,10]);
+    }
+  }
+  const child=simulate(updated,{lose:true});
+  const guest=simulate({...updated,id:'12345678-1234-1234-1234-000000000023',guest:'Papá'},{risk:true});
   assert.equal(child.state.phase,'complete');
   assert.equal(guest.state.correct,child.state.correct);
   assert(guest.state.troops>child.state.troops);
@@ -525,7 +551,10 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
   assert.equal(runnerAttempts({...guest.run,guest:'Hugo'},runnerCourse(guest.run),Date.now()).length,0);
   const family=mergeRunnerRecords([], [child.record,guest.record,guest.record]);
   assert.deepEqual(family.map(record=>record.guest).sort(),['','Papá']);
-  const endless=simulate({...fixture,mode:'endless'},{stopAfter:2,risk:true});
+  const old=simulate(fixture);
+  assert.notEqual(runnerRules(old.record),runnerRules(child.record));
+  assert.equal(mergeRunnerRecords(family,[old.record]).length,3);
+  const endless=simulate({...updated,mode:'endless'},{stopAfter:2,risk:true});
   assert.equal(endless.state.phase,'ended');
   assert.equal(endless.state.stage,3);
   assert(endless.checkpoints[0].troops>0 && endless.state.points>0);

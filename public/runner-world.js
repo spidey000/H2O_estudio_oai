@@ -1,5 +1,6 @@
 import { Color3 } from '@babylonjs/core/Maths/math.color.js';
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.js';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.js';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder.js';
@@ -7,7 +8,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
 import { formationSlot, MAX_ALLIES, podOpening, UNIT_SCALE } from './runner-formation.js';
-import { ROAD_HALF, LANE_WIDTH, GAP_NEAR, GAP_FAR, flightHeight } from './runner-road.js';
+import { ROAD_HALF, LANE_WIDTH, GAP_NEAR, GAP_FAR, flightHeight, potholeRim } from './runner-road.js';
 import { animatedModel, runnerAsset, wreckNames, wreckPiece } from './runner-assets.js';
 
 export const color = hex => Color3.FromHexString(hex);
@@ -329,8 +330,79 @@ function rescueTransport(scene,root,palette,tire) {
   root.rotation.y=.49;
 }
 
+function lanePothole(scene,root,rim,shadow,floor) {
+  const contour=(scale,y)=>potholeRim.flatMap(([x,z])=>[x*scale,y,z*scale]);
+  // The bevel sits over the road so the lane markings are covered as well.
+  const positions=[...contour(1,.057),...contour(.79,.047),0,.046,0];
+  const count=potholeRim.length;
+  const indices=[];
+  for (let index=0;index<count;index++) {
+    const next=(index+1)%count;
+    indices.push(index,index+count,next,next,index+count,next+count);
+  }
+  const bevel=indices.length;
+  for (let index=0;index<count;index++) indices.push(index+count,count*2,(index+1)%count+count);
+  const normals=[];
+  VertexData.ComputeNormals(positions,indices,normals);
+  const geometry=new VertexData();
+  Object.assign(geometry,{positions,indices,normals});
+  const cut=new Mesh('Asfalto hundido',scene);
+  geometry.applyToMesh(cut);
+  cut.parent=root;
+  cut.material=shadow;
+  cut.isPickable=false;
+  const interior=new Mesh('Fondo del socavón',scene);
+  geometry.indices=indices.slice(bevel);
+  geometry.applyToMesh(interior);
+  interior.parent=root;
+  interior.position.y=.003;
+  interior.material=floor;
+  interior.isPickable=false;
+  const chips=potholeRim.filter((_,index)=>index%2===0).map(([x,z],index)=>{
+    const piece=block(scene,root,rim,x*.93,.071,z*.94,.20+index%3*.065,.10,.26);
+    piece.rotation.set(index*.16,index*.57,.21);
+    return piece;
+  });
+  combine(scene,root,chips);
+}
+
+function laneWorksite(scene,root,palette,orange,white) {
+  const {steel}=palette;
+  const meshes=[];
+  const plate=(mat,...dimensions)=>meshes.push(block(scene,root,mat,...dimensions));
+  for (const x of podPositions) {
+    plate(steel,x*.79,.09,0,.24,.18,.72);
+    plate(orange,x*.79,.49,0,.097,.87,.13);
+    plate(white,x*.79,.97,0,.16,.13,.18);
+  }
+  for (const y of [.36,.68]) {
+    plate(orange,0,y,0,1.89,.205,.135);
+    for (let stripe=-2;stripe<=2;stripe++) {
+      const panel=block(scene,root,white,stripe*.34,y,.072,.15,.15,.025);
+      panel.rotation.z=-.42;
+      meshes.push(panel);
+    }
+  }
+  for (const x of podPositions) {
+    const offset=x*.72;
+    plate(steel,offset,.07,1.02,.36,.14,.36);
+    const cone=CreateCylinder('Cono de obra',{diameterTop:.045,diameterBottom:.31,height:.47,tessellation:9},scene);
+    cone.position.set(offset,.31,1.02);
+    cone.material=orange;
+    meshes.push(cone);
+    meshes.push(cylinder(scene,root,white,offset,.33,1.02,.17,.072,9));
+  }
+  combine(scene,root,meshes);
+}
+
 export function propSet(scene,palette,wrecks,pods) {
   const tire=material(scene,'#171b26');
+  const asphalt=material(scene,'#857498');
+  const exposed=material(scene,'#504165');
+  const pit=material(scene,'#110e23');
+  exposed.backFaceCulling=pit.backFaceCulling=false;
+  const orange=material(scene,'#ff912a',{glow:.26});
+  const reflective=material(scene,'#fff0c7',{glow:.38});
   const random=randomMaker(301);
   const props=Array.from({ length:16 },()=>{
     const root=node(scene,'Objeto de calle');
@@ -338,6 +410,10 @@ export function propSet(scene,palette,wrecks,pods) {
     const car=node(scene,'Vehículo siniestrado',root);
     const spare=node(scene,'Vehículo de reserva',car);
     rescueTransport(scene,spare,palette,tire);
+    const pothole=node(scene,'Socavón de carril',root);
+    lanePothole(scene,pothole,asphalt,exposed,pit);
+    const worksite=node(scene,'Carril en obras',root);
+    laneWorksite(scene,worksite,palette,orange,reflective);
     const rubble=node(scene,'Escombros',root);
     for (let i=0;i<9;i++) {
       const rock=block(scene,rubble,i%2?palette.gravel:palette.steel,(random()-.5)*1.6,.18+(i%3)*.10,(random()-.5)*1.16,.22+random()*.69,.22+random()*.31,.35+random()*.52);
@@ -351,7 +427,7 @@ export function propSet(scene,palette,wrecks,pods) {
     for (let i=-2;i<=2;i++) block(scene,pivot,i%2?palette.amber:palette.red,i*.31,0,.164,.087,.28,.036).rotation.z=-.42;
     const marker=hoop(scene,root,palette.amber,2.1);
     marker.position.y=.028;
-    return { root,supply,car,spare,rubble,trap,pivot,marker,wreck:null };
+    return { root,supply,car,spare,rubble,trap,pivot,pothole,worksite,marker,wreck:null };
   });
   return {
     draw(objects,distance,threat) {
@@ -362,6 +438,7 @@ export function propSet(scene,palette,wrecks,pods) {
         prop.root.position.set(item.x,0,item.z);
         prop.car.setEnabled(item.kind==='car'); prop.trap.setEnabled(item.kind==='trap');
         prop.rubble.setEnabled(item.kind==='rubble'); prop.supply.root.setEnabled(item.kind==='pod');
+        prop.pothole.setEnabled(item.kind==='pothole'); prop.worksite.setEnabled(item.kind==='worksite');
         prop.marker.setEnabled(threat===item);
         prop.marker.material=item.kind==='pod'?palette.cyan:palette.amber;
         if (item.kind==='car' && wrecks.container && (prop.wreck?.at!==item.at || prop.wreck?.lane!==item.lane)) {

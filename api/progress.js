@@ -135,7 +135,7 @@ function newerRound(previous, next) {
 function newerRunner(previous, next) {
   if (previous?.id !== next.id) return !previous || next.updated > previous.updated;
   if (previous.version !== next.version || previous.limit !== next.limit || previous.learning !== next.learning || previous.inverse !== next.inverse ||
-    previous.guest!==next.guest || previous.mode!==next.mode || previous.seed!==next.seed || previous.level!==next.level ||
+    previous.guest!==next.guest || previous.mode!==next.mode || previous.seed!==next.seed || previous.level!==next.level || previous.layout!==next.layout ||
     previous.goal?.points!==next.goal?.points || previous.goal?.stage!==next.goal?.stage ||
     previous.tables.join(',')!==next.tables.join(',') ||
     previous.events.length > next.events.length || previous.events.some((event, index) =>

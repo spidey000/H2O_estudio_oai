@@ -1,4 +1,4 @@
-import { ROAD_HALF, LANE_WIDTH, laneX, GAP_NEAR, GAP_FAR, flightHeight } from './runner-road.js';
+import { ROAD_HALF, LANE_WIDTH, laneX, GAP_NEAR, GAP_FAR, flightHeight, potholeRim } from './runner-road.js';
 import { formationSlot, MAX_ALLIES, podOpening, UNIT_SCALE, followCamera } from './runner-formation.js';
 
 const asset = name => Object.assign(new Image(), { src: `/assets/runner/${name}.webp` });
@@ -203,6 +203,34 @@ export function runnerFallback(canvas) {
       if (kind === 'car') {
         glow(ctx,x,y-10,32*size,'#fa96665a');
         wreck(ctx,x,y,size,Math.abs(Math.round(at*17)+lane*7)%wreckPaint.length);
+      }
+      if (kind === 'pothole') {
+        const outline=scale=>potholeRim.map(([lateral,along])=>point((position+lateral*scale)/ROAD_HALF,dep+along*.039*scale));
+        polygon(ctx,'#9b789e',outline(1.13));
+        polygon(ctx,'#5b426b',outline(1));
+        polygon(ctx,'#141225',outline(.79));
+      }
+      if (kind === 'worksite') {
+        for (const sign of [-1,1]) {
+          const [sx,sy]=point((position+sign*.73)/ROAD_HALF,dep+.035);
+          polygon(ctx,'#ff912a',[[sx-5*size,sy],[sx,sy-16*size],[sx+5*size,sy]]);
+          bar(ctx,'#fff0c7',sx-2.8*size,sy-8*size,5.6*size,2.4*size);
+        }
+        for (const side of [-.79,.79]) {
+          const [post]=point((position+side)/ROAD_HALF,dep);
+          bar(ctx,'#ff912a',post-2*size,y-26*size,4*size,27*size);
+          bar(ctx,'#fff0c7',post-3*size,y-29*size,6*size,3.8*size);
+        }
+        const [left]=point((position-.96)/ROAD_HALF,dep);
+        const [right]=point((position+.96)/ROAD_HALF,dep);
+        for (const row of [10,23]) {
+          const top=y-row*size,bottom=top+6*size;
+          bar(ctx,'#ff912a',left,top,right-left,6*size);
+          for (let stripe=1;stripe<6;stripe++) {
+            const start=left+(right-left)*stripe/7;
+            polygon(ctx,'#fff0c7',[[start,top],[start+4*size,top],[start+1.5*size,bottom],[start-2.5*size,bottom]]);
+          }
+        }
       }
       if (kind === 'rubble') {
         for (let j = -2; j < 3; j++) {

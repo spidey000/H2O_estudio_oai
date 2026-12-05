@@ -59,10 +59,10 @@ def verify(browser, base, captures, width, height, webgl, *, table=6, seed=SEED,
             expect(page.locator('[data-moving-help]')).to_contain_text(f'{seconds} s')
         limit=8
     gates=page.evaluate('''async ([id, table, level, limit]) => {
-      const {runnerCourse,runnerGate,runnerRoad,RUNNER_VERSION}=await import('/runner-model.js');
+      const {runnerCourse,runnerGate,runnerRoad,RUNNER_VERSION,RUNNER_LAYOUT}=await import('/runner-model.js');
       const {portalLabels}=await import('/runner-track.js');
       const {propX,steerCm}=await import('/runner-road.js');
-      const course=runnerCourse({id,tables:[table],level,limit,version:RUNNER_VERSION});
+      const course=runnerCourse({id,tables:[table],level,limit,version:RUNNER_VERSION,layout:RUNNER_LAYOUT});
       let resultWins=0;
       return course.map((entry,index) => {
         const side=entry.routes ? Number(index===2) : undefined;
@@ -126,7 +126,7 @@ def verify(browser, base, captures, width, height, webgl, *, table=6, seed=SEED,
     for index,gate in enumerate(gates[:rounds]):
         for road_index,(item,x) in enumerate(zip(gate['road'],gate['centers'])):
             names={'car':'Vehículo siniestrado','pod':'Pod de refuerzos','rubble':'Escombros','trap':'Trampa de Ultrón',
-                   'supplies':'Pod seguro +3','convoy':'Convoy desde la izquierda'}
+                   'supplies':'Pod seguro +3','convoy':'Convoy desde la izquierda','pothole':'Socavón','worksite':'Obras'}
             if item['kind']=='fork':
                 routes=page.locator('[data-route]')
                 expect(routes).to_have_count(2,timeout=17000)
@@ -137,7 +137,7 @@ def verify(browser, base, captures, width, height, webgl, *, table=6, seed=SEED,
                 capture('bifurcacion-salto' if index==2 else 'bifurcacion')
                 continue
             alert=page.locator(f'.runner-road-alert[data-road-index="{road_index}"]')
-            expect(alert).to_contain_text('Socavón' if item['kind']=='gap' else 'Dos coches' if 'tail' in item else names.get(item['kind'],''),timeout=17000)
+            expect(alert).to_contain_text('Socavón' if item['kind']=='gap' else names[item['kind']],timeout=17000)
             if item['kind']=='gap':
                 if width==390:
                     reopen_runner()
@@ -148,7 +148,7 @@ def verify(browser, base, captures, width, height, webgl, *, table=6, seed=SEED,
                 continue
             if 'tail' in item:
                 steer(-565 if x>=0 else 565)
-                if index==2: capture('coches-en-pareja')
+                if index==2: capture('obstaculos-en-pareja')
                 continue
             if item['kind']=='supplies':
                 steer(-322)
@@ -157,7 +157,7 @@ def verify(browser, base, captures, width, height, webgl, *, table=6, seed=SEED,
                 steer(x)
                 expect(troops).to_have_text(str(12-item['amount']),timeout=12000)
                 expect(page.locator('.runner-delta[data-kind=loss]').first).to_have_text('−'+str(item['amount']))
-                capture('coches-reactor')
+                capture('obras-reactor')
             else:
                 steer(x if item['kind']=='pod' else 565 if x<0 else -565)
             if full and index==0 and item['kind']=='pod':

@@ -55,7 +55,7 @@ DRIVE = '''async ({stage=1,answer=false,reckless=false}={}) => {
       const object=model.runnerRoad(gate,current)[current.road];
       const value=object.kind==='pod' ? steerCm(propX(object)) : object.kind==='supplies' ? steerCm(laneX(4)) :
         [-565,565,0,-300,300].find(value=>!roadImpact(object,value,current.troops)) ?? 0;
-      steer(reckless && current.correct && ['car','convoy','trap','rubble'].includes(object.kind) ? steerCm(propX(object)) : value);
+      steer(reckless && current.correct && ['car','convoy','trap','rubble','pothole','worksite'].includes(object.kind) ? steerCm(propX(object)) : value);
     } else if(current.phase==='battle' && gate.attacks?.[current.wave]) {
       const lanes=gate.attacks[current.wave];
       if (!document.querySelector('[data-attack]')) throw Error('Missing attack marker');
@@ -177,10 +177,24 @@ def road_labels(browser, base, captures, renderer):
         expect(runner).to_have_attribute('data-renderer',renderer,timeout=18000)
         if renderer=='3d':
             page.wait_for_function("() => { runnerStep();return document.querySelector('.runner').dataset.models==='ready'; }",polling=125,timeout=20000)
+        page.get_by_label('Nivel').select_option('1')
         page.get_by_label('Modalidad').select_option('mission')
         page.get_by_role('button',name='Iniciar nueva partida').click()
+        alert=page.locator('.runner-road-alert')
+        expect(alert).to_contain_text('Obras')
+        closed_lane=int(alert.inner_text().split('carril ')[1].split(' ')[0])
+        slider=page.get_by_role('slider',name='Posición del escuadrón')
+        steer=lambda value: slider.evaluate('''(input, position) => {
+            input.value=position;
+            input.dispatchEvent(new Event('input',{bubbles:true}));
+        }''',value)
+        dodge=width==390
+        steer((565 if closed_lane<4 else -565) if dodge else round((closed_lane-3.5)*215))
         page.evaluate('runnerStep(24)')
-        expect(page.get_by_text('Pod seguro +3 a la izquierda · Pod +10 entre coches')).to_be_visible()
+        expect(page.get_by_text('Pod seguro +3 a la izquierda · Pod +10 entre un socavón y obras')).to_be_visible()
+        troops=page.locator('[data-runner-troops]')
+        before=12 if dodge else 10
+        expect(troops).to_have_text(str(before))
         expect(page.locator('.runner-pod-labels').get_by_text('+3',exact=True)).to_be_visible()
         expect(page.locator('.runner-pod-labels').get_by_text('+10',exact=True)).to_be_visible()
         expect(page.locator('[data-runner-metrics]')).to_contain_text('Próximos drones')
@@ -189,6 +203,15 @@ def road_labels(browser, base, captures, renderer):
         page.locator('#toast').evaluate('(toast)=>toast.hidden=true')
         page.evaluate('window.scrollTo(0,0)')
         page.screenshot(path=captures/f'{width}-pods-{renderer}.png')
+        reward=10 if renderer=='3d' else 3
+        steer(322 if reward==10 else -322)
+        page.evaluate('runnerStep(24)')
+        counts=page.locator('.runner-team').evaluate('''team => [...team.querySelectorAll('b, small:not([hidden])')]
+            .map(element=>Number.parseInt(element.textContent,10)).reduce((total,units)=>total+units,0)''')
+        assert counts==before+reward,counts
+        page.evaluate('runnerStep(12)')
+        expect(troops).to_have_text(str(before+reward))
+        assert not writes,writes
         page.close()
         print(f'{width}×{height}, {renderer}: rótulos +3 y +10 simultáneos con el contador de la próxima patrulla.')
 

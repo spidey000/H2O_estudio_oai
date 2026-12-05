@@ -1,5 +1,6 @@
 import { effectClips, radioClips } from './runner-audio-clips.js';
 import { battlePower, rightChoice, runnerRoad } from './runner-model.js';
+import { roadImpact } from './runner-road.js';
 
 const assetPath = '/assets/runner/audio/';
 const clips = { effects: effectClips, voices: radioClips };
@@ -19,13 +20,16 @@ export function runnerTransitionAudio(before, after, event, gate, boss) {
   let voice;
   let priority = 1;
   if (event.type === 'drive') {
-    const kind = runnerRoad(gate,before)[before.road].kind;
-    if (kind==='supplies') effects.push(after.delta>0 ? 'pod-open' : after.delta<0 ? 'car-hit' : 'clear');
-    else if (kind==='convoy') effects.push(after.delta<0 ? 'car-hit' : 'clear');
+    const object = runnerRoad(gate,before)[before.road];
+    const {kind}=object;
+    if (kind==='supplies') {
+      const hit=roadImpact(object,event.value,before.troops);
+      effects.push(after.delta>0 ? 'pod-open' : after.delta<0 ? hit.kind==='car' ? 'car-hit' : 'rubble-hit' : 'clear');
+    } else if (kind==='convoy') effects.push(after.delta<0 ? 'car-hit' : 'clear');
     else if (kind==='fork') effects.push('portal-cross');
     else if (kind==='gap') effects.push('clear');
     else if (kind === 'pod') effects.push(after.delta > 0 ? 'pod-open' : 'pod-missed');
-    else effects.push(after.delta < 0 ? `${kind}-hit` : 'clear');
+    else effects.push(after.delta < 0 ? ['pothole','worksite'].includes(kind) ? 'rubble-hit' : `${kind}-hit` : 'clear');
   } else if (event.type === 'answer') {
     const correct = rightChoice(gate,event.value);
     if (event.value === null) effects.push('portal-missed');

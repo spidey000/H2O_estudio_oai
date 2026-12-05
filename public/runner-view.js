@@ -1,4 +1,4 @@
-import { RUNNER_NAME, RUNNER_KEY, RUNNER_PATH, RUNNER_VERSION, continuousSteering, timedRunner, runnerCourse, runnerEvent, restoreRunner, runnerAttempt, runnerRoad, neededReinforcements, runnerGate, gateTimeLimit, rightChoice, battlePower, defaultRunnerTimes, runnerFinished, runnerGuest, runnerPlayer } from './runner-model.js';
+import { RUNNER_NAME, RUNNER_KEY, RUNNER_PATH, RUNNER_VERSION, RUNNER_LAYOUT, continuousSteering, timedRunner, runnerCourse, runnerEvent, restoreRunner, runnerAttempt, runnerRoad, neededReinforcements, runnerGate, gateTimeLimit, rightChoice, battlePower, defaultRunnerTimes, runnerFinished, runnerGuest, runnerPlayer } from './runner-model.js';
 import { compareRecords, runnerRecord, runnerRules } from './runner-family.js';
 import { challengeLabels, emptyRunnerLearning, runnerDifficulty } from './runner-challenges.js';
 import { runnerFallback } from './runner-fallback.js';
@@ -15,7 +15,8 @@ const laneNames = ['izquierda', 'centro', 'derecha'];
 const gateSide = ROAD_HALF/2;
 const lateralSpeed = 14;
 const driveInstruction = 'Desliza sobre la calle o mantén pulsadas las flechas.';
-const roadNames = { car: 'Vehículo siniestrado', rubble: 'Escombros', trap: 'Trampa de Ultrón', pod: 'Pod de refuerzos' };
+const roadNames = { car: 'Vehículo siniestrado', rubble: 'Escombros', trap: 'Trampa de Ultrón', pod: 'Pod de refuerzos',
+  pothole:'Socavón', worksite:'Obras' };
 const approachDuration = APPROACH / SPEED;
 const crossingSpeed = SPEED * 1.65;
 const battleProgress = (travel,gate) => Math.min(1,travel*runnerSpeed(gate)/TRAVEL.battle);
@@ -161,21 +162,30 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     const form=controls.querySelector('.runner-config');
     const fields=new FormData(form);
     const level=Number(fields.get('level'));
-    return {tables,level,limit:times()[level-1],version:RUNNER_VERSION,mode:fields.get('race-mode'),guest:runnerGuest(fields.get('guest'))};
+    return {tables,level,limit:times()[level-1],version:RUNNER_VERSION,layout:RUNNER_LAYOUT,
+      mode:fields.get('race-mode'),guest:runnerGuest(fields.get('guest'))};
   }
 
   function refreshRecords() {
     if (!lobby) return;
     const details=controls.querySelector('.runner-family');
     const config=configuredRound();
-    const group=runnerRules(config);
-    visibleRecords=records().filter(record=>runnerRules(record)===group).sort(compareRecords);
-    const list=details.querySelector('ol');
-    const content=visibleRecords.map((record,index)=>`<li><strong>${escapeText(runnerPlayer(record))}</strong>${record.guest ? ' <small>Invitado</small>' : ''}
+    const renderGroup=(groupConfig,list)=>{
+      const rules=runnerRules(groupConfig);
+      const group=records().filter(record=>runnerRules(record)===rules).sort(compareRecords);
+      const offset=visibleRecords.length;
+      visibleRecords.push(...group);
+      const content=group.map((record,index)=>`<li><strong>${escapeText(runnerPlayer(record))}</strong>${record.guest ? ' <small>Invitado</small>' : ''}
       <span>${record.points} puntos · tramo ${record.stage}</span>
-      <button class="button secondary" type="button" data-replay="${index}">Intentar batir este récord</button></li>`).join('');
-    if (list.innerHTML!==content) list.innerHTML=content;
-    details.querySelector('p').hidden=visibleRecords.length>0;
+      <button class="button secondary" type="button" data-replay="${offset+index}">Intentar batir este récord</button></li>`).join('');
+      if (list.innerHTML!==content) list.innerHTML=content;
+      return group.length;
+    };
+    visibleRecords=[];
+    const current=renderGroup(config,details.querySelector('[data-current-records]'));
+    const previous=details.querySelector('[data-previous-records]');
+    previous.hidden=!renderGroup({...config,layout:undefined},previous.querySelector('ol'));
+    details.querySelector('p').hidden=current>0;
   }
 
   function recordToBeat(round) {
@@ -267,7 +277,9 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
         <p data-moving-help></p>
         <button type="submit" class="button ${state ? 'secondary' : 'primary'}" ${tables.length ? '' : 'disabled'}>Iniciar nueva partida</button>
       </form><details class="runner-family" open><summary>Clasificación familiar</summary>
-      <p>Todavía no hay resultados para estas tablas, nivel y tiempo.</p><ol></ol></details><details class="runner-credits"><summary>Créditos</summary>
+      <p>Todavía no hay resultados para estas tablas, nivel y tiempo en el recorrido actual.</p><ol data-current-records></ol>
+      <details data-previous-records hidden><summary>Récords del recorrido anterior</summary><ol></ol></details>
+      </details><details class="runner-credits"><summary>Créditos</summary>
       <p>Modelo articulado de Iron Man aportado al proyecto. Vehículos del <a href="https://kenney.nl/assets/car-kit">Car Kit de Kenney</a>. Pods, drones y animaciones de <a href="https://quaternius.com/">Quaternius</a> (CC0).</p></details>`;
       showLevelDescription();
       refreshRecords();
@@ -308,13 +320,13 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
         panel.innerHTML=`<div class="runner-fork" data-road-index="${state.road}">
           <h2>Elige tu ruta</h2><div class="runner-routes">${gate.routes.map(({challenge,jump},side)=>
             `<button type="button" data-route="${side}" aria-pressed="false"><strong>${challenge.table} × ${challenge.factor}</strong>
-            <small>${side===0 ? 'Izquierda' : 'Derecha'}${jump ? ' · Salto y coches' : gate.routes[1].jump ? ' · Calle lateral' : ''}</small></button>`).join('')}</div></div>`;
+            <small>${side===0 ? 'Izquierda' : 'Derecha'}${jump ? ' · Salto y obstáculos' : gate.routes[1].jump ? ' · Calle lateral' : ''}</small></button>`).join('')}</div></div>`;
         renderSteering('Toca una ruta o conduce hacia su lado.');
       } else {
-        const detail=object.kind==='supplies' ? `Pod seguro +${object.safe} a la izquierda · Pod +${object.risky} entre coches` :
+        const detail=object.kind==='supplies' ? `Pod seguro +${object.safe} a la izquierda · Pod +${object.risky} ${object.works ? 'entre un socavón y obras' : 'entre coches'}` :
           object.kind==='convoy' ? `Convoy desde la izquierda · Cruza hacia el carril ${object.lane+1}` :
           object.kind==='gap' ? 'Socavón delante · Salto con propulsores' : object.tail!==undefined
-          ? `Dos coches · carriles ${object.lane+1} y ${object.tail+1}`
+          ? `${object.kind==='car' ? 'Dos coches' : object.kind==='pothole' ? 'Socavones' : roadNames[object.kind]} · carriles ${object.lane+1} y ${object.tail+1}`
           : `${roadNames[object.kind]} · ${object.continuous ? `carril ${object.lane+1} de 6` : laneNames[object.lane]}`;
         panel.innerHTML = `<p class="runner-road-alert" data-road-index="${state.road}"${object.kind==='gap' ? ' data-gap' : ''} role="status">${detail}${delta}</p>`;
         renderSteering(object.kind==='gap' ? 'El escuadrón encenderá los propulsores al llegar al borde.' : driveInstruction);
@@ -400,7 +412,8 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   const needsRescue = () => !state.detour && state.troops <= battlePower(state);
   const announceRoad = () => {
     const {kind}=atObstacle(currentGate());
-    audio.effect(kind==='fork' ? 'compare' : kind==='gap' ? 'trap-ahead' : kind==='supplies' ? 'pod-ahead' : kind==='convoy' ? 'car-ahead' : `${kind}-ahead`);
+    audio.effect(kind==='fork' ? 'compare' : ['gap','pothole'].includes(kind) ? 'trap-ahead' : kind==='worksite' ? 'rubble-ahead' :
+      kind==='supplies' ? 'pod-ahead' : kind==='convoy' ? 'car-ahead' : `${kind}-ahead`);
   };
 
   function commit(event) {
@@ -608,7 +621,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
       const notice=panel.querySelector('[data-gap]');
       if (notice) notice.textContent='Propulsores encendidos';
       const instruction=controls.querySelector('.runner-instruction');
-      if (notice && instruction) instruction.textContent='Al aterrizar, cambia de carril para esquivar los coches.';
+      if (notice && instruction) instruction.textContent='Al aterrizar, cambia de carril para esquivar los obstáculos.';
     }
     airborne=lift>0;
     view.toggleAttribute('data-airborne',airborne);
@@ -658,7 +671,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     if (!config.tables.length || ![1,2,3].includes(config.level)) return;
     const id=crypto.randomUUID();
     const priorLearning=replay ? {learning:replay.learning,inverse:replay.inverse} : config.guest ? {learning:emptyRunnerLearning,inverse:false} : learning();
-    run = { ...config,...(replay ? {tables:replay.tables,level:replay.level,limit:replay.limit,mode:replay.mode} : {}),
+    run = { ...config,...(replay ? {tables:replay.tables,level:replay.level,limit:replay.limit,mode:replay.mode,layout:replay.layout} : {}),
       id,seed:replay?.seed ?? id,elapsed:0,events:[],position:0,travel:0,...priorLearning };
     targetRecord=recordToBeat(run);
     run.goal=targetRecord ? {points:targetRecord.points,stage:targetRecord.stage} : null;

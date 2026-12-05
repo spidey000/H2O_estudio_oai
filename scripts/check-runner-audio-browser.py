@@ -56,10 +56,10 @@ def verify(browser, base, captures):
     slider = page.get_by_role('slider', name='Posición del escuadrón')
     answers = page.locator('.runner-portals button')
     gates, effects, voices = page.evaluate('''async id => {
-      const {runnerCourse,runnerGate,runnerRoad,RUNNER_VERSION}=await import('/runner-model.js');
+      const {runnerCourse,runnerGate,runnerRoad,RUNNER_VERSION,RUNNER_LAYOUT}=await import('/runner-model.js');
       const {propX,steerCm}=await import('/runner-road.js');
       const {effectClips,radioClips}=await import('/runner-audio-clips.js');
-      const course=runnerCourse({id,tables:[6],level:1,version:RUNNER_VERSION});
+      const course=runnerCourse({id,tables:[6],level:1,version:RUNNER_VERSION,layout:RUNNER_LAYOUT});
       const gates=course.slice(0,2).map((entry,index)=>{
         const state={index,phase:'road',branch:entry.routes ? 0 : undefined};
         const gate=runnerGate(course,state);
@@ -85,7 +85,7 @@ def verify(browser, base, captures):
     cue('start')
     cue('ready', radio=True)
     for index, gate in enumerate(gates):
-        cars = 0
+        impacts = 0
         for road_index, item in enumerate(gate['road']):
             alert = page.locator(f'.runner-road-alert[data-road-index="{road_index}"]')
             if item['kind']=='fork':
@@ -95,12 +95,12 @@ def verify(browser, base, captures):
             if item['kind']=='supplies':
                 steer(0)
                 continue
-            if index==0 and item['kind']=='car' and cars<2:
+            if index==0 and item['kind'] in {'pothole','worksite'} and impacts<2:
                 steer(item['x'])
-                cars += 1
-                expect(page.locator('[data-runner-troops]')).to_have_text(str(12-2*cars), timeout=14000)
-                cue('car-hit')
-                if cars==2:
+                impacts += 1
+                expect(page.locator('[data-runner-troops]')).to_have_text(str(12-2*impacts), timeout=14000)
+                cue('rubble-hit')
+                if impacts==2:
                     page.wait_for_timeout(450)
                     capture('escuadron-pequeno')
             else:
