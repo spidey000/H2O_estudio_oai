@@ -214,6 +214,9 @@ export function runnerGate(course,state,index=state.index) {
 export const rightChoice = (gate,value) => value === (gate.correct ?? gate.product);
 export const gateTimeLimit = gate => gate.duration ?? MOVING_GATE_MS;
 export const battlePower = state => Math.ceil(state.drones * 100 / (100-(state.protection ?? 0)));
+export const runnerAttackLoss = (state, gate, position) =>
+  gate.attacks[state.wave].some(lane=>Math.abs(position/100-laneX(lane))<1.075)
+    ? Math.min(state.troops,3+gate.stage) : 0;
 
 export function portalResult(gate, troops, value) {
   const correct=rightChoice(gate,value);
@@ -307,8 +310,7 @@ function transition(state, event, course, { limit, version },gate=runnerGate(cou
   }
   if (state.phase==='battle' && gate.attacks && type==='evade') {
     if (!isInteger(value,-MAX_STEER,MAX_STEER) || state.wave>=gate.attacks.length) return null;
-    const struck=gate.attacks[state.wave].some(lane=>Math.abs(value/100-laneX(lane))<1.075);
-    const damage=struck ? Math.min(state.troops,3+gate.stage) : 0;
+    const damage=runnerAttackLoss(state,gate,value);
     const last=state.wave===gate.attacks.length-1;
     const contact=last ? Math.min(state.troops-damage,battlePower(state)) : 0;
     if (gate.gradual && last && state.troops>damage) {

@@ -1,5 +1,5 @@
 import { DEFAULT_RUNNER_SPEED, RUNNER_NAME, RUNNER_KEY, RUNNER_PATH, RUNNER_VERSION, RUNNER_LAYOUT, continuousSteering, timedRunner, runnerCourse, runnerEvent, restoreRunner, runnerAttempt, runnerRoad, neededReinforcements, runnerGate, gateTimeLimit, rightChoice, battlePower, defaultRunnerTimes, runnerFinished, runnerGuest, runnerPlayer } from './runner-model.js';
-import { compareRecords, runnerRecord, runnerRules } from './runner-family.js';
+import { compareRecords, recordRunnerBattle, runnerRecord, runnerRules } from './runner-family.js';
 import { challengeLabels, emptyRunnerLearning, runnerDifficulty } from './runner-challenges.js';
 import { runnerFallback } from './runner-fallback.js';
 import { runnerOverlays } from './runner-overlays.js';
@@ -41,6 +41,7 @@ const defeated = state => state?.phase === 'defeat' || state?.phase === 'retreat
 const finished = state => runnerFinished(state) || defeated(state);
 const escapeText = text => String(text).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
 const portalAt = x => Math.abs(x) < .24 ? null : x < 0 ? 0 : 1;
+const battleOutcome = { active:'En combate', won:'Victoria', lost:'Derrota', ended:'Interrumpido' };
 export { RUNNER_NAME, RUNNER_KEY, RUNNER_PATH };
 
 export function runnerLink(icon, table) {
@@ -82,6 +83,10 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     </div>
     <div class="runner-controls"></div>
     <button class="button secondary runner-end" type="button" data-runner="end" hidden>Terminar y guardar puntuación</button>
+    <details class="runner-family runner-battle-log" hidden>
+      <summary>Registro de combates</summary>
+      <ol></ol>
+    </details>
     <dialog class="runner-review" aria-labelledby="runner-review-title" aria-describedby="runner-review-solution">
       <div class="runner-review-card">
         ${reactor(true)}
@@ -125,11 +130,15 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   const patrolCount = metrics.querySelector('[data-runner-next-drones]');
   const overlays = runnerOverlays(root.querySelector('.runner-field'));
   const audio = makeRunnerAudio({ settings:audioSettings, paused:() => paused() || document.hidden });
+  const battleHistory = root.querySelector('.runner-battle-log');
+  const battles = [];
+  let battleLogChanged = true;
   let run = saved;
   let course = run && runnerCourse(run);
   let track = newTrack();
   let state = run && restoreRunner(run, course, (previous, gate, event, next) => {
     track = recordTravel(track, previous, gate, event, previous.index === course.length - 1,next);
+    recordRunnerBattle(battles,previous,gate,event,next,gate.boss ?? previous.index===course.length-1);
   });
   let lobby = true;
   let visibleRecords=[];
@@ -402,8 +411,28 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     award.textContent=`${label}. Más ${points} puntos. Total: ${pointsFormat.format(state.points)} puntos.`;
   }
 
+  function renderBattleLog() {
+    battleHistory.hidden=!active() || !battles.length;
+    if (battleHistory.hidden || !battleLogChanged) return;
+    battleLogChanged=false;
+    const stageLength=runnerDifficulty[run.level-1].count;
+    battleHistory.querySelector('ol').innerHTML=battles.toReversed().map(battle=>{
+      const location=run.mode==='endless' ? `Tramo ${battle.stage}, cruce ${battle.index%stageLength+1}` : `Cruce ${battle.index+1}`;
+      const resolved=battle.outcome==='won' || battle.outcome==='lost';
+      return `<li><strong>${battle.boss ? 'Ultrón' : 'Patrulla'} · ${location}</strong>
+        <b data-battle-outcome="${battle.outcome}">${battleOutcome[battle.outcome]}</b>
+        <span>Entrada · ${battle.allies} aliados frente a ${battle.drones} drones</span>
+        ${battle.protection ? `<span>Escudo al ${battle.protection}% · Mínimo al contacto: ${battle.contactCost+1} aliados</span>` : ''}
+        ${battle.attackLosses ? `<span>Disparos de Ultrón · ${battle.attackLosses} bajas, ${battle.allies-battle.attackLosses} aliados en pie</span>` : ''}
+        ${resolved ? `<span>Bajas en el choque · ${battle.allies-battle.alliesRemaining-battle.attackLosses} aliados y ${battle.drones-battle.dronesRemaining} drones</span>
+          <span>Supervivientes · ${battle.alliesRemaining} aliados y ${battle.dronesRemaining} drones</span>` : ''}</li>`;
+    }).join('');
+  }
+
   function render(focus = false) {
     hud.hidden = !active();
+    renderBattleLog();
+    if (!battleHistory.hidden && focus && finished(state)) battleHistory.open=true;
     view.querySelector('.runner-end').hidden=!active() || run.mode!=='endless' || finished(state);
     view.dataset.phase = lobby ? 'lobby' : defeated(state) ? 'defeat' : atGate() && !deciding() ? 'approach' : state.phase;
     view.toggleAttribute('data-family-result',active() && run.version===RUNNER_VERSION && finished(state));
@@ -504,11 +533,11 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
       const rescue = needsRescue();
       panel.innerHTML = heading(rescue ? 'Desvío de rescate' : boss ? 'Núcleo de Ultrón' : 'Preparando el combate',
         rescue ? `Hay un pod con +${neededReinforcements(state.troops,battlePower(state))} soldados por delante.` :
-          state.protection ? `Escudo al ${state.protection}%` : '');
+          state.protection ? shieldBattleMinimum() : '');
       renderSteering(rescue ? 'Sigue al escuadrón por el desvío.' : 'El escuadrón entra en combate.');
     } else if (state.phase === 'battle') {
       const lanes=gate.attacks?.[state.wave];
-      panel.innerHTML = heading('Batalla de armaduras', `<b data-battle-count></b>${state.protection ? `<br>Escudo de Ultrón al ${state.protection}%` : ''}${lanes
+      panel.innerHTML = heading('Batalla de armaduras', `<b data-battle-count></b>${state.protection ? `<br>${shieldBattleMinimum()}` : ''}${lanes
         ? `<br><strong data-attack>Ultrón apunta a los carriles ${numberList.format(lanes.map(lane=>String(lane+1)))}</strong>` : ''}`);
       renderSteering(lanes ? 'Sal de los carriles marcados antes del disparo.' : 'La formación sigue avanzando.');
     } else if (state.phase === 'retreat' && !defeated(state)) {
@@ -538,6 +567,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     }
   }
 
+  const shieldBattleMinimum = () => `Escudo al ${state.protection}% · Mínimo al contacto: ${battlePower(state)+1} aliados`;
   const needsRescue = () => !state.detour && state.troops <= battlePower(state);
   const announceRoad = () => {
     const {kind}=atObstacle(currentGate());
@@ -555,6 +585,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     audio.transition(runnerTransitionAudio(state,next.state,event,gate,boss));
     const delta = (event.type==='evade' ? next.state.contactStart ?? next.state.troops : next.state.troops) - state.troops;
     track = recordTravel(track,state,gate,event,boss,next.state);
+    if (recordRunnerBattle(battles,state,gate,event,next.state,boss)) battleLogChanged=true;
     distance = track.distance;
     if (['drive','answer','evade'].includes(event.type)) overlays.change(delta,distance,teamX);
     if (event.type==='evade') {
@@ -820,6 +851,8 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     course = runnerCourse(run);
     state = restoreRunner(run, course);
     track = newTrack();
+    battles.length=0;
+    battleHistory.open=false;
     overlays.clear();
     scoreEffects.replaceChildren();
     award.textContent='';

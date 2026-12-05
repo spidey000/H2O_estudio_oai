@@ -178,3 +178,7 @@ Dial Stark con +100 por un acierto. [Vista 3D a 390 px](../captures/deploy-59680
 Corrección a pantalla completa con cuenta atrás. [Portal incorrecto a 390 px](../captures/deploy-47c5033/18-correccion-pantalla-completa-390.jpg) · [Respuesta escrita incorrecta a 320 px](../captures/deploy-47c5033/18-correccion-pantalla-completa-320.jpg)
 
 Aviso rojo de 55 drones y aparición de la formación al entrar en combate. [Aviso 3D a 390 px](../captures/deploy-284e033/18-aviso-patrulla-390.jpg) · [Combate 3D a 390 px](../captures/deploy-284e033/18-patrulla-en-combate-390.jpg) · [Aviso en vista simplificada a 320 px](../captures/deploy-284e033/18-aviso-patrulla-320.jpg) · [Combate en vista simplificada a 320 px](../captures/deploy-284e033/18-patrulla-en-combate-320.jpg)
+
+## Registro de combates
+
+La sección desplegable «Registro de combates» aparece bajo los controles tras el primer encuentro y se abre al llegar al resumen. Ordena los encuentros del más reciente al más antiguo. Muestra entrada, escudo, mínimo de aliados al contacto, bajas por disparos, bajas en el choque y supervivientes. Durante el combate solo muestra las bajas de disparos ya confirmadas. La sección recupera sus datos al reanudar la misma partida.

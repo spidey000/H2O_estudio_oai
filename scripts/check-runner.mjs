@@ -621,3 +621,27 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
   assert.equal(runnerTransitionAudio({phase:'battle'},{phase:'complete'},{type:'continue'},gate,true).voice,'mission-win');
   console.log('Efectos y voces de los cinco retos, batalla y cámara adaptativa verificados.');
 }
+
+{
+  const { recordRunnerBattle } = await import('../public/runner-family.js');
+  const { laneX, steerCm } = await import('../public/runner-road.js');
+  for (const [allies, protection, position, outcome, survivors, attackLosses, dronesRemaining, cost] of [
+    [11, 0, steerCm(laneX(5)), 'won', 1, 0, 0, 10],
+    [11, 25, steerCm(laneX(5)), 'lost', 0, 0, 2, 14],
+    [12, 0, steerCm(laneX(2)), 'lost', 0, 4, 2, 10]
+  ]) {
+    let run={version:RUNNER_VERSION,events:[]};
+    let state={phase:'rally',index:0,stage:1,troops:allies,drones:10,protection,lost:0,points:0};
+    const gate={boss:true,modern:true,gradual:true,stage:1,attacks:[[2]]};
+    const log=[];
+    for (const event of [{type:'fight'},{type:'evade',value:position},{type:'continue'}]) {
+      const {run:updated,state:next}=runnerEvent(run,[gate],state,event);
+      recordRunnerBattle(log,state,gate,event,next,true);
+      run=updated;
+      state=next;
+    }
+    assert.deepEqual(log,[{index:0,stage:1,boss:true,allies,drones:10,protection,contactCost:cost,
+      attackLosses,outcome,alliesRemaining:survivors,dronesRemaining}]);
+  }
+  console.log('Registro de victoria y derrotas por escudo o disparos, con superioridad numérica inicial.');
+}

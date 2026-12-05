@@ -1,10 +1,31 @@
-import { DEFAULT_RUNNER_SPEED, RUNNER_VERSION, restoreRunner, runnerCourse, runnerFinished } from './runner-model.js';
+import { DEFAULT_RUNNER_SPEED, RUNNER_VERSION, battlePower, restoreRunner, runnerAttackLoss, runnerCourse, runnerFinished } from './runner-model.js';
 
 export const runnerRules = round => JSON.stringify([round.version,round.mode,round.level,round.limit,
   [...round.tables].sort((a,b)=>a-b),...(round.layout ? [round.layout] : []),
   ...((round.speedPercent ?? DEFAULT_RUNNER_SPEED)===DEFAULT_RUNNER_SPEED ? [] : [round.speedPercent])]);
 export const compareRecords = (a,b) => b.points-a.points || b.stage-a.stage;
 const recordKey = record => JSON.stringify([runnerRules(record),record.guest.toLocaleLowerCase('es')]);
+
+export function recordRunnerBattle(log, previous, gate, event, next, boss) {
+  if (event.type==='fight') {
+    log.push({
+      index:previous.index, stage:previous.stage ?? 1, boss,
+      allies:previous.troops, drones:previous.drones, protection:previous.protection ?? 0,
+      contactCost:battlePower(previous), attackLosses:0, outcome:'active'
+    });
+    return true;
+  }
+  if (previous.phase!=='battle') return false;
+  const encounter=log.at(-1);
+  if (event.type==='evade') encounter.attackLosses+=runnerAttackLoss(previous,gate,event.value);
+  if (next.phase==='ended') encounter.outcome='ended';
+  else if (next.phase!=='battle') {
+    encounter.outcome=next.troops>0 ? 'won' : 'lost';
+    encounter.alliesRemaining=next.troops;
+    encounter.dronesRemaining=encounter.drones-next.dronesBeaten;
+  }
+  return true;
+}
 
 export function runnerRecord(run, state=restoreRunner(run,runnerCourse(run))) {
   if (run.version!==RUNNER_VERSION || !runnerFinished(state)) return null;

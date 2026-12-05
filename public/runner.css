@@ -92,6 +92,9 @@
 .runner-family ol { padding-inline-start: 1.5rem; margin: .25rem 0; }
 .runner-family li { padding: .4rem 0; border-top: 1px solid #334956; overflow-wrap: anywhere; }
 .runner-family li > span { display: block; color: var(--stark-muted); font-size: .86rem; }
+.runner-battle-log li > b { margin-inline-start: .45rem; color: var(--stark-gold-light); font-size: .8rem; }
+.runner-battle-log [data-battle-outcome="won"] { color: var(--stark-success); }
+.runner-battle-log [data-battle-outcome="lost"] { color: var(--stark-error); }
 .runner-family li button { margin-top: .33rem; }
 .runner-end { min-height: 44px; }
 .runner-review {

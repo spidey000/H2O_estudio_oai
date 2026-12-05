@@ -76,6 +76,8 @@ Cada dron de patrulla neutraliza a un aliado. Las capas activas del escudo aumen
 
 La semilla y las decisiones reproducen el recorrido y la fuerza de las patrullas al reanudar. En tablas con productos pequeños, un premio de +1 o +2 puede decidir un combate. Para cada recorrido publicado, verificar al menos una ruta ganadora con un error previo y conducción limpia. La configuración debe poner en riesgo el paso directo cuando se pierde un premio importante. Un buen escuadrón puede absorber errores de conducción ocasionales.
 
+El **Registro de combates**, bajo los controles y en el resumen final, muestra la entrada de ambos bandos, el escudo, las bajas por disparos de Ultrón, las bajas durante el choque y los supervivientes. Si quedan capas, el mínimo para ganar al contacto es `ceil(drones × 100 / (100 − protección)) + 1`. Ese mínimo se compara con las armaduras que quedan después de los disparos. Durante un combate en curso se muestran las cifras iniciales y los disparos confirmados. Al reanudar, el registro se reconstruye a partir de los eventos guardados de esa partida. Los récords familiares guardan la puntuación y el tramo, con lo que sirven para repetir un recorrido con su semilla.
+
 El guardado permite retomar la carrera en el tramo actual. Las respuestas ya confirmadas se conservan en el historial y una reconexión nunca registra de nuevo el mismo evento.
 
 ## 5. Ejemplo histórico de equilibrio · Avenida de la torre Stark
