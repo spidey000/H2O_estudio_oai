@@ -263,6 +263,18 @@
       "sha256": "689de84688ad97c8811c443ad5a5af7559573103cc793cd294741d860e991575"
     },
     {
+      "path": "captures/deploy-992deb2/18-combate-reanudado.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 83722,
+      "sha256": "e9f994fc5d93f286350fef1f2e8a618d08cb9098317d5dcdcba9f300a76097b8"
+    },
+    {
+      "path": "captures/deploy-992deb2/18-resultado.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 90574,
+      "sha256": "35d31379c7bea1907ea68e591bfbdbc757467af0a750e3a4f23c12dd8cfa6f99"
+    },
+    {
       "path": "captures/deploy-a77dc22/18-batalla-continua.jpg",
       "role": "verified-deployment-capture",
       "bytes": 95823,

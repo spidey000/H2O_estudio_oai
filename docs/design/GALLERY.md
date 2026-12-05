@@ -98,3 +98,5 @@ Las capturas originales tienen 390 px CSS de anchura, DPR 2, y altura completa c
 [Núcleo activo durante el combate final](captures/deploy-2c514b6/18-nucleo-activo.jpg) · [Núcleo apagado y resultado de la misión](captures/deploy-2c514b6/18-nucleo-apagado.jpg).
 
 [Portales tras un gesto vertical en móvil](captures/deploy-e106caf/18-portales-tras-desplazar.jpg) · [Desplazamiento en pantalla baja](captures/deploy-e106caf/18-portales-pantalla-baja.jpg) · [Resultado de la carrera de prueba](captures/deploy-e106caf/18-resultado.jpg).
+
+[Combate reanudado con bajas aliadas y enemigas separadas](captures/deploy-992deb2/18-combate-reanudado.jpg) · [Resultado de la carrera reanudada](captures/deploy-992deb2/18-resultado.jpg).
