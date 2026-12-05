@@ -239,6 +239,30 @@
       "sha256": "bc7be3ef0cd81d2a96491d8a46339c86ac460960199c01cb42a9a40fe56cdcf0"
     },
     {
+      "path": "captures/deploy-75362d4/18-patrulla-mixta.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 86033,
+      "sha256": "4e44ab2daaedfcd09e4fb1cc99cd07598141d3380374c72d61584c17f4b10117",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/deploy-75362d4/18-pods-scifi.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 91378,
+      "sha256": "9da121814915bf917c75930a9517599558e3d2592b14ca2f78aa047c04a08566",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/deploy-75362d4/18-vehiculos-oxidados.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 87508,
+      "sha256": "69830c36de27248b10ac8baaf35c5de7a182a9e3f0e156e2fe3b3e423356f2e5",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/deploy-7a66210/18-babylon-combate.jpg",
       "role": "verified-deployment-capture",
       "bytes": 77743,

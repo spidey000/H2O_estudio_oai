@@ -108,3 +108,5 @@ Las capturas originales tienen 390 px CSS de anchura, DPR 2, y altura completa c
 [Inicio tras deslizar sobre la escena](captures/deploy-f650b48/18-inicio-desplazado.jpg) · [Resumen tras deslizar sobre la escena](captures/deploy-f650b48/18-resumen-desplazado.jpg) · [Resultado completo](captures/deploy-f650b48/18-resultado.jpg).
 
 [Transporte de rescate Stark](captures/deploy-6bfb3e1/18-transporte-stark.jpg) · [Portales en marcha en Avanzado](captures/deploy-6bfb3e1/18-portales-en-marcha.jpg) · [Derrota y reintento](captures/deploy-6bfb3e1/18-mision-fallida.jpg).
+
+[Vehículos de Kenney oxidados](captures/deploy-75362d4/18-vehiculos-oxidados.jpg) · [Cofres Sci-Fi y refuerzos](captures/deploy-75362d4/18-pods-scifi.jpg) · [Armaduras y drones en la patrulla](captures/deploy-75362d4/18-patrulla-mixta.jpg).

@@ -65,3 +65,5 @@ Verificación en pantallas bajas con los portales de 100 y 90. [Vertical a 320 �
 Verificación del desplazamiento táctil en producción, con datos aislados en modo Administrador. [Inicio a 320 × 400 px](../captures/deploy-f650b48/18-inicio-desplazado.jpg) · [Resumen a 390 × 844 px](../captures/deploy-f650b48/18-resumen-desplazado.jpg) · [Resultado en página completa](../captures/deploy-f650b48/18-resultado.jpg)
 
 Verificación en producción a 390 × 844 px, con datos aislados en modo Administrador. [Transporte de rescate Stark](../captures/deploy-6bfb3e1/18-transporte-stark.jpg) · [Multiplicación con el escuadrón en marcha](../captures/deploy-6bfb3e1/18-portales-en-marcha.jpg) · [Derrota y reintento](../captures/deploy-6bfb3e1/18-mision-fallida.jpg)
+
+Verificación de los nuevos modelos en producción a 390 × 844 px. [Vehículos oxidados](../captures/deploy-75362d4/18-vehiculos-oxidados.jpg) · [Pods Sci-Fi y refuerzos](../captures/deploy-75362d4/18-pods-scifi.jpg) · [Patrulla mixta en combate](../captures/deploy-75362d4/18-patrulla-mixta.jpg)
