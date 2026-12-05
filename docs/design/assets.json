@@ -309,6 +309,38 @@
       "height": 554
     },
     {
+      "path": "captures/deploy-284e033/18-aviso-patrulla-320.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 62871,
+      "sha256": "c13e442b07311358999f74eb2f99b8bf1a5c48803af532f2366cc4caec49195d",
+      "width": 320,
+      "height": 620
+    },
+    {
+      "path": "captures/deploy-284e033/18-aviso-patrulla-390.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 89775,
+      "sha256": "e70636ac0943a814b6e075870cfb3c984de92ad0031c0d524eacc185fa3a8882",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/deploy-284e033/18-patrulla-en-combate-320.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 60383,
+      "sha256": "2d5b02064036f478f477414f88e138be76241b04e8a1f10a5f78a37a7d8e14b2",
+      "width": 320,
+      "height": 620
+    },
+    {
+      "path": "captures/deploy-284e033/18-patrulla-en-combate-390.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 87194,
+      "sha256": "f46f5aadc9c3f15862ee53700c9f59d51e96f66930528ebc8379829c2b8ee450",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/deploy-2c514b6/18-nucleo-activo.jpg",
       "role": "verified-deployment-capture",
       "bytes": 82575,
