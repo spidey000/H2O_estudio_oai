@@ -20,6 +20,8 @@ El arrastre continúa al pasar de un tramo de conducción a la aproximación al 
 
 Cada formación lleva su total encima, con cian para las armaduras aliadas y rojo para los drones. El marcador enemigo se ve desde la aproximación. Cuando hay refuerzos o bajas aparecen cifras flotantes, con un halo y chispas en la calzada. Durante el combate bajan ambos totales conforme salen las unidades de sus formaciones. Las armaduras aliadas tienen placas rojas y doradas con reactor cian. Los drones tienen placas metálicas, casco de puntas cortas y luces rojas.
 
+En Babylon.js, el núcleo ocupa un punto fijo de la calle durante el combate final. Con la misión cumplida, permanece en ese punto con su luz apagada, incluso al volver a abrir el último resultado.
+
 La semilla y las decisiones guardadas permiten reconstruir la partida en otro dispositivo. El modo Administrador usa una partida de prueba. Los fallos de conducción y el tiempo agotado quedan en el estado del juego. Las respuestas elegidas aparecen en Mi progreso como selección de portales.
 
 El vehículo carga un modelo de Kenney. Iron Man utiliza la malla de Aneeq Ayounas adaptada con texturas y articulaciones. Los drones conservan el modelo de H2O. Los rascacielos y los obstáculos restantes usan geometría propia. En dispositivos sin WebGL 2, el juego ofrece una vista simplificada y la identifica en pantalla. [Créditos de recursos](../../../public/assets/runner/CREDITS.md)

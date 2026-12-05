@@ -54,7 +54,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
   let course = run && runnerCourse(run);
   let track = newTrack();
   let state = run && restoreRunner(run, course, (previous, gate, event) => {
-    track = recordTravel(track, previous, gate, event);
+    track = recordTravel(track, previous, gate, event, previous.index === course.length - 1);
   });
   let lobby = true;
   let targetX = 0;
@@ -202,7 +202,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     const phaseChanged = state.phase !== next.state.phase;
     const gate = course[state.index];
     const delta = next.state.troops - state.troops;
-    track = recordTravel(track, state, gate, event);
+    track = recordTravel(track, state, gate, event, state.index === course.length - 1);
     distance = track.distance;
     if (event.type === 'drive' || event.type === 'answer') overlays.change(delta,distance,teamX);
     if (state.phase === 'battle') battleLosses(Math.min(state.before,gate.drones),true);
@@ -346,7 +346,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     const drones = enemyVisible ? gate.drones - lost : 0;
     const points = paint({ phase, choosing: deciding(), distance, teamX, moving, ...world,
       troops, recruitment, drones, battleTime, enemyZ, dt: Math.min(dt,66),
-      impacts: overlays.impacts(distance), final: state?.index === course?.length-1 });
+      impacts: overlays.impacts(distance) });
     overlays.render(points,formed,drones,recruitment.incoming,active());
     if (points.models) view.dataset.models = 'ready';
     if (points.portals.length === 2 && phase === 'gate') {

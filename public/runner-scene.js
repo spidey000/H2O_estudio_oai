@@ -112,10 +112,10 @@ export function runnerScene(canvas) {
   const pods=Array.from({length:10},()=>pod(scene,palette,null));
   const allies=squad(scene,palette);
   const hostiles=squad(scene,palette,true);
-  const core=block(scene,null,palette.steel,0,1.8,-7,4.2,3.8,2.4);
-  const iris=hoop(scene,core,palette.red,2.27);
+  const coreMesh=block(scene,null,palette.steel,0,1.8,0,4.2,3.8,2.4);
+  const iris=hoop(scene,coreMesh,palette.red,2.27);
   iris.rotation.x=Math.PI/2; iris.position.z=1.23;
-  const coreLight=block(scene,core,palette.amber,0,0,1.32,.68,.78,.1);
+  const coreLight=block(scene,coreMesh,palette.amber,0,0,1.32,.68,.78,.1);
   const texture=sparkTexture(scene);
   const gains=blast(scene,texture,'#8cffcd',palette.gain);
   const losses=blast(scene,texture,'#ff8065',palette.damage);
@@ -130,7 +130,7 @@ export function runnerScene(canvas) {
   };
   const portalLabels = z => [-1,1].map(side=>viewPoint(side*ROAD_HALF/2,1.47,z+.50));
 
-  function draw({ phase, choosing, distance, teamX, moving, troops, drones, objects, supply, portal, upcoming, recruitment, battleTime, enemyZ, impacts, final }) {
+  function draw({ phase, choosing, distance, teamX, moving, troops, drones, objects, supply, portal, upcoming, recruitment, battleTime, enemyZ, impacts, core }) {
     if (!canvas.clientWidth || !canvas.clientHeight || context.isContextLost()) return {portals:[], previews:[]};
     if (canvas.clientWidth!==width || canvas.clientHeight!==height) {
       width=canvas.clientWidth; height=canvas.clientHeight;
@@ -160,10 +160,14 @@ export function runnerScene(canvas) {
     });
     const combat=phase==='battle';
     const enemyX=combat?teamX*Math.min(.96,battleTime*1.65):0;
-    core.setEnabled(Boolean(final && (drones || phase==='complete')));
-    core.position.set(enemyX,1.8,drones?enemyZ-4.9:-11);
-    iris.rotation.z=distance*.21;
-    coreLight.scaling.setAll(combat?1+.16*Math.sin(distance*2):1);
+    coreMesh.setEnabled(Boolean(core));
+    if (core) {
+      coreMesh.position.z=core.z;
+      iris.material=core.shutDown ? palette.gravel : palette.red;
+      iris.rotation.z=distance*.21;
+      coreLight.material=core.shutDown ? palette.steel : palette.amber;
+      coreLight.scaling.setAll(combat && !reduce.matches ? 1+.16*Math.sin(distance*2) : 1);
+    }
     allies.draw(troops,teamX,0,distance,moving && !reduce.matches,recruitment,combat?battleTime:0);
     hostiles.draw(drones,enemyX,enemyZ,distance,(combat || moving && enemyZ>-22) && !reduce.matches,null,combat?battleTime:0);
     gains(reduce.matches?[]:impacts.filter(impact=>impact.gain),!moving);

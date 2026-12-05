@@ -166,8 +166,18 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
     const action = event => {
       const next = runnerEvent(run,course,state,event);
       assert(next,`${event.type} failed at ${state.phase}`);
-      track=recordTravel(track,state,course[state.index],event);
+      const final = state.index === course.length-1;
+      const previousCore = track.coreAt;
+      const beforeFinish = next.state.phase === 'complete'
+        ? roadFrame(track,state,course[state.index],track.distance + TRAVEL.battle).core : null;
+      track=recordTravel(track,state,course[state.index],event,final);
       ({run,state}=next);
+      if (final && event.type === 'fight') assert(Math.abs(track.coreAt - previousCore) < 1e-8);
+      if (beforeFinish) {
+        assert.equal(beforeFinish.shutDown,false);
+        const afterFinish = roadFrame(track,state,null,track.distance).core;
+        assert.deepEqual(afterFinish,{ z:beforeFinish.z, shutDown:true });
+      }
     };
     assert.equal(runnerEvent(run,course,state,{type:'drive',value:MAX_STEER+1}),null);
     for (let i=0;i<course.length;i++) {
@@ -197,9 +207,13 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
     const saved=cleanRunner(JSON.parse(JSON.stringify({...run,position:-318,travel:701})));
     assert.equal(saved.position,-318);
     assert.equal(saved.travel,701);
-    assert.deepEqual(restoreRunner(saved,runnerCourse(saved)),state);
+    let replayed=newTrack();
+    assert.deepEqual(restoreRunner(saved,runnerCourse(saved),(previous,gate,event) => {
+      replayed=recordTravel(replayed,previous,gate,event,previous.index === course.length-1);
+    }),state);
+    assert.deepEqual(replayed,track);
     races++;
   }
   assert.equal(occupied.size,6);
-  console.log(`${races} partidas de seis carriles con colisiones continuas, recuperación y posiciones guardadas.`);
+  console.log(`${races} partidas de seis carriles con colisiones continuas, recuperación y núcleo visible al terminar o reanudar.`);
 }

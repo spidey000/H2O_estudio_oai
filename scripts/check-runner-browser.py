@@ -143,10 +143,16 @@ def verify(browser, base, captures, width, height, webgl, private_model=None):
                 return Number(enemies) < total && count === `${allies} soldados · ${enemies} drones`;
             }''', arg=gate['drones'], timeout=4000)
             if index==1: capture('combate')
+            if index==len(gates)-1: capture('nucleo-activo')
         expect(runner).to_have_attribute('data-phase','complete' if index==len(gates)-1 else 'road',timeout=15000)
     if rounds>1:
-        expect(page.locator('.runner-results')).to_contain_text(f'{rounds-1}/{rounds}')
+        results = page.locator('.runner-results')
+        expect(results).to_contain_text(f'{rounds-1}/{rounds}')
+        score = results.inner_text()
         capture('mision-cumplida', full_page=True)
+        page.get_by_role('button', name='Jugar otra partida').click()
+        page.get_by_role('button', name='Ver último resultado').click()
+        expect(results).to_have_text(score)
     assert not errors, errors
     assert not writes, writes
     print(f'{width}×{height} {"Babylon.js" if webgl else "2D"}: {rounds} cruces verificados, Administrador sin escrituras.', flush=True)
