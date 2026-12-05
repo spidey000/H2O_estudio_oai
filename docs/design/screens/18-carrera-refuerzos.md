@@ -6,7 +6,7 @@
 
 **Referencia visual** [Cruce matemático](../references/18-carrera-refuerzos.png)
 
-**Diseño del juego** [Plan de multiplicaciones](../../H2O_STUDIO_JUEGOS_MULTIPLICACIONES.md)
+**Reglas vigentes y criterios de aceptación** [Plan de multiplicaciones](../../H2O_STUDIO_JUEGOS_MULTIPLICACIONES.md)
 
 La cabecera común y el progreso de los cruces preceden a la ciudad. Se dirige el escuadrón con un deslizamiento, un control continuo o las flechas del teclado. Los dos portales son botones activables por toque y teclado. La cámara elevada y retrasada sigue al escuadrón en Babylon.js sobre WebGL 2. La avenida tiene seis carriles y el movimiento lateral conserva posiciones intermedias. Tocar un portal o enviar una respuesta registra inmediatamente su tiempo. La corrección entra con una transición breve. Cuando se elige conduciendo, el resultado se registra al llegar a la línea del cruce. Las preguntas, los contadores, los avisos y los resultados son contenido de interfaz.
 
@@ -172,6 +172,8 @@ El dial superior reúne la puntuación y el recorrido. Los puntos aparecen en el
 El carril dividido marca los cruces resueltos y señala el actual. El texto indica cuántos quedan hasta la meta en Misión, o hasta el siguiente jefe en Sin fin. Cuando se resuelve el último cruce, el aviso pasa al combate final. Las cifras se toman de la partida. Al reanudar, el marcador recupera los puntos sin repetir la celebración.
 
 Dial Stark con +100 por un acierto. [Vista 3D a 390 px](../captures/deploy-596800d/18-dial-stark-390.jpg) · [Vista simplificada a 320 px con movimiento reducido](../captures/deploy-596800d/18-dial-stark-320.jpg)
+
+## Corrección y aviso de batalla
 
 Corrección a pantalla completa con cuenta atrás. [Portal incorrecto a 390 px](../captures/deploy-47c5033/18-correccion-pantalla-completa-390.jpg) · [Respuesta escrita incorrecta a 320 px](../captures/deploy-47c5033/18-correccion-pantalla-completa-320.jpg)
 

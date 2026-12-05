@@ -13,6 +13,8 @@
 
 Las imágenes se conservan en el repositorio y no dependen de enlaces del chat. Las reglas de [AGENTS.md](AGENTS.md) remiten a esta referencia al trabajar en la interfaz.
 
+Para Carrera de refuerzos, consulta las reglas de Misión y Sin fin, las pruebas de la carrera y sus capturas móviles. [Plan de multiplicaciones](docs/H2O_STUDIO_JUEGOS_MULTIPLICACIONES.md) · [Ficha visual del juego](docs/design/screens/18-carrera-refuerzos.md)
+
 El laboratorio de Iron Man tiene cuatro asignaturas para Hugo. El menú permite desplegar cada asignatura, lección y ejercicio.
 
 - **Matemáticas** incluye las tablas del 1 al 10, práctica por tabla y una ronda combinada con las tablas que elija Hugo. La consola Stark permite responder con el teclado numérico integrado o con un teclado físico. El temporizador parte de siete segundos por pregunta y se puede desactivar o ajustar entre 1 y 120 segundos en los ajustes de cada ejercicio. Con el temporizador activo, al agotarse el tiempo se corrige lo que Hugo haya escrito y una pregunta en blanco cuenta como error. Un acierto activa el fondo verde y avanza tras un segundo. Un error muestra la solución sobre fondo rojo hasta pulsar **Siguiente**. [Captura de la consola en móvil](docs/capturas/consola-stark-movil.png)

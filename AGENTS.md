@@ -13,3 +13,7 @@ Antes de crear o modificar una pantalla, lección o contenido visual, lee [docs/
 - Reutiliza `public/stark-ui.js`, `public/stark-ui.css` y los componentes de práctica existentes. Las imágenes de referencia no son interfaces funcionales ni deben servirse como páginas completas.
 - Conserva las capturas y propuestas existentes. Añade nuevas versiones sin sobrescribir las anteriores. Actualiza ficha, manifiesto, galería e inventario de assets.
 - Antes de cerrar el trabajo, ejecuta `node scripts/check-design.mjs` y `npm run check`; revisa visualmente la pantalla a 390 px y también en móvil estrecho cuando cambie su implementación. El validador comprueba referencias e integridad, no certifica fidelidad visual.
+
+## Carrera de refuerzos
+
+Consulta las [reglas vigentes y los criterios de aceptación](docs/H2O_STUDIO_JUEGOS_MULTIPLICACIONES.md) y la [ficha visual con capturas verificadas](docs/design/screens/18-carrera-refuerzos.md). Prueba la carrera con un perfil aislado o en modo Administrador. Si modificas la escena de Babylon.js o sus dependencias, reconstruye el bundle con `npm run build:runner`.

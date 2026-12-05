@@ -1,10 +1,10 @@
 # H2O Studio · Juegos de multiplicaciones
 
-**Versión 4.0 · 5 de diciembre de 2026**
+**Referencia vigente · 5 de diciembre de 2026**
 
 **Público:** Hugo, 8 años, con las tablas del 1 al 10 que seleccione en Matemáticas.
 
-**Estado:** Carrera de refuerzos implementada en Babylon.js con cinco tipos de reto. [Abrir el juego](https://h2oestudiooai.vercel.app/#/matematicas/escudron)
+Carrera de refuerzos está publicada en Babylon.js con cinco tipos de reto, modos Misión y Sin fin, y una vista simplificada para dispositivos sin WebGL 2. La ficha reúne la composición móvil y las capturas verificadas. [Abrir el juego](https://h2oestudiooai.vercel.app/#/matematicas/escudron?tabla=6) · [Ficha visual](design/screens/18-carrera-refuerzos.md)
 
 ## Alcance
 
@@ -17,14 +17,16 @@ La referencia de ritmo y controles es *Count Control Legends*, de Jungle Tavern.
 J.A.R.V.I.S. guía a un escuadrón de Iron Man por una ciudad dañada por los drones de Ultrón. El objetivo es cruzar las avenidas entre rascacielos, rescatar refuerzos de los pods y llegar con suficientes soldados para desactivar un núcleo de Ultrón.
 
 - **Cinco cruces en Inicial, ocho en Avanzado y once en Experto.** Cada cruce tiene **dos portales físicos**, uno a cada lado. Hugo elige uno por cruce y resuelve una multiplicación.
-- Inicial tiene una patrulla, Avanzado dos y Experto tres. Cada misión termina contra el núcleo de Ultrón. El reactor luminoso del control inferior dirige la formación.
-- El grupo avanza solo. Arrastrar en horizontal mueve el escuadrón. En escritorio se puede usar el puntero o las flechas. Un control de dos botones grandes permite elegir el portal sin arrastrar. Todos los métodos aplican las mismas reglas.
-- La cámara se coloca detrás y por encima del grupo. El contador visible muestra los soldados activos. **Próximo combate** anticipa el número de drones al salir del cruce anterior.
+- Inicial tiene una patrulla, Avanzado dos y Experto tres. Cada misión termina contra el núcleo de Ultrón. La carrera empieza con 12 armaduras. El reactor luminoso del control inferior dirige la formación.
+- El grupo avanza solo. El arrastre horizontal, el reactor inferior y las flechas mueven la formación de forma continua por seis carriles.
+- La cámara se coloca detrás y por encima del grupo. El dial superior muestra los puntos y el avance. **Próxima batalla** indica en rojo cuántos drones vienen. Los enemigos y su contador en la calzada aparecen al empezar el combate.
 - El recorrido acorta la distancia entre obstáculos para mantener el ritmo con más cruces. Entre cruces hay decisiones de conducción y recogidas.
 
 ## 2. Retos matemáticos en marcha
 
-El escuadrón avanza en los tres niveles. La operación aparece al aproximarse. Hugo puede arrastrar, usar el reactor, pulsar las flechas o tocar un portal para orientarse. La alineación al cruzar la puerta confirma la respuesta. Pasar por el centro registra «Cruce sin portal» sin crear un intento matemático. La corrección aparece durante el siguiente tramo.
+El escuadrón avanza durante la pregunta en los tres niveles. En Inicial y Experto, tocar un portal confirma su opción de inmediato. Si Hugo elige conduciendo, el portal se confirma en el cruce. Pasar por el centro registra «Cruce sin portal» sin crear un intento matemático. En Avanzado, Hugo escribe la respuesta con el teclado integrado o físico. Puede enviarla antes del cruce. Si llega con un número escrito, se comprueba ese número. Con el campo vacío se registra «Tiempo agotado».
+
+Una respuesta incorrecta confirmada detiene la carrera **4 segundos** y muestra el valor correcto y la operación resuelta a pantalla completa. Si el reto compara productos, se muestran las dos multiplicaciones. La cuenta atrás continúa solo mientras la página está visible y la carrera se reanuda automáticamente. Los aciertos, el tiempo agotado y los cruces sin portal siguen el flujo normal de avance. [Portal incorrecto a 390 px](design/captures/deploy-47c5033/18-correccion-pantalla-completa-390.jpg) · [Respuesta escrita a 320 px](design/captures/deploy-47c5033/18-correccion-pantalla-completa-320.jpg)
 
 | Reto | Ejemplo | Efecto |
 | --- | --- | --- |
@@ -38,8 +40,8 @@ El escuadrón avanza en los tres niveles. La operación aparece al aproximarse. 
 | --- | --- | --- | --- |
 | Cruces | 5 | 8 | 11 |
 | Patrullas antes del núcleo | 1 | 2 | 3 |
-| Tiempo de aproximación | 12 s | 8 s, o 10 s para operaciones a repasar | 5 s |
-| Velocidad de conducción | ×0,7 | ×1 | ×1,2 |
+| Tiempo por cruce por defecto | 5 s | 5 s | 5 s |
+| Velocidad base de conducción | ×0,7 | ×1 | ×1,2 |
 | Penalización en un portal incorrecto | 0% | 10% | 20% |
 | Capas de escudo | 1 | 2 | 3 |
 | Protección por capa | 20% | 25% | 30% |
@@ -48,18 +50,22 @@ El generador toma únicamente tablas habilitadas y factores del 1 al 10. Genera 
 
 La ficha de dominio se congela al comenzar la partida y usa pesos 50/30/20 para operaciones que requieren repaso, se están aprendiendo y ya se dominan. Un error programa la misma operación de dos a cuatro cruces después si queda un hueco. En una nueva partida, los errores recientes y las operaciones con cuatro días sin repasar vuelven a tener prioridad. Los cruces son continuos y el progreso exacto se conserva al abrir ajustes, cambiar de pestaña o reanudar.
 
+En Ajustes → Carrera de refuerzos se elige de 1 a 30 segundos por cruce para cada nivel, además de la inclinación, el zoom inicial y la velocidad. Los tiempos y la velocidad se fijan al iniciar la partida.
+
 ## 3. Pods y obstáculos de la avenida
 
-- **Pods de portal.** El ejemplo de 3 × 4 libera tres pods con cuatro armaduras cada uno. La animación, el texto **+12** y el contador muestran el mismo total. En Inicial se pueden representar los grupos antes de elegir. En Avanzado y Experto se reserva la animación completa para la corrección.
+- **Pods de portal.** El ejemplo de 3 × 4 libera tres pods con cuatro armaduras cada uno. La animación, el texto **+12** y el contador muestran el mismo total. En Inicial se pueden representar los grupos antes de elegir. Los refuerzos ganados salen de los pods y se incorporan a la formación mientras avanza.
 - **Pods de calle.** Algunas cápsulas con **+2**, **+3** o **+5** están en carriles concretos. Al recogerlas se incorporan los soldados indicados. Cada pod se recoge una vez, sin otra pregunta ni recompensa duplicada por retroceder o reanudar.
-- **Socavones y obras.** Un hundimiento del asfalto o un cierre con vallas reflectantes y conos corta un carril. El escuadrón debe cambiar de trayectoria para conservar sus armaduras. En una ruta de riesgo, los dos obstáculos flanquean el pod de +10, mientras que el pod de +3 queda en un paso abierto.
+- **Roturas de calzada y obras.** Los propulsores permiten saltar las roturas de la avenida. La señal anuncia qué carriles estarán cerrados al aterrizar. Las obras se reconocen por conos y vallas. El pod de **+10** queda entre barreras y el de **+3** en un paso abierto.
 - **Escombros y vehículos siniestrados.** Un coche oxidado o una pila de hormigón ocupa parte de la calle. Las carrocerías alternan entre coche de policía, taxi, todoterreno, furgoneta y ambulancia. Hay pilas de vehículos junto a algunas aceras. Hugo puede esquivar los obstáculos con maniobras cortas. Una colisión descuenta una cantidad pequeña, visible en el contador. Una señal previa distingue los objetos con colisión del decorado. Cada objeto descuenta una vez por paso y permanece en su sitio hasta quedar fuera de cámara.
 - **Trampas de Ultrón.** Una cuadrícula de energía marca el suelo antes de activarse. La franja peligrosa se ilumina con un patrón y un aviso de J.A.R.V.I.S. Un impacto resta soldados. Siempre queda un carril seguro y se reserva una salida despejada tras cada portal. Las pérdidas se representan con armaduras que se apagan y se retiran.
-- **Clonador ×2.** Evento posterior al prototipo, como máximo una vez en un nivel. Si se incorpora, el acierto habilita el clonador. El rótulo distingue **3 × 4 = 12** de **Premio: ×2 a tu escuadrón**. El primer nivel usa los pods como recompensa habitual para que el resultado coincida con los refuerzos.
+- **Clonador ×2 (propuesta).** Un acierto habilitaría un multiplicador adicional del escuadrón. El rótulo distinguiría la operación resuelta del premio.
 
 ## 4. Batallas y equilibrio
 
-Las patrullas y el núcleo final parten de una fuerza que depende de la semilla y la dificultad. Antes de anunciar la batalla se añade una parte de los refuerzos excedentes al bando enemigo. Así, los aciertos y los pods mejoran el margen de Hugo y las batallas reducen la formación hasta dejar pocos supervivientes. En las patrullas cada dron neutraliza a un aliado. El escudo conserva un porcentaje de la fuerza del núcleo y hace falta un ejército mayor para vencerlo. Los dos contadores reflejan sus bajas reales. Si caen todos los aliados, se muestra «Misión fallida» con el resumen y la opción de reintentar. El combate comienza al llegar a la patrulla y se resuelve mientras avanza el escuadrón. Si hace falta un pod, J.A.R.V.I.S. toma antes el desvío de rescate.
+La semilla, el nivel y el tramo fijan la fuerza de los drones en partidas nuevas. El aviso superior muestra esa cifra durante la carretera, la corrección dentro de la escena, la preparación y el desvío de rescate. Al entrar en combate, el aviso cede el sitio al contador sobre la formación enemiga. Ambos ejércitos pierden unidades de manera gradual y sus contadores bajan con las bajas. [Aviso de 55 drones](design/captures/deploy-284e033/18-aviso-patrulla-390.jpg) · [Formación en combate](design/captures/deploy-284e033/18-patrulla-en-combate-390.jpg)
+
+Cada dron de patrulla neutraliza a un aliado. Las capas activas del escudo aumentan las bajas aliadas contra Ultrón. El jefe anuncia los carriles de sus ataques y esquivarlos conserva armaduras. Si el escuadrón necesita refuerzos, J.A.R.V.I.S. toma antes el desvío de rescate. Al perder la última armadura, se muestra el resumen y la opción de volver a jugar.
 
 | Situación | Resultado esperado |
 | --- | --- |
@@ -72,9 +78,9 @@ La semilla y las decisiones reproducen el recorrido y la fuerza de las patrullas
 
 El guardado permite retomar la carrera en el tramo actual. Las respuestas ya confirmadas se conservan en el historial y una reconexión nunca registra de nuevo el mismo evento.
 
-## 5. Recorrido de ejemplo · Avenida de la torre Stark
+## 5. Ejemplo histórico de equilibrio · Avenida de la torre Stark
 
-Configuración de prueba con las tablas 2, 3, 4 y 5. Las cantidades sirven para verificar el equilibrio del primer recorrido.
+Prototipo de cuatro cruces con las tablas 2, 3, 4 y 5. La tabla conserva el ejemplo de cálculo que se utilizó para diseñar el desvío de rescate.
 
 | Paso | Operación o evento | Hugo acierta todos | Hugo falla el cruce 2 |
 | --- | --- | ---: | ---: |
@@ -94,13 +100,17 @@ Si Hugo falla el cruce 2, con 15 soldados la patrulla de 18 lo superaría. J.A.R
 
 | Nivel | Matemáticas | Ciudad |
 | --- | --- | --- |
-| Inicial | Tablas elegidas, grupos iguales visibles y pausa hasta elegir. | Seis cruces y una trampa en cada tramo. |
-| Avanzado | Mezcla de tablas habilitadas, distractores cercanos y ayudas opcionales en Aprendizaje. | Siete cruces y dos trampas por tramo a partir del segundo. |
-| Experto | Factores en ambos órdenes y límite opcional. | Ocho cruces y dos trampas por tramo desde la salida. |
+| Inicial | Portales de elección y grupos visibles en Fabricación Stark. | Cinco cruces y una patrulla antes de Ultrón. |
+| Avanzado | Respuesta escrita sin mostrar opciones numéricas en los portales. | Ocho cruces y dos patrullas antes de Ultrón. |
+| Experto | Portales de elección, comparación de productos próximos y factor ausente en cualquiera de las dos posiciones. | Once cruces y tres patrullas antes de Ultrón. |
 
-El nivel del juego usa el progreso existente y respeta las tablas habilitadas. Invertir los factores conserva la tabla asociada al reto. Mezclar operaciones nuevas y de repaso ayuda a variar las rondas. Repetir un recorrido para depurar usa una semilla fija. Las repeticiones normales alternan disposiciones y operaciones.
+El nivel se elige al iniciar la partida y respeta las tablas habilitadas. Invertir los factores conserva la tabla asociada al reto. Mezclar operaciones nuevas y de repaso ayuda a variar las rondas. Repetir un recorrido para depurar usa una semilla fija. Las repeticiones normales alternan disposiciones y operaciones.
 
-## 7. Recursos visuales para el prototipo
+## 7. Arte en producción y referencias del prototipo
+
+Babylon.js monta las armaduras articuladas roja y gris, los pods y drones de Sci-Fi Essentials Kit y los vehículos dañados del Car Kit. Las formaciones grandes comparten poses y usan mallas simplificadas en las filas lejanas. Cada figura conserva su posición y contabiliza un soldado. [Créditos de recursos y audio](../public/assets/runner/CREDITS.md)
+
+Referencias recopiladas para el prototipo:
 
 | Recurso en línea | Uso en la ciudad |
 | --- | --- |
@@ -159,9 +169,29 @@ La asociación de una operación con su resultado se guarda como evidencia de em
 - Persistir en la nube la semilla del nivel, el último punto de control estable, los conteos de soldados y las decisiones ya confirmadas. Al recargar o cambiar de dispositivo, restaurar la última transición confirmada. Una animación puede repetirse al reanudar y su premio se aplica una sola vez. Mantener el estado de sincronización de H2O.
 - En cada cruce, registrar operación, tabla, elección exacta, primer intento, ayuda, tiempo de respuesta y resultado. Distinguir selección entre dos opciones, respuesta escrita y emparejamiento. Registrar por separado pérdidas por obstáculos, derrotas y supervivientes.
 - Usar un identificador de evento estable por partida, intento de tramo y cruce. Las colisiones y los pods tienen sus propios identificadores. Si movimiento, toque y expiración coinciden, solo la primera acción válida dentro del plazo puede cerrar el cruce. Una respuesta confirmada antes del límite conserva el resultado aunque la animación se ejecute después.
-- Al abrir ajustes, cambiar de pestaña o interrumpir una interacción táctil, pausar los relojes y limpiar el gesto activo al reanudar. Mantener controles de al menos 44 × 44 px y permitir movimiento reducido.
+- Al abrir Ajustes, el menú o cambiar de pestaña, la simulación se pausa. Una interrupción del gesto limpia el arrastre activo. Mantener controles de al menos 44 × 44 px y permitir movimiento reducido.
 
-## 10. Entregas y revisiones
+### Misión, Sin fin y clasificación familiar
+
+Misión termina al desactivar un núcleo de Ultrón. Sin fin enlaza tramos con jefes periódicos y conserva las armaduras supervivientes y la puntuación. Termina al perder el escuadrón o al pulsar «Terminar y guardar puntuación». El dial celebra las ganancias y compara el total con el récord objetivo. La barra indica los cruces que quedan hasta la meta o el jefe del tramo. [Dial y avance en móvil](design/captures/deploy-596800d/18-dial-stark-390.jpg)
+
+| Evento | Puntos |
+| --- | ---: |
+| Acierto en un cruce | 100 |
+| Pod de calle | 25 |
+| Obstáculo puntuable esquivado | 10 |
+| Patrulla vencida | 100 |
+| Jefe derrotado | 250 |
+
+Los pods de rescate entregan armaduras. Cada evento puntuable suma una vez. La clasificación compara tablas, dificultad, modalidad, tiempo, velocidad y versión del recorrido. Ordena por puntos y después por tramo. «Intentar batir este récord» conserva la semilla y la configuración. Dejar el nombre vacío juega como Hugo. Un nombre escrito crea una partida de invitado y sus respuestas quedan fuera del progreso de estudio de Hugo.
+
+## 10. Verificación técnica
+
+El comportamiento se reparte entre [reglas y persistencia de la carrera](../public/runner-model.js), [generación matemática](../public/runner-challenges.js), [interfaz y reloj de corrección](../public/runner-view.js), [escena 3D](../public/runner-scene.js) y [vista simplificada](../public/runner-fallback.js). Si cambia la escena o sus dependencias, reconstruir el bundle con `npm run build:runner`.
+
+Ejecutar `npm run check` y `node scripts/check-design.mjs`. Con el servidor de desarrollo abierto, usar `python scripts/check-runner-browser.py http://localhost:3000 /tmp/h2o-runner-captures` para comprobar los recorridos con Chromium y Playwright. El script aísla el perfil y activa el modo Administrador. Para los casos específicos de abajo, guardar la semilla, la fase y el ancho. La ficha visual enlaza capturas de producción a 320 y 390 px.
+
+### Plan inicial de entregas
 
 1. **Probar el ciclo en gris.** Construir un cruce doble y una patrulla para comprobar lectura, elección, pods, pérdidas y recuperación. Completar un nivel de cuatro cruces y dos batallas antes de ampliar el catálogo.
 2. **Vestir el nivel urbano.** Integrar rascacielos, coches, escombros, pods y siluetas diferenciadas. Revisar a 320, 360 y 390 px en vertical, con toque, teclado y movimiento reducido. Comprobar que la calle se puede leer y que los dos portales se ven con tiempo.
@@ -171,9 +201,10 @@ La asociación de una operación con su resultado se guarda como evidencia de em
 
 | Prueba | Criterio de aceptación |
 | --- | --- |
-| Cruces | Cinco, ocho u once según el nivel de una partida nueva. Dos portales legibles por cruce y exactamente una opción correcta. El escuadrón sigue en marcha en los tres niveles y la posición al cruzar decide el resultado. |
-| Tiempo y ayudas | El reloj se pausa con la app. Cada corrección muestra la cuenta real. Un tiempo agotado conserva las tropas y queda identificado por separado. |
+| Cruces | Cinco, ocho u once por misión o tramo. El escuadrón sigue en marcha durante la pregunta. Tocar el portal o enviar una respuesta escrita registra un intento inmediato. Conduciendo, la decisión se registra al cruzar. |
+| Tiempo y corrección | Los relojes se detienen al ocultar la página. Un error confirmado ocupa toda la pantalla y detiene la carrera 4 segundos antes de reanudarla. Comprobar el resultado, la operación, el caso comparativo y que un acierto o una respuesta en blanco sigue la marcha habitual. |
 | Conducción | El indicador de peligro coincide con la colisión, los escombros y coches se pueden esquivar y cada impacto se aplica una sola vez. |
-| Batalla | Con semilla y recorrido iguales, una patrulla conserva su fuerza. Tras una victoria quedan pocos supervivientes. Probar rescate, empate, derrota y reinicio. |
+| Batalla | El aviso rojo se conserva hasta que empieza el combate, incluidos el cruce y el rescate. La calzada muestra la formación y el contador enemigo desde el arranque de la batalla. Verificar el recuento inicial, las bajas graduales, la derrota y el siguiente aviso en 3D y en vista simplificada. |
+| Puntuación | Comprobar un acierto, un pod de calle, una patrulla y un jefe. En Sin fin, el siguiente tramo conserva el total y reinicia el avance del tramo. Al reanudar, el dial recupera la cifra sin volver a celebrar. |
 | Persistencia | Recargar al elegir un portal, abrir un pod y terminar una batalla conserva el conteo coherente. Reanudar desde otro dispositivo nunca suma un premio dos veces. El modo Administrador no altera el perfil real. |
 | Parejas | Cualquier asociación matemáticamente válida encaja aunque haya productos duplicados. Las jugadas fallidas conservan su categoría de emparejamiento. |
