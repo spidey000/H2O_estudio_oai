@@ -89,3 +89,5 @@ Verificación de la respuesta escrita en producción con datos aislados. [Teclad
 Verificación en producción con un punto de control de prueba en modo Administrador. [Elección de multiplicación y ruta](../captures/deploy-85b567b/18-bifurcacion-salto.jpg) · [Salto y coches alternos a 390 × 844 px](../captures/deploy-85b567b/18-salto-socavon.jpg) · [Salto a 320 × 620 px](../captures/deploy-85b567b/18-salto-socavon-estrecho.jpg)
 
 Verificación con datos aislados. [Rutas +3 y +10 en producción a 390 × 844 px](../captures/deploy-38c4f3e/18-pods-riesgo-3d.jpg) · [Vista simplificada en producción a 320 × 620 px](../captures/deploy-38c4f3e/18-pods-riesgo-2d.jpg) · [Clasificación Hugo y Papá en el perfil local de prueba](../captures/deploy-38c4f3e/18-clasificacion-familiar.jpg) · [Resumen de Sin fin del perfil de prueba a 320 × 620 px](../captures/deploy-38c4f3e/18-resumen-sin-fin.jpg)
+
+Rutas de +3 y +10 con socavón y obras en producción, con datos aislados. [Vista 3D a 390 × 844 px](../captures/deploy-32582f6/18-obras-y-socavon-3d.jpg) · [Vista simplificada a 320 × 620 px](../captures/deploy-32582f6/18-obras-y-socavon-2d.jpg)

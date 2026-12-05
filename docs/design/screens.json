@@ -261,6 +261,8 @@
       "route_choice_capture": "captures/deploy-85b567b/18-bifurcacion-salto.jpg",
       "sinkhole_jump_capture": "captures/deploy-85b567b/18-salto-socavon.jpg",
       "sinkhole_jump_narrow_capture": "captures/deploy-85b567b/18-salto-socavon-estrecho.jpg",
+      "street_obstacles_capture": "captures/deploy-32582f6/18-obras-y-socavon-3d.jpg",
+      "street_obstacles_fallback_capture": "captures/deploy-32582f6/18-obras-y-socavon-2d.jpg",
       "risk_pods_capture": "captures/deploy-38c4f3e/18-pods-riesgo-3d.jpg",
       "risk_pods_fallback_capture": "captures/deploy-38c4f3e/18-pods-riesgo-2d.jpg",
       "family_leaderboard_capture": "captures/deploy-38c4f3e/18-clasificacion-familiar.jpg",

@@ -249,6 +249,22 @@
       "height": 844
     },
     {
+      "path": "captures/deploy-32582f6/18-obras-y-socavon-2d.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 60533,
+      "sha256": "e20cec5f9194ed42eae65c7145267b445fcc61bb4c1d22ae664bf71d7ea15894",
+      "width": 320,
+      "height": 620
+    },
+    {
+      "path": "captures/deploy-32582f6/18-obras-y-socavon-3d.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 94545,
+      "sha256": "4d044464bfe0c94ad0a7ece4f37f7d95f6b192d269eecf9328963a7e07176109",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/deploy-38c4f3e/18-clasificacion-familiar.jpg",
       "role": "isolated-local-capture",
       "bytes": 79156,

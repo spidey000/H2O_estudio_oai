@@ -120,3 +120,5 @@ Las capturas originales tienen 390 px CSS de anchura, DPR 2, y altura completa c
 [Elección de multiplicación y ruta](captures/deploy-85b567b/18-bifurcacion-salto.jpg) · [Salto con propulsores](captures/deploy-85b567b/18-salto-socavon.jpg) · [Salto a 320 px](captures/deploy-85b567b/18-salto-socavon-estrecho.jpg).
 
 [Pods +3 y +10 en 3D](captures/deploy-38c4f3e/18-pods-riesgo-3d.jpg) · [Pods en vista simplificada](captures/deploy-38c4f3e/18-pods-riesgo-2d.jpg) · [Duelo familiar de prueba](captures/deploy-38c4f3e/18-clasificacion-familiar.jpg) · [Resumen de Sin fin](captures/deploy-38c4f3e/18-resumen-sin-fin.jpg).
+
+Rutas de +3 y +10 con socavón y obras en producción, con datos aislados. [Vista 3D a 390 × 844 px](captures/deploy-32582f6/18-obras-y-socavon-3d.jpg) · [Vista simplificada a 320 × 620 px](captures/deploy-32582f6/18-obras-y-socavon-2d.jpg)
