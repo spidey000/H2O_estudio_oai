@@ -20,6 +20,7 @@ const sky='#9b737d';
 const cameraHeight=17.8;
 const cameraBack=18.6;
 const cameraLookAhead=-15.6;
+const portalDepthLimit=-123;
 
 function sparkTexture(scene) {
   const texture=new DynamicTexture('Partícula Stark',32,scene,false);
@@ -143,10 +144,10 @@ export function runnerScene(canvas) {
     camera.position.y=cameraHeight + (reduce.matches?0:Math.sin(distance*.44)*.065);
     camera.setTarget(new Vector3(teamX*.24,.37,cameraLookAhead));
     floor(distance);
-    const visible=Boolean(portal && portal.z>-123);
+    const visible=Boolean(portal && portal.z>portalDepthLimit);
     entrance.root.setEnabled(visible);
     if (visible) entrance.root.position.z=portal.z;
-    const previewVisible=Boolean(upcoming && upcoming.z>-123);
+    const previewVisible=Boolean(upcoming && upcoming.z>portalDepthLimit);
     nextEntrance.root.setEnabled(previewVisible);
     if (previewVisible) nextEntrance.root.position.z=upcoming.z;
     const threat=objects.find(item=>item.z<=0 && canHit(item,teamX,troops));
@@ -175,7 +176,7 @@ export function runnerScene(canvas) {
     scene.render();
     const previews=[];
     for (const candidate of [portal,upcoming]) {
-      if (!candidate?.answers || candidate.z < -108 || candidate.z > -5 || choosing) continue;
+      if (!candidate?.answers || candidate.z <= portalDepthLimit || candidate.z > -5 || choosing) continue;
       const scale=clamp(48/(30-candidate.z),.43,1);
       portalLabels(candidate.z).forEach((at,index)=>previews.push({at,value:candidate.answers[index],scale}));
     }
