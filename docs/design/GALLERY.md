@@ -116,3 +116,5 @@ Las capturas originales tienen 390 px CSS de anchura, DPR 2, y altura completa c
 [Seis carriles con ocho soldados](captures/deploy-5832aea/18-escuadron-pequeno.jpg) · [Cámara más alejada tras los refuerzos](captures/deploy-5832aea/18-refuerzos.jpg) · [Inicio del combate con aviso de voz](captures/deploy-5832aea/18-batalla-voz.jpg) · [Ajustes de audio](captures/deploy-5832aea/18-ajustes-audio.jpg).
 
 [Respuesta escrita en Avanzado](captures/deploy-1fb170c/18-respuesta-escrita.jpg) · [Teclado a 320 px](captures/deploy-1fb170c/18-respuesta-escrita-estrecha.jpg) · [Tiempo por nivel](captures/deploy-1fb170c/18-ajustes-tiempos.jpg).
+
+[Elección de multiplicación y ruta](captures/deploy-85b567b/18-bifurcacion-salto.jpg) · [Salto con propulsores](captures/deploy-85b567b/18-salto-socavon.jpg) · [Salto a 320 px](captures/deploy-85b567b/18-salto-socavon-estrecho.jpg).

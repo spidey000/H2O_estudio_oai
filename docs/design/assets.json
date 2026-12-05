@@ -383,6 +383,30 @@
       "sha256": "5b77c0d8b4ef787a693b9af0978b3054aacda2ade677abdd7f68063caea82508"
     },
     {
+      "path": "captures/deploy-85b567b/18-bifurcacion-salto.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 90879,
+      "sha256": "aa46e343cd591160e14f88a45268e0bd9bf23ec749def0343489dc254e1d2d3f",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/deploy-85b567b/18-salto-socavon-estrecho.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 64730,
+      "sha256": "beebf5736362e85cbcb1c2ad725c9dee6728f7e09b453469ee1f5094b2c9fc49",
+      "width": 320,
+      "height": 620
+    },
+    {
+      "path": "captures/deploy-85b567b/18-salto-socavon.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 96741,
+      "sha256": "ff7f9e6a356e33a7487a486b727f19383158545d121c9f01179dfbc873cc8084",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/deploy-87b2014/18-pods-apertura.jpg",
       "role": "verified-deployment-capture",
       "bytes": 91776,
