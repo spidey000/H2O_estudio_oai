@@ -5,19 +5,21 @@ import { Color4 } from '@babylonjs/core/Maths/math.color.js';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight.js';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight.js';
+import { SpotLight } from '@babylonjs/core/Lights/spotLight.js';
 import { GlowLayer } from '@babylonjs/core/Layers/glowLayer.js';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
+import { CubeTexture } from '@babylonjs/core/Materials/Textures/cubeTexture.js';
 import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem.js';
 import { BoundingBox } from '@babylonjs/core/Culling/boundingBox.js';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import '@babylonjs/loaders/glTF/glTFFileLoader.js';
-import { block, city, color, gates, hoop, material, pod, propSet, roadFork, sinkhole, squad } from './runner-world.js';
+import { block, city, color, gates, groundStamps, hoop, material, metal, pod, propSet, roadFork, sinkhole, squad } from './runner-world.js';
 import { podOpening, UNIT_SCALE, followCamera } from './runner-formation.js';
 import { ROAD_HALF, LANE_WIDTH, laneX, roadBounds, flightHeight } from './runner-road.js';
 import { runnerAsset } from './runner-assets.js';
 
 const clamp = (x,lo,hi) => Math.min(hi,Math.max(lo,x));
-const sky='#6296eb';
+const sky='#52677c';
 const cameraHeight=17.8;
 const cameraBack=18.6;
 const cameraLookAhead=-15.6;
@@ -65,7 +67,7 @@ function blast(scene,texture,hex,palette) {
     ring.position.set(impact.x,.025,impact.z);
     ring.scaling.set(radius,Math.max(.09,1-impact.life),radius);
     system.emitter.set(impact.x,.25,impact.z);
-    if (!paused && (entry.previous===Infinity || impact.life<entry.previous-.2)) system.manualEmitCount=34;
+      if (!paused && (entry.previous===Infinity || impact.life<entry.previous-.2)) system.manualEmitCount=24;
     entry.previous=impact.life;
   });
 }
@@ -91,28 +93,51 @@ export function runnerScene(canvas) {
   scene.useRightHandedSystem=true;
   scene.skipPointerMovePicking=true;
   scene.clearColor=Color4.FromHexString(`${sky}ff`);
-  scene.fogMode=Scene.FOGMODE_EXP2;
-  scene.fogDensity=.010;
+  scene.fogMode=Scene.FOGMODE_LINEAR;
+  scene.fogStart=27;
+  scene.fogEnd=126;
   scene.fogColor=color(sky);
+  scene.environmentTexture=CubeTexture.CreateFromPrefilteredData('/assets/runner/stark-twilight.env',scene);
+  scene.environmentTexture.onLoadObservable.addOnce(texture=>{canvas.dataset.reflections=String(texture.isReady());});
+  scene.environmentIntensity=1.14;
   const camera=new FreeCamera('Cámara de persecución',new Vector3(0,cameraHeight,cameraBack),scene);
   camera.minZ=.08; camera.maxZ=175;
   camera.setTarget(new Vector3(0,cameraAimHeight,cameraLookAhead));
   scene.activeCamera=camera;
   const skyLight=new HemisphericLight('Cielo de la ciudad',Vector3.Up(),scene);
-  skyLight.intensity=1.06; skyLight.diffuse=color('#e1f3ff'); skyLight.groundColor=color('#7973bf');
-  const sun=new DirectionalLight('Luz de atardecer',new Vector3(.55,-.56,.64),scene);
-  sun.intensity=1.42; sun.diffuse=color('#ffead3');
-  const glow=new GlowLayer('Reactor y portales',scene,{mainTextureRatio:.4,blurKernelSize:22});
-  glow.intensity=.68;
+  skyLight.diffuse=color('#c3d6ed'); skyLight.groundColor=color('#4c576e');
+  skyLight.specular=color('#9dbbd7');
+  const sun=new DirectionalLight('Última luz del cielo',new Vector3(.47,-.75,-.53),scene);
+  sun.intensity=.90; sun.diffuse=color('#cbdcf9'); sun.specular=color('#e0ecff');
+  const lamps=[-1,1].map(side=>{
+    const lamp=new SpotLight('Foco de obra',Vector3.Zero(),new Vector3(-side*.32,-.94,.085),1.48,2,scene);
+    lamp.range=6.9;
+    lamp.diffuse=color('#FFC17A');
+    lamp.specular=color('#FFE0AE');
+    return lamp;
+  });
+  const glow=new GlowLayer('Reactor, pods y portales',scene,{mainTextureRatio:.32,blurKernelSize:12});
+  glow.intensity=.52;
+  glow.customEmissiveColorSelector=(_mesh,_sub,mat,result)=>{
+    const scale=mat.metadata?.halo ?? (mat.name==='Arc light' ? .74 : mat.name==='MI_Props_Batch2' ? .65 : 0);
+    const emission=mat.emissiveColor;
+    if (scale && emission) result.set(emission.r*scale,emission.g*scale,emission.b*scale,mat.alpha);
+    else result.set(0,0,0,0);
+  };
   const palette={
-    cyan:material(scene,'#20fbff',{glow:1.08}), glass:material(scene,'#08d1ef',{glow:.53,alpha:.34}),
+    cyan:material(scene,'#1ad9f5',{glow:.95,halo:1,unlit:true}),
+    energyCore:material(scene,'#c7fcff',{glow:1.02,unlit:true}),
+    glass:material(scene,'#2294b1',{glow:.26,alpha:.14}),
     red:material(scene,'#f12a51',{glow:.37}), amber:material(scene,'#ffaf45',{glow:.8}),
     gold:material(scene,'#ffc844',{glow:.10}), steel:material(scene,'#354370'), gravel:material(scene,'#6b6990'),
+    plate:metal(scene,'#32445b',.71,.39), edge:metal(scene,'#a5bac6',.81,.28),
+    contact:groundStamps(scene,'Sombras de contacto','5,9,20',.49),
+    energySpill:groundStamps(scene,'Reflejo de energía','24,179,224',.40),
     gain:material(scene,'#5bffab',{glow:.92,alpha:.59}), damage:material(scene,'#ff557e',{glow:.8,alpha:.65})
   };
   const wrecks=runnerAsset(scene,'wrecks');
   const supplyAsset=runnerAsset(scene,'sci-pod');
-  const floor=city(scene,wrecks);
+  const floor=city(scene,wrecks,lamps);
   const entrance=gates(scene,palette);
   const nextEntrance=gates(scene,palette);
   const forkSigns=roadFork(scene,palette);
@@ -150,7 +175,7 @@ export function runnerScene(canvas) {
   };
   const portalLabels = z => [-1,1].map(side=>viewPoint(side*ROAD_HALF/2,1.47,z+.50));
 
-  function draw({ phase, choosing, distance, teamX, moving, troops, teamSize=troops, drones, objects, supply, portal, upcoming, fork, gap, recruitment, battleTime, enemyZ, impacts, core, attack, dt=16 }) {
+  function draw({ phase, choosing, distance, teamX, moving, troops, teamSize=troops, drones, patrolPreview, objects, supply, portal, upcoming, fork, gap, recruitment, battleTime, enemyZ, impacts, core, attack, dt=16 }) {
     if (!canvas.clientWidth || !canvas.clientHeight || context.isContextLost()) return {portals:[], previews:[]};
     if (canvas.clientWidth!==width || canvas.clientHeight!==height) {
       width=canvas.clientWidth; height=canvas.clientHeight;
@@ -172,6 +197,7 @@ export function runnerScene(canvas) {
       cameraHeight*scale+(reduce.matches?0:Math.sin(distance*.44)*.065),
       cameraBack*scale);
     camera.setTarget(new Vector3(teamX*.24*sideFollow,cameraAimHeight*scale,cameraLookAhead*scale));
+    skyLight.intensity=.57+.08*Math.exp(-distance/24);
     floor(distance,gap);
     forkSigns.setEnabled(Boolean(fork));
     if (fork) forkSigns.position.z=fork.z;
@@ -218,7 +244,9 @@ export function runnerScene(canvas) {
       coreLight.scaling.setAll(combat && !reduce.matches ? 1+.16*Math.sin(distance*2) : 1);
     }
     allies.draw(troops,teamX,0,distance,moving && !reduce.matches,recruitment,combat?battleTime:0,gap);
-    hostiles.draw(drones,enemyX,enemyZ,distance,(combat || moving && enemyZ>-22) && !reduce.matches,null,combat?battleTime:0);
+    hostiles.draw(drones || Math.min(18,patrolPreview?.count ?? 0),enemyX,drones ? enemyZ : patrolPreview?.z,
+      distance,Boolean(drones && (combat || moving && enemyZ>-22) && !reduce.matches),null,combat?battleTime:0,null,
+      patrolPreview ? 1.7 : 1);
     gains(reduce.matches?[]:impacts.filter(impact=>impact.gain),!moving);
     losses(reduce.matches?[]:impacts.filter(impact=>!impact.gain),!moving);
     scene.render();
@@ -231,7 +259,9 @@ export function runnerScene(canvas) {
     const podLabels=objects.filter(item=>item.kind==='pod' && !item.collected && item.z<=2 && item.z>=-32)
       .map(item=>({at:viewPoint(item.x,1.65,item.z),amount:item.amount,lane:item.lane+1}));
     return {portals:visible && phase==='gate' && portal.z < 5 ? portalLabels(portal.z) : [], previews,podLabels,
-      team:viewPoint(teamX,2.24*UNIT_SCALE+lift,0), enemy:drones?viewPoint(enemyX,2.24*UNIT_SCALE,enemyZ):null, threat:threat?.kind,
+      team:viewPoint(teamX,2.24*UNIT_SCALE+lift,0),
+      enemy:drones || patrolPreview ? viewPoint(enemyX,2.24*UNIT_SCALE,drones ? enemyZ : patrolPreview.z) : null,
+      previewCount:patrolPreview?.count, threat:threat?.kind,
       models:allies.loaded && hostiles.loaded && Boolean(wrecks.container && supplyAsset.container)};
   }
   return {draw,dispose(){ allies.dispose(); hostiles.dispose(); wrecks.dispose(); supplyAsset.dispose(); scene.dispose(); engine.dispose(); }};

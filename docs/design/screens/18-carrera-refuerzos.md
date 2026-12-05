@@ -22,7 +22,7 @@ El escuadrón avanza durante la pregunta, la corrección, el desvío y el combat
 
 En las bifurcaciones, los dos rótulos indican qué multiplicación espera al final de cada ruta. Se puede tocar un rótulo o deslizar el escuadrón hacia su lado. La posición al atravesar la bifurcación fija el tramo siguiente. En el cruce del socavón, la calle lateral ofrece un recorrido más corto. La ruta de salto lleva a una multiplicación de mayor producto y encadena cierres de obra, socavones de carril y escombros. Los propulsores de los pies se encienden al despegar y las filas aterrizan antes del siguiente obstáculo. La ruta elegida forma parte del recorrido guardado.
 
-Los pods de carretera y de rescate muestran encima la cantidad exacta que entregan. La calzada ofrece un pod seguro de +3 y un paso entre un socavón y un carril en obras para recoger +10. El contador superior anticipa la fuerza fija de la próxima patrulla, mientras que los drones en 3D aparecen al aproximarse a un combate real. Los convoyes cambian de carril y las marcas rojas anuncian la zona peligrosa. La incorporación de armaduras solapa su animación con la aproximación de la patrulla. Ultrón marca los carriles de cada ataque. Salir de ellos evita las bajas del disparo y los aciertos conservan la función de desactivar las capas del escudo.
+Los pods de carretera y de rescate muestran encima la cantidad exacta que entregan. La calzada ofrece un pod seguro de +3 y un paso entre un socavón y un carril en obras para recoger +10. El contador superior anticipa la fuerza fija de la próxima patrulla, y la vista 3D sitúa una muestra de esa patrulla al fondo cuando hay un cruce visible por delante. Los convoyes cambian de carril y las marcas rojas anuncian la zona peligrosa. La incorporación de armaduras solapa su animación con la aproximación de la patrulla. Ultrón marca los carriles de cada ataque. Salir de ellos evita las bajas del disparo y los aciertos conservan la función de desactivar las capas del escudo.
 
 La configuración ofrece Misión y Sin fin, con el mismo selector de nivel y el mismo tiempo por cruce. El campo «Nombre para esta partida» se deja vacío para jugar como Hugo. Un nombre escrito crea una partida de invitado, aunque diga «Hugo». Su nombre aparece en la carrera, el resumen y la clasificación familiar, y sus respuestas quedan fuera del historial de estudio. La partida conserva la identidad, las tablas, el nivel, el tiempo, la semilla y las decisiones al reanudarla con el perfil familiar.
 
@@ -30,7 +30,7 @@ Sin fin encadena tramos con jefes periódicos. Se conservan las armaduras que so
 
 La clasificación presenta el mejor resultado de cada jugador para las tablas, el nivel, la modalidad, el tiempo y la versión de reglas seleccionados. Ordena por puntos y usa el tramo como desempate. «Intentar batir este récord» conserva la semilla y la configuración del resultado elegido. El récord objetivo y los puntos actuales se muestran durante la carrera.
 
-El control inferior usa el reactor luminoso de Iron Man como asa. Mantiene el gesto táctil y las flechas de teclado. La iluminación diurna y las fachadas azules y violetas dan más contraste a los efectos cian, dorados y rojos. Aliados y enemigos usan el 50% de la escala anterior. Los recorridos nuevos alternan socavones de asfalto, carriles cerrados con conos y vallas reflectantes, escombros, convoyes y trampas. Cada aviso identifica el carril afectado. Pasar por el centro de un carril abierto permite esquivar el peligro, incluso con un escuadrón grande. Los recorridos guardados y sus récords conservan sus obstáculos originales.
+El control inferior usa el reactor luminoso de Iron Man como asa. Mantiene el gesto táctil y las flechas de teclado. La avenida está en hora azul, con asfalto pizarra, luz ámbar en las aceras y cian en el equipo Stark. Aliados y enemigos usan el 50% de la escala anterior. Los recorridos nuevos alternan socavones de asfalto, carriles cerrados con conos y vallas reflectantes, escombros, convoyes y trampas. Cada aviso identifica el carril afectado. Pasar por el centro de un carril abierto permite esquivar el peligro, incluso con un escuadrón grande. Los recorridos guardados y sus récords conservan sus obstáculos originales.
 
 En los cruces nuevos, la cuenta atrás dura cinco segundos por defecto. En Ajustes → Carrera de refuerzos, «Segundos por cruce» permite elegir de 1 a 30 segundos, por separado para Inicial, Avanzado y Experto. La duración se fija al empezar una partida. Abrir el menú o Ajustes pausa la simulación. Al reanudar se recuperan el punto del cruce, las reglas y la respuesta escrita de la partida guardada.
 
@@ -91,3 +91,21 @@ Verificación en producción con un punto de control de prueba en modo Administr
 Verificación con datos aislados. [Rutas +3 y +10 en producción a 390 × 844 px](../captures/deploy-38c4f3e/18-pods-riesgo-3d.jpg) · [Vista simplificada en producción a 320 × 620 px](../captures/deploy-38c4f3e/18-pods-riesgo-2d.jpg) · [Clasificación Hugo y Papá en el perfil local de prueba](../captures/deploy-38c4f3e/18-clasificacion-familiar.jpg) · [Resumen de Sin fin del perfil de prueba a 320 × 620 px](../captures/deploy-38c4f3e/18-resumen-sin-fin.jpg)
 
 Rutas de +3 y +10 con socavón y obras en producción, con datos aislados. [Vista 3D a 390 × 844 px](../captures/deploy-32582f6/18-obras-y-socavon-3d.jpg) · [Vista simplificada a 320 × 620 px](../captures/deploy-32582f6/18-obras-y-socavon-2d.jpg)
+
+## Iluminación y materiales de la avenida
+
+| Elemento | Valores aplicados |
+| --- | --- |
+| Cielo | Hemisférica `#C3D6ED`, de 0,65 a 0,57 durante la aproximación. Rebote `#4C576E`. Direccional `#CBDCF9` a 0,90. |
+| Fondo | Niebla lineal `#52677C` entre 27 y 126 unidades. |
+| Focos | Dos focos reutilizados, `#FFC17A` con reflejo `#FFE0AE`, intensidad máxima 18 y alcance 6,9 unidades. Gradientes en acera y borde de calzada. |
+| Energía | Cian `#1AD9F5` y núcleo `#C7FCFF`. GlowLayer a 0,52 con resolución de 0,32 y filtro de 12. Reflejo en el suelo mediante una textura independiente. |
+| Entorno de reflexión | `stark-twilight.env` RGBD de 64 px por cara con siete niveles prefiltrados GGX, áreas frías y cálidas e intensidad 1,14. |
+| Armadura roja | `#A81729`, metalicidad 0,32, rugosidad 0,30, barniz 0,65 con rugosidad 0,18. |
+| Piezas doradas | `#CFA24F`, metalicidad 0,91, rugosidad 0,37. |
+| Juntas de grafito | `#363B44`, metalicidad 0,08, rugosidad 0,72. |
+| Pods | Atlas de acero con emisión cian en las juntas, metalicidad 0,61 y rugosidad 0,40. |
+| Portales | Bastidor `#32445B`, metalicidad 0,71 y rugosidad 0,39. Cantos `#A5BAC6`, metalicidad 0,81 y rugosidad 0,28. |
+| Asfalto | `#303D50`, metalicidad 0,05, rugosidad 0,82, grano fino repetido. Sombras de contacto para armaduras, pods y vallas. |
+
+La armadura incorpora sus cuatro acabados en una textura de cuatro texeles que comparte la malla articulada original. El pod conserva su malla, textura UV y apertura. Los dos focos cercanos se reutilizan entre farolas. El resto de farolas se apoya en gradientes, sin mapas de sombras dinámicas. Se redujeron las partículas por impacto de 34 a 24.

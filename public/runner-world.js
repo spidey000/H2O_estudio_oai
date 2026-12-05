@@ -3,9 +3,11 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.js';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.js';
+import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder.js';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial.js';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
 import { formationSlot, MAX_ALLIES, podOpening, UNIT_SCALE } from './runner-formation.js';
 import { ROAD_HALF, LANE_WIDTH, GAP_NEAR, GAP_FAR, flightHeight, potholeRim } from './runner-road.js';
@@ -14,14 +16,54 @@ import { animatedModel, runnerAsset, wreckNames, wreckPiece } from './runner-ass
 export const color = hex => Color3.FromHexString(hex);
 const podPositions = [-1,1];
 
-export function material(scene, hex, { glow = 0, alpha = 1, texture = null } = {}) {
+export function material(scene, hex, { glow = 0, alpha = 1, texture = null, halo = 0, unlit = false } = {}) {
   const mat = new StandardMaterial(hex,scene);
   mat.diffuseColor = color(hex);
   mat.specularColor = new Color3(.13,.14,.17);
   mat.emissiveColor = color(hex).scale(glow);
   mat.alpha = alpha;
+  mat.disableLighting = unlit;
+  if (halo) mat.metadata = {halo};
   if (texture) mat.diffuseTexture = texture;
   return mat;
+}
+
+export function metal(scene, hex, metallic, roughness) {
+  const mat = new PBRMaterial(hex,scene);
+  mat.albedoColor=color(hex).toLinearSpace();
+  mat.metallic=metallic;
+  mat.roughness=roughness;
+  return mat;
+}
+
+export function groundStamps(scene, name, rgba, strength) {
+  const texture=new DynamicTexture(name,64,scene,true);
+  const ctx=texture.getContext();
+  const gradient=ctx.createRadialGradient(32,32,1,32,32,31);
+  for (const [stop,amount] of [[0,1],[.40,.56],[.75,.15],[1,0]]) {
+    gradient.addColorStop(stop,`rgba(${rgba},${strength*amount})`);
+  }
+  ctx.fillStyle=gradient;
+  ctx.fillRect(0,0,64,64);
+  texture.hasAlpha=true;
+  texture.update(false);
+  const mat=new StandardMaterial(name,scene);
+  mat.diffuseTexture=texture;
+  mat.useAlphaFromDiffuseTexture=true;
+  mat.emissiveColor=Color3.White();
+  mat.disableLighting=true;
+  mat.disableDepthWrite=true;
+  const tile=CreateGround(name,{width:1,height:1},scene);
+  tile.material=mat;
+  tile.isVisible=false;
+  return (parent,x,y,z,width,depth)=>{
+    const stamp=tile.createInstance(name);
+    stamp.parent=parent;
+    stamp.position.set(x,y,z);
+    stamp.scaling.set(width,1,depth);
+    stamp.isPickable=false;
+    return stamp;
+  };
 }
 
 const node = (scene,name,parent) => {
@@ -62,8 +104,8 @@ function facade(scene,seed) {
   const texture=new DynamicTexture('Fachada en ruinas',{width:256,height:512},scene,true);
   const paint=texture.getContext();
   const random=randomMaker(seed);
-  const wall=seed%2 ? '#21579f' : '#6949a4';
-  const stripe=seed%2 ? '#318aaf' : '#9163c4';
+  const wall=seed%2 ? '#414e61' : '#555264';
+  const stripe=seed%2 ? '#526074' : '#6a636d';
   paint.fillStyle=wall; paint.fillRect(0,0,256,512);
   for (let i=0;i<1900;i++) {
     paint.fillStyle=random()>.5?'#b59d9a24':'#13141e2e'; paint.fillRect(random()*256,random()*512,1+random()*11,1+random()*3);
@@ -73,13 +115,30 @@ function facade(scene,seed) {
     paint.fillStyle=stripe; paint.fillRect(0,y+26,256,4);
     for (let col=0;col<7;col++) {
       const x=col*36+8, bright=random()>.87;
-      paint.fillStyle='#131b50'; paint.fillRect(x-2,y-2,24,24);
-      paint.fillStyle=bright?'#ffd272':random()>.5?'#4bacc7':'#23508d'; paint.fillRect(x,y,20,20);
-      paint.fillStyle=bright?'#c86d53':'#76bce1'; paint.fillRect(x+10,y,1,20);
+      paint.fillStyle='#1b2634'; paint.fillRect(x-2,y-2,24,24);
+      paint.fillStyle=bright?'#ffc17a':random()>.5?'#4e6679':'#2c3b4e'; paint.fillRect(x,y,20,20);
+      paint.fillStyle=bright?'#ca9671':'#708397'; paint.fillRect(x+10,y,1,20);
     }
   }
   texture.update(false);
   return texture;
+}
+
+function asphalt(scene) {
+  const surface=metal(scene,'#303D50',.05,.82);
+  const texture=new DynamicTexture('Grano del asfalto',128,scene,true);
+  const paint=texture.getContext(), random=randomMaker(84);
+  paint.fillStyle='#e2e2e2';
+  paint.fillRect(0,0,128,128);
+  for (let grain=0;grain<4500;grain++) {
+    paint.fillStyle=random()>.55 ? '#fff5' : '#36384230';
+    paint.fillRect(random()*128,random()*128,.5+random()*2,.5+random()*2);
+  }
+  texture.uScale=5;
+  texture.vScale=7;
+  texture.update(false);
+  surface.albedoTexture=texture;
+  return surface;
 }
 
 function combine(scene, anchor, list) {
@@ -89,17 +148,19 @@ function combine(scene, anchor, list) {
   return mesh;
 }
 
-export function city(scene, wrecks) {
+export function city(scene, wrecks, lamps) {
   const random = randomMaker(11784);
-  const base = material(scene,'#344675');
-  const pavement=material(scene,'#aa8cc2');
-  const steel=material(scene,'#3b4385');
-  const fracture=material(scene,'#1c275a');
-  const lane=material(scene,'#c7e6ff',{ glow:.12 });
-  const gold=material(scene,'#ffb83f',{ glow:.24 });
-  const light=material(scene,'#60eeff',{ glow:.82 });
-  const sign=material(scene,'#ed4aa6',{ glow:.28 });
-  const facades=[773,488].map(seed=>material(scene,'#f3edff',{texture:facade(scene,seed)}));
+  const base=asphalt(scene);
+  const pavement=material(scene,'#687483');
+  const steel=material(scene,'#414857');
+  const fracture=material(scene,'#141e2e');
+  const lane=material(scene,'#dee2de',{ glow:.12 });
+  const gold=material(scene,'#d7ad60',{ glow:.16 });
+  const light=material(scene,'#ffc17a',{ glow:.92 });
+  const sign=material(scene,'#8b7b92',{ glow:.20 });
+  const facades=[773,488].map(seed=>material(scene,'#eef0f4',{glow:.17,texture:facade(scene,seed)}));
+  facades.forEach(mat=>{mat.emissiveTexture=mat.diffuseTexture;});
+  const spill=groundStamps(scene,'Luz sobre la acera','255,157,76',.54);
   const length=19;
   const chunks=Array.from({ length:10 }, (_,index) => {
     const anchor=node(scene,`manzana ${index}`);
@@ -126,7 +187,7 @@ export function city(scene, wrecks) {
         tower.rotation.z=(random()-.5)*.045;
         piece(steel,x,h+.13,z,width*1.04,.36,depth*1.04).rotation.z=tower.rotation.z;
         if (j===0 && index%2===0) {
-          piece(base,x-side*2.7,h*.52,z+.11,.7,1.7,depth*.8).rotation.x=.1;
+          piece(steel,x-side*2.7,h*.52,z+.11,.7,1.7,depth*.8).rotation.x=.1;
           piece(pavement,x-side*1.6,h*.82,z,width*.6,.18,depth*.87).rotation.z=side*.16;
           piece(index%4===0 ? light : sign,x-side*(width*.52),h*.39,z+.85,.08,.19,1.9);
           piece(gold,x-side*(width*.52),h*.39+.21,z+.85,.08,.06,1.9);
@@ -138,7 +199,10 @@ export function city(scene, wrecks) {
       }
       const post=piece(steel,side*7.42,1.52,2.4,.11,3.8,.12);
       post.rotation.z=side*.13;
-      piece(light,side*7.05,3.4,2.4,.35,.12,.19);
+      piece(steel,side*7.05,3.38,2.4,.51,.28,.32).rotation.z=side*.37;
+      piece(light,side*7.01,3.24,2.4,.34,.06,.22).rotation.z=side*.37;
+      spill(anchor,side*6.92,.074,2.4,2.7,6.6);
+      spill(anchor,side*5.96,.008,2.4,2.3,5.2);
     }
     combine(scene,anchor,meshes);
     return {anchor,surface,markings};
@@ -183,6 +247,13 @@ export function city(scene, wrecks) {
       stretch(surface[0],-half,broken ? Math.min(half,far) : half);
       stretch(surface[1],broken ? Math.max(-half,near) : half,half);
     }
+    // One light per sidewalk. Distant lamps use the shared ground gradient.
+    lamps.forEach((lamp,index)=>{
+      const side=podPositions[index];
+      const z=distance-Math.round((distance+2.4)/length)*length+2.4;
+      lamp.position.set(side*7.01,3.22,z);
+      lamp.intensity=18*Math.max(0,1-(Math.abs(z)/9.5)**3);
+    });
     segment=next;
   };
 }
@@ -245,12 +316,15 @@ export function gates(scene,palette) {
     glass.push(wall);
     const border=[[-3.04,.08],[-3.04,1.85],[-2.50,2.54],[2.50,2.54],[3.04,1.85],[3.04,.08]];
     for (let i=1;i<border.length;i++) {
-      barBetween(scene,frame,palette.steel,border[i-1],border[i],.28,.65);
-      const accent=barBetween(scene,frame,palette.cyan,border[i-1],border[i],.064,.038);
-      accent.position.z=.37;
+      barBetween(scene,frame,palette.plate,border[i-1],border[i],.43,.68);
+      barBetween(scene,frame,palette.edge,border[i-1],border[i],.22,.058).position.z=.35;
+      barBetween(scene,frame,palette.cyan,border[i-1],border[i],.095,.035).position.z=.395;
+      barBetween(scene,frame,palette.energyCore,border[i-1],border[i],.024,.027).position.z=.417;
     }
-    block(scene,frame,palette.cyan,0,.022,0,ROAD_HALF-.32,.045,1.1);
-    for (let i=0;i<9;i++) block(scene,frame,palette.glass,(i-4)*.63,.67,.11,.027,1.32,.095);
+    block(scene,frame,palette.plate,0,.04,0,ROAD_HALF-.32,.11,.47);
+    block(scene,frame,palette.cyan,0,.102,.18,ROAD_HALF-.7,.031,.083);
+    block(scene,frame,palette.energyCore,0,.120,.18,ROAD_HALF-.7,.013,.028);
+    palette.energySpill(frame,0,.016,.43,ROAD_HALF,2.70);
   }
   return { root, glass };
 }
@@ -259,7 +333,7 @@ export function pod(scene,palette,parent,asset) {
   const root=node(scene,'Cápsula Stark',parent);
   const fallback=node(scene,'Cápsula de reserva',root);
   const lids=[];
-  block(scene,fallback,palette.steel,0,.30,0,1.38,.54,1.10);
+  block(scene,fallback,palette.plate,0,.30,0,1.38,.54,1.10);
   block(scene,fallback,palette.gold,0,.13,0,1.46,.17,1.20);
   block(scene,fallback,palette.cyan,0,.52,0,1.24,.037,.94);
   block(scene,fallback,palette.cyan,0,.33,.567,.54,.11,.035);
@@ -271,7 +345,12 @@ export function pod(scene,palette,parent,asset) {
     lids.push(hinge);
   }
   const beacon=hoop(scene,root,palette.cyan,1.16);
-  beacon.position.y=.022;
+  beacon.position.y=.036;
+  const core=hoop(scene,beacon,palette.energyCore,1.16);
+  core.scaling.y=.60;
+  core.position.y=.019;
+  palette.contact(root,0,.006,.02,1.88,1.47);
+  palette.energySpill(root,0,.015,0,1.82,1.55);
   let model;
   return {
     root,
@@ -414,6 +493,7 @@ export function propSet(scene,palette,wrecks,pods) {
     lanePothole(scene,pothole,asphalt,exposed,pit);
     const worksite=node(scene,'Carril en obras',root);
     laneWorksite(scene,worksite,palette,orange,reflective);
+    palette.contact(worksite,0,.009,.38,2.9,1.90);
     const rubble=node(scene,'Escombros',root);
     for (let i=0;i<9;i++) {
       const rock=block(scene,rubble,i%2?palette.gravel:palette.steel,(random()-.5)*1.6,.18+(i%3)*.10,(random()-.5)*1.16,.22+random()*.69,.22+random()*.31,.35+random()*.52);
@@ -485,7 +565,8 @@ export function squad(scene,palette,hostile=false) {
       block(scene,fallback,trim,side*.37,.81,0,.14,.51,.19),
       block(scene,fallback,body,side*.15,.35,.005,.19,.68,.21)
     ]);
-    const actor={root,fallback,limbs,model:null};
+    const shadow=palette.contact(null,0,.009,0,.53,.73);
+    const actor={root,fallback,limbs,shadow,model:null};
     pool.push(actor);
     return actor;
   };
@@ -515,6 +596,8 @@ export function squad(scene,palette,hostile=false) {
     actor.root.rotation.x=lift>0 ? -.21 : 0;
     actor.root.rotation.y=(point.yaw ?? 0)+(clash ? Math.sin(day*1.8+i)*.23 : 0);
     actor.root.scaling.setAll((point.scale ?? 1)*UNIT_SCALE);
+    actor.shadow.setEnabled(lift<.65);
+    actor.shadow.position.set(actor.root.position.x,.010,actor.root.position.z-.08);
     if (actor.model) {
       const combat=clash>.44;
       const hit=combat && clash>.54 && i%4===1 && (day*.19+i*.13)%1>.68;
@@ -525,17 +608,23 @@ export function squad(scene,palette,hostile=false) {
   }
   return {
     get loaded() { return Boolean(armor.container) && machines.every(({asset})=>asset.container); },
-    draw(total,x,z,day,moving,recruitment,clash=0,gap) {
+    draw(total,x,z,day,moving,recruitment,clash=0,gap,spread=1) {
       let i=0;
       for (let slot=0;slot<Math.min(cap,total);slot++) {
         const point=recruitment?.slots.has(slot)?recruitment.slots.get(slot):formationSlot(slot,x,z,hostile);
-        if (point) pose(i++,point,day,moving,clash,gap);
+        if (point) {
+          if (spread!==1) point.x=x+(point.x-x)*spread;
+          pose(i++,point,day,moving,clash,gap);
+        }
       }
       for (const point of recruitment?.overflow ?? []) {
         if (i>=cap+8) break;
         pose(i++,point,day,true,0,gap);
       }
-      for (;i<pool.length;i++) pool[i].root.setEnabled(false);
+      for (;i<pool.length;i++) {
+        pool[i].root.setEnabled(false);
+        pool[i].shadow.setEnabled(false);
+      }
     },
     dispose() { armor.dispose(); machines.forEach(({asset})=>asset.dispose()); }
   };

@@ -75,6 +75,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   let lobby = true;
   let visibleRecords=[];
   let targetRecord;
+  let nextPatrol;
   let targetX = 0;
   let teamX = 0;
   const keys = new Set();
@@ -298,8 +299,8 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     const player=runnerPlayer(run);
     view.querySelector('.runner-team .sr-only').textContent=`Soldados de ${player}`;
     const metrics=view.querySelector('[data-runner-metrics]');
+    nextPatrol=null;
     if (run.version===RUNNER_VERSION && !finished(state)) {
-      let nextPatrol;
       for (let index=state.index;index<=state.index+stageLength;index++) {
         const upcoming=runnerGate(course,state,index);
         if (!upcoming) break;
@@ -642,11 +643,15 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
       phase==='feedback' ? -10.6-phaseTravel('rally',gate)-phaseTravel('feedback',gate)+phaseTime*runnerSpeed(gate) :
         -10.6-phaseTravel('rally',gate)+phaseTime*runnerSpeed(gate);
     const drones = enemyVisible ? state.drones-enemyLost : 0;
+    const farCrossing=[world.fork,world.portal,world.upcoming].find(crossing=>crossing?.z < -9 && crossing.z > -81);
+    // This sighting is only a visual preview of the same patrol announced in the HUD.
+    const patrolPreview=farCrossing && nextPatrol && phase==='road' ?
+      {count:nextPatrol.drones,z:Math.min(-24,farCrossing.z+8)} : null;
     const points = paint({ phase, choosing: deciding(), distance, teamX, moving, ...world,
-      troops, teamSize:formed, recruitment, drones, battleTime, enemyZ, dt:blocked ? 0 : Math.min(dt,66),
+      troops, teamSize:formed, recruitment, drones, patrolPreview, battleTime, enemyZ, dt:blocked ? 0 : Math.min(dt,66),
       attack:phase==='battle' ? gate.attacks?.[state.wave] : null,
       impacts: overlays.impacts(distance) });
-    overlays.render(points,formed,drones,recruitment.incoming,active());
+    overlays.render(points,formed,drones || points.previewCount || 0,recruitment.incoming,active());
     if (points.models) view.dataset.models = 'ready';
     if (phase === 'gate') {
       const [left,right] = points.portals;
