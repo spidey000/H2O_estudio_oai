@@ -239,6 +239,18 @@
       "sha256": "2f8f4040cb8dd1c4bacf8912e65cfea035ae2ffb4272a8bab85f9bc024bc7045"
     },
     {
+      "path": "captures/deploy-8c5734b/18-camara-ampliada.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 80105,
+      "sha256": "39a2a55dec744d12117f92a2ad93d91f60ecaa3ef4cf066f24c8741da8e2ae72"
+    },
+    {
+      "path": "captures/deploy-8c5734b/18-cruce-ampliado.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 82275,
+      "sha256": "689de84688ad97c8811c443ad5a5af7559573103cc793cd294741d860e991575"
+    },
+    {
       "path": "captures/deploy-a77dc22/18-batalla-continua.jpg",
       "role": "verified-deployment-capture",
       "bytes": 95823,
