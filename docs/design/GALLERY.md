@@ -140,3 +140,5 @@ Ajustes de inclinación, zoom inicial y velocidad verificados en producción con
 Ajuste de inclinación libre verificados en producción con perfil aislado. [390 px](captures/deploy-1d519fe/18-angulo-libre-390.jpg) · [320 px](captures/deploy-1d519fe/18-angulo-libre-320.jpg)
 
 Formación de 73 armaduras frente a 55 drones en producción. [Antes a 390 px](captures/deploy-1411046/18-formacion-antes-390.jpg) · [Después a 390 px](captures/deploy-1411046/18-formacion-despues-390.jpg) · [Después a 320 px](captures/deploy-1411046/18-formacion-despues-320.jpg)
+
+Dial Stark con +100 por un acierto. [Vista 3D a 390 px](captures/deploy-596800d/18-dial-stark-390.jpg) · [Vista simplificada a 320 px con movimiento reducido](captures/deploy-596800d/18-dial-stark-320.jpg)

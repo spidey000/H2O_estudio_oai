@@ -503,6 +503,22 @@
       "height": 844
     },
     {
+      "path": "captures/deploy-596800d/18-dial-stark-320.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 58395,
+      "sha256": "86418af14e11e65dfc02553333f0c74d9efb1b6831bae0c09962e20f8f113020",
+      "width": 320,
+      "height": 620
+    },
+    {
+      "path": "captures/deploy-596800d/18-dial-stark-390.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 90751,
+      "sha256": "21fefb3af3957e012ff9f375813cbb040bbb33f51a6f0982be6cc0e5b3cdd950",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/deploy-5b962fb/18-combate-marcadores.jpg",
       "role": "verified-deployment-capture",
       "bytes": 95506,

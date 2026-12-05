@@ -170,3 +170,5 @@ Formación de 73 armaduras frente a 55 drones en producción. [Antes a 390 px](.
 El dial superior reúne la puntuación y el recorrido. Los puntos aparecen en el centro y el arco cian se llena al acercarse al récord familiar, cuando hay uno. Cada suma muestra el valor ganado con una onda breve y destellos. La victoria contra Ultrón usa un pulso dorado. Con movimiento reducido se conserva la cifra y se omiten la onda y los destellos.
 
 El carril dividido marca los cruces resueltos y señala el actual. El texto indica cuántos quedan hasta la meta en Misión, o hasta el siguiente jefe en Sin fin. Cuando se resuelve el último cruce, el aviso pasa al combate final. Las cifras se toman de la partida. Al reanudar, el marcador recupera los puntos sin repetir la celebración.
+
+Dial Stark con +100 por un acierto. [Vista 3D a 390 px](../captures/deploy-596800d/18-dial-stark-390.jpg) · [Vista simplificada a 320 px con movimiento reducido](../captures/deploy-596800d/18-dial-stark-320.jpg)
