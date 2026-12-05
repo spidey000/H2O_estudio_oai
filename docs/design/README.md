@@ -9,6 +9,8 @@
 3. Consulta la ficha correspondiente en [screens.json](screens.json). Las imágenes orientan la composición; la guía resuelve sus variaciones.
 4. Para una pantalla o contenido nuevo, sigue [GENERATION.md](GENERATION.md) y usa [SCREEN_TEMPLATE.md](SCREEN_TEMPLATE.md). Genera su imagen específica antes de dar por terminado el trabajo.
 
+Para revisar el avance y las medallas, usa la [ficha vigente de la ruta de niveles](variants/06-water-medals.md) y sus capturas reales. La ficha reúne el patrón compartido de Inicio, catálogos, lecciones, tarjetas de ejercicio y resultados.
+
 ![Lámina maestra de componentes de HUGO](references/00-style-master.png)
 
 ## Qué hay aquí

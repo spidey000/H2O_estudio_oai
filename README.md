@@ -73,3 +73,12 @@ npm run dev
 La web se abre en http://localhost:3000. Para probar la carga automática y el guardado, configura un almacén **privado** de Vercel Blob para desarrollo. El servidor necesita `HUGO_ACCESS_CODE` y `BLOB_READ_WRITE_TOKEN`, o bien el identificador `BLOB_STORE_ID` y credenciales OIDC de Vercel. Usa un almacén de desarrollo separado de producción.
 
 En producción, Vercel sirve los archivos de `public/` y ejecuta la función `api/progress.js`. El uso personal puede mantenerse dentro de las [cuotas de Vercel Blob Hobby](https://vercel.com/docs/vercel-blob/usage-and-pricing).
+
+### Verificación en producción
+
+1. Confirma en Vercel que el despliegue de producción corresponde al commit publicado.
+2. Abre el [dominio público](https://h2oestudiooai.vercel.app/) y comprueba la carga del perfil mediante `GET /api/progress`. Una respuesta 200 con una lista `entries` confirma la lectura del historial.
+3. Usa un perfil aislado para responder preguntas, ganar medallas y comprobar la recuperación del progreso. Conserva una captura real de la app y documenta el entorno en que se obtuvo.
+4. Si el perfil devuelve 503, revisa los registros de la función y el estado del almacén privado existente. Registra el despliegue comprobado, el punto que falla y las pruebas pendientes.
+
+La [ficha de la ruta de niveles](docs/design/variants/06-water-medals.md#verificación) recoge la comprobación de la entrega.

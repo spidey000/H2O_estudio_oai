@@ -14,9 +14,19 @@ La referencia de trabajo es una [captura real de la versión anterior](../captur
 
 Cada medalla del ejercicio requiere seis preguntas diferentes acertadas y al menos dos rondas completas con un acierto en cada una. Una ronda puede tener tres preguntas. Al ganar una medalla se abre el siguiente nivel de ese ejercicio. La medalla de la lección se concede cuando la han ganado todos sus ejercicios. Al reunir las tres se retiran los botones de práctica de los ejercicios terminados.
 
+En un ejercicio terminado queda visible «Ejercicio completado» con las tres medallas. La lección terminada se puede abrir para leer el contenido y consultar las medallas. El nivel global del perfil sigue el sistema de puntos descrito en la [ruta de aprendizaje](../../../README.md#ruta-de-aprendizaje).
+
+El historial alimenta `exerciseProgress` y `lessonProgress` en `public/model.js`. Para actualizar la interfaz, reutiliza esos selectores. El chequeo `node scripts/check-medals.mjs` cubre el banco de preguntas, las rondas históricas y las medallas por nivel.
+
 ## Capturas reales de implementación
 
 - [Nivel Avanzado y barras de avance](../captures/06-water-levels-advanced.jpg).
 - [Lección terminada sin acciones de práctica](../captures/06-water-levels-complete.jpg).
 
 Las capturas de la aplicación usan Chromium a 390 px CSS con un perfil simulado. Se comprobó también a 320 px CSS, desde una ronda inicial hasta la tercera medalla y la recuperación del progreso en una sesión nueva. El ejemplo de las capturas usa el ciclo del agua, y los componentes son los mismos en Matemáticas, Ciencias, Lengua e Inglés.
+
+## Verificación
+
+El 5 de diciembre de 2026 se comprobó en Vercel el despliegue de producción de `28730fa` y la entrega del código nuevo en el dominio público. El perfil devolvía 503 tanto en ese despliegue como en el anterior. Los registros del despliegue `db2bb96` mostraron que Vercel Blob devolvía 403. El almacén privado del perfil estaba suspendido por superar su cuota.
+
+Cuando el almacén vuelva a estar disponible, repite la lectura del perfil en el dominio público y verifica el guardado con un perfil aislado. Usa la [lista de comprobación de producción](../../../README.md#verificación-en-producción).

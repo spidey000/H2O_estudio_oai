@@ -74,7 +74,9 @@ Limita el brillo al reactor y, cuando ayude, al énfasis principal. Evita halos 
 
 La acción principal habilitada usa rojo y texto blanco. La secundaria usa superficie oscura y contorno discreto. Un control desactivado conserva texto legible, pierde halo y borde luminoso, y no responde visualmente como disponible. Mantén un único «Comprobar» por actividad.
 
-Pestañas y niveles comparten selección cian con indicador explícito. La multiselección de tablas puede mantener la variante burdeos/dorado con marca de selección. Para respuestas, normaliza ilustración opcional al inicio, texto y radio al final; toda la tarjeta activa la opción. Un módulo plegado no está bloqueado. «Bloqueada» con candado representa un estado, no una acción falsa.
+Las pestañas seleccionadas usan cian. La ruta de estudio usa azul para Inicial, dorado para Avanzado, violeta para Experto y verde para Completada. Combina el color con el nombre del nivel o el estado de la medalla. Usa «Ganada» con marca de verificación, «Ahora» para la meta actual y «Después» con candado para las medallas posteriores. Consulta la [ficha de la ruta de niveles](variants/06-water-medals.md).
+
+La multiselección de tablas puede mantener la variante burdeos/dorado con marca de selección. Para respuestas, coloca la ilustración opcional al inicio, el texto y el radio al final. Toda la tarjeta activa la opción. Un módulo plegado sigue disponible para abrir.
 
 ## 7. Ejercicios, teclado y estados
 
