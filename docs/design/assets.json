@@ -257,6 +257,30 @@
       "sha256": "1d71f1b26fefb704dd541030a96e89fadef7ef81c91466ee8a9a9f396dcae494"
     },
     {
+      "path": "captures/deploy-cab2a56/18-aproximacion.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 77565,
+      "sha256": "06fb05436e6fd926cd071ff7bc660020ba165a68b0c71a5b5d59702be8e09bf1"
+    },
+    {
+      "path": "captures/deploy-cab2a56/18-combate.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 85547,
+      "sha256": "a5a5559b5df6c84d3f7a80fbe5bb085bdd19c798a67904a856d4dcc041d38cc5"
+    },
+    {
+      "path": "captures/deploy-cab2a56/18-pods.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 84307,
+      "sha256": "55d308c7ddef0b80c7ea445b999efec0f760b7939fef9e5aeb494c6affeebf36"
+    },
+    {
+      "path": "captures/deploy-cab2a56/18-resultado.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 90778,
+      "sha256": "e7bfdf31a98264955731331d5103426e097ce86faaa0d5ba772837649c248d25"
+    },
+    {
       "path": "captures/deploy-f32408a/01-inicio.jpg",
       "role": "verified-deployment-capture",
       "width": 390,

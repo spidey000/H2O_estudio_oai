@@ -39,3 +39,5 @@ Los halos usan `GlowLayer`, los impactos y refuerzos usan partículas de Babylon
 Capturas de Babylon.js en producción a 390 × 844 px, con un perfil de prueba. [Portales de multiplicación](../captures/deploy-7a66210/18-babylon-portales.jpg) · [Refuerzos](../captures/deploy-7a66210/18-babylon-refuerzos.jpg) · [Combate](../captures/deploy-7a66210/18-babylon-combate.jpg)
 
 Encuadre ampliado en producción a 390 × 844 px, con un perfil de prueba. [Dos cruces a la vista](../captures/deploy-8c5734b/18-camara-ampliada.jpg) · [Multiplicación y portales activos](../captures/deploy-8c5734b/18-cruce-ampliado.jpg)
+
+Verificación del arrastre continuo en producción a 390 × 844 px, con datos aislados en modo Administrador. [Aproximación](../captures/deploy-cab2a56/18-aproximacion.jpg) · [Pods](../captures/deploy-cab2a56/18-pods.jpg) · [Combate](../captures/deploy-cab2a56/18-combate.jpg) · [Resumen](../captures/deploy-cab2a56/18-resultado.jpg)

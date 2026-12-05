@@ -92,3 +92,5 @@ Las capturas originales tienen 390 px CSS de anchura, DPR 2, y altura completa c
 [Babylon.js a 390 px con seis carriles y dos portales](captures/deploy-7a66210/18-babylon-portales.jpg) · [Pods y refuerzos](captures/deploy-7a66210/18-babylon-refuerzos.jpg) · [Combate](captures/deploy-7a66210/18-babylon-combate.jpg).
 
 [Avenida con dos cruces a la vista](captures/deploy-8c5734b/18-camara-ampliada.jpg) · [Cruce activo con la cámara más alta y alejada](captures/deploy-8c5734b/18-cruce-ampliado.jpg).
+
+[Aproximación tras la corrección del arrastre](captures/deploy-cab2a56/18-aproximacion.jpg) · [Apertura de pods](captures/deploy-cab2a56/18-pods.jpg) · [Contadores de combate](captures/deploy-cab2a56/18-combate.jpg) · [Resultado completo](captures/deploy-cab2a56/18-resultado.jpg).
