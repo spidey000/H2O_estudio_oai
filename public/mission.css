@@ -264,6 +264,10 @@ body { background: var(--mission-bg); }
   color: var(--stark-success);
 }
 .table-level { font-size: .65rem; font-weight: 800; }
+.table-medals { color: var(--stark-muted); font-size: .72rem; }
+.lesson-mission { margin-block: .65rem; }
+.lesson-mission h2 { color: var(--stark-gold-light); }
+.lesson-exercises .section-heading .text-link { display: inline-flex; align-items: center; min-height: 44px; }
 .round-complete .round-check { color: var(--stark-success); background: #16362e; border-color: var(--stark-success); }
 .exercise-card.exercise-finished { border-color: var(--stark-success); }
 .nav-lesson.study-completed { color: var(--stark-success); cursor: default; }
@@ -280,7 +284,6 @@ body { background: var(--mission-bg); }
 .lesson-example .eyebrow { color: var(--mission-gold); font-size: .64rem; }
 .lesson-example p { font-weight: 800; color: #f5f8fc; }
 .lesson-example div { border-left: 2px solid #3fe9f3; padding-left: .4rem; font-size: .78rem; margin-top: .25rem; }
-.lesson-all { display: flex; align-items: center; justify-content: center; gap: .35rem; border: 0; background: none; color: #8aebfc; min-height: 40px; margin-inline: auto; }
 .exercise-grid { gap: .5rem; }
 .exercise-card { position: relative; padding: .55rem .65rem; background: var(--blue-panel); border-color: #597d8e; border-radius: 12px; }
 .exercise-card-top .section-icon { color: #7cf5eb; background: #0b2a34; border-color: #3f9ca8; }
@@ -558,7 +561,7 @@ body { background: var(--mission-bg); }
 .mission-heading:not(.centered):has(.mission-back) h1 { margin-top: .12rem; }
 .mission-heading .mission-back { min-height: 44px; margin-bottom: .12rem; }
 .mission-home .hero-content .button:not(:disabled) { min-height: 44px; }
-.mission-tabs button,.mixed-tools .button,.exercise-card-bottom .button,.lesson-all,.review-row .button,.level-overview li a,.mission-details summary,.stat-filters > summary,.stats-toolbar > select { min-height: 44px; }
+.mission-tabs button,.mixed-tools .button,.exercise-card-bottom .button,.review-row .button,.level-overview li a,.mission-details summary,.stat-filters > summary,.stats-toolbar > select { min-height: 44px; }
 .stark-header-inner .stark-control { min-width: 44px; min-height: 44px; }
 .mission-training .stark-return,.dialog .profile-close,.mission-prompt .english-transcript summary { min-height: 44px; }
 .math-training .stark-key { min-height: 48px; }
@@ -609,7 +612,7 @@ body { background: var(--mission-bg); }
 .table-hologram .mission-art { position: absolute; width: 77%; height: 100%; inset: auto auto .08rem 0; opacity: .85; }
 .table-hologram span { grid-column: 2; z-index: 1; line-height: 1.08; font-size: .73em; }
 .table-tile { isolation: isolate; }
-.table-tile .table-tile-art { position: absolute; height: 85%; width: 61%; inset: 3% 0 auto auto; opacity: .57; z-index: -1; }
+.table-tile .table-tile-art { position: absolute; height: 85%; width: 61%; inset: 3% 0 auto auto; opacity: .38; z-index: -1; }
 .english-hero .english-intro-art { position: absolute; inset: 0 .75rem 0 auto; width: 40%; height: 100%; opacity: .58; }
 .listening-prompt .question-art {
   position: absolute; width: clamp(45px,19%,100px); height: 74px; right: 0; top: 2.5rem;
@@ -660,11 +663,6 @@ body { background: var(--mission-bg); }
 }
 .position-note { padding: .75rem; }
 .position-note p { margin-top: .4rem; }
-[data-lesson-tabs="preposiciones-de-lugar"] .mission-tabs button { min-height: 48px; }
-@media (max-width: 360px) {
-  [data-lesson-tabs="preposiciones-de-lugar"] .mission-tabs svg { display: none; }
-}
-
 .position-scene {
   position: relative;
   isolation: isolate;

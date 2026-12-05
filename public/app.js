@@ -116,7 +116,7 @@ let toastTimer;
 let menuOpen = false;
 let runner;
 let statsTab = 'resumen';
-let mathTab = 'combinada';
+let mathTab = 'tabla';
 const expanded = new Set();
 const expandedLessons = new Set();
 const expandedUnits = new Set();
@@ -444,13 +444,11 @@ function statCard(symbol, label, value, style = '') {
 }
 
 function tableGrid() {
-  const countByTable = new Map(TABLES.map(table => [table, summarize(student.attempts.filter(attempt => attempt.table === table))]));
   return `<div class="table-grid">${TABLES.map(table => {
-    const { total, accuracy } = countByTable.get(table);
     const progress = lessonProgress(study.attempts, table);
     return lessonLink(table, `${artwork(workshopArtwork(table), 'table-tile-art')}<span class="table-number"><small>×</small>${table}</span><span class="table-label">Tabla del ${table}</span>
-      <span class="table-level">${progress.finished ? `${icon('check', 12)} Hecha` : `<span class="sr-only">Nivel </span>${progress.label}`}</span><span class="table-line"><span style="width:${accuracy ?? 0}%"></span></span>`,
-    `table-tile${total ? ' attempted' : ''} ${lessonLevelClass(progress)}`);
+      <span class="table-level">${progress.finished ? `${icon('check', 12)} Completada` : `<span class="sr-only">Nivel </span>${progress.label}`}</span>
+      <span class="table-medals">${lessonMedalCount(progress)}</span>`, `table-tile ${lessonLevelClass(progress)}`);
   }).join('')}</div>`;
 }
 
@@ -513,8 +511,8 @@ function renderMath() {
   </section>
   ${runnerLink(icon)}
   <div class="mission-tabs math-tabs" role="group" aria-label="Modo de práctica">
-    <button type="button" aria-pressed="${mathTab === 'combinada'}" data-action="math-tab" data-value="combinada">${icon('grid')} Combinada</button>
     <button type="button" aria-pressed="${mathTab === 'tabla'}" data-action="math-tab" data-value="tabla">${icon('book')} Una tabla</button>
+    <button type="button" aria-pressed="${mathTab === 'combinada'}" data-action="math-tab" data-value="combinada">${icon('grid')} Combinada</button>
   </div>
   ${mathTab === 'combinada' ? `<section class="section-block mixed-card armor" aria-labelledby="mixed-title">
     <div class="section-heading">
@@ -541,11 +539,12 @@ function renderMath() {
       </div>
       <p class="mixed-selection" ${config.tables.length ? '' : 'hidden'}>${reactor(true)} <span>Tablas ${tableList.format(config.tables.map(String))}</span></p>
     </form>
-  </section>` : `<section class="section-block" aria-labelledby="math-lessons"><h2 id="math-lessons">Practicar una tabla</h2>${tableGrid()}</section>`}`;
+  </section>` : `<section class="section-block" aria-labelledby="math-lessons"><h2 id="math-lessons">Misiones de las tablas</h2>${tableGrid()}</section>`}`;
 }
 
-function renderActivityCards(table, activities, progress) {
-  return `<div class="exercise-grid">${activities.map(([mode, info]) => {
+function renderActivityCards(table, modes, progress) {
+  return `<div class="exercise-grid">${modes.map(mode => {
+    const info = activityFor(mode);
     const config = configFor(table, mode);
     const round = study.rounds[exerciseKey(table, mode)];
     const inProgress = round && round.status !== 'complete';
@@ -596,6 +595,23 @@ function renderPracticeLink(table, mode, progress) {
 
 function lessonLevelClass(progress) {
   return progress.finished ? 'lesson-finished' : `lesson-level-${progress.level}`;
+}
+
+function lessonMedalCount(progress) {
+  return `${progress.stages.filter(stage => stage.passed).length} de ${LEVELS.length} medallas`;
+}
+
+function renderLessonMission(instructions) {
+  return `<section class="lesson-guide lesson-mission section-block" aria-labelledby="lesson-mission-title">
+    <h2 id="lesson-mission-title">Tu misión</h2><p>${instructions}</p>
+  </section>`;
+}
+
+function renderLessonExercises(table, modes, progress, statsPath) {
+  return `<section class="section-block lesson-exercises" aria-labelledby="lesson-exercises-title">
+    <div class="section-heading"><h2 id="lesson-exercises-title">Ejercicios</h2><a class="text-link" href="${statsPath}">Ver progreso</a></div>
+    ${renderActivityCards(table, modes, progress)}
+  </section>`;
 }
 
 function renderLessonStatus(progress) {
@@ -719,7 +735,7 @@ function renderSubject() {
         <span class="topic-emblem">${artwork(art)}</span>
         <div><strong>${lesson.label}</strong>${!english ? `<p>${lesson.scene}</p>` : ''}
           <span class="topic-meta">${progress.finished ? `${icon('check', 14)} Completada` : `Nivel ${progress.label}`}</span>
-          <span class="topic-medal-count">${progress.stages.filter(stage => stage.passed).length} de ${LEVELS.length} medallas</span>
+          <span class="topic-medal-count">${lessonMedalCount(progress)}</span>
         </div>${icon('chevron', 20)}
       </a>`;
     }).join('');
@@ -741,7 +757,6 @@ function renderTopic() {
   const selectedTab = document.querySelector(`[data-lesson-tabs=${lesson.id}] [aria-pressed=true]`)?.dataset.value ?? 'learn';
   const exams = EXAMS.filter(exam => exam.lesson === lesson.id);
   const bedroom = lesson.id === 'bedroom';
-  const studyTabs = bedroom || Boolean(lesson.positions);
   const english = lesson.subject === 'ingles';
   const title = bedroom ? 'Bedroom' : lesson.label;
   const topicFacts = lesson.id === 'agua' ? [
@@ -749,10 +764,9 @@ function renderTopic() {
     ['steam','Evaporación','El calor favorece que el agua líquida se evapore.'],
     ['rain','Condensación y lluvia','Al enfriarse, el vapor puede condensarse en gotas. Si las gotas crecen, caen como lluvia. Parte del agua vuelve a ríos y mares.']
   ] : [];
-  const cards = renderActivityCards(null, lesson.modes.map(mode => [mode, activityFor(mode)]), progress);
   const statsPath = `#/progreso?asignatura=${lesson.subject}&leccion=${lesson.id}`;
   const example = `<div class="lesson-example blue-panel"><span class="eyebrow">Ejemplo</span><p ${english ? 'lang="en"' : ''}>${lesson.guide[1]}</p>${bedroom ? '<div lang="en">Yes, I have.<br>No, I haven’t.</div>' : ''}</div>`;
-  const guide = lesson.positions ? renderPositionGuide(lesson) : bedroom ? `<h2>8 palabras del dormitorio</h2><ul class="vocabulary-grid">${bedroomVocabulary.map(([word, art]) => `<li class="blue-panel" lang="en">${artwork(art)}<strong>${word}</strong></li>`).join('')}</ul>${example}<p>Pregunta por dos objetos del dormitorio.</p>`
+  const guide = bedroom ? `<h2>8 palabras del dormitorio</h2><ul class="vocabulary-grid">${bedroomVocabulary.map(([word, art]) => `<li class="blue-panel" lang="en">${artwork(art)}<strong>${word}</strong></li>`).join('')}</ul>`
     : `<h2>Aprende con JARVIS</h2>${topicFacts.length ? `<div class="topic-facts">${topicFacts.map(([art, label, description]) => `<article class="blue-panel"><span>${artwork(art)}</span><div><h3>${label}</h3><p>${description}</p></div></article>`).join('')}</div>` : `<p>${lesson.guide[0]}</p>`}
     ${lesson.reading ? `<h3>${lesson.reading.title}</h3><div lang="es">${lesson.reading.text.map(line => `<p>${line}</p>`).join('')}</div>
       <button type="button" class="button secondary compact unit-play" data-action="english-audio" data-value="${lesson.reading.audio}">${icon('volume', 18)} Escuchar en castellano</button>` : ''}`;
@@ -763,18 +777,19 @@ function renderTopic() {
     ${artwork(lessonArtwork[lesson.id], 'topic-heading-art')}
   </section>
   ${renderLessonGoal(progress)}
-  <div class="lesson-tabs" data-lesson-tabs="${lesson.id}">
+  ${renderLessonMission(lesson.mission)}
+  ${lesson.positions ? `<details class="english-guide">
+    <summary>Aprende las posiciones</summary>
+    <div class="english-guide-body">${renderPositionGuide(lesson)}</div>
+  </details>` : `<div class="lesson-tabs" data-lesson-tabs="${lesson.id}">
     <div class="mission-tabs" role="group" aria-label="Contenido de la lección">
-      ${(studyTabs ? [['learn','Aprender','book'],['exercises',`Ejercicios · ${lesson.modes.length}`,'list'],['progress','Progreso','chart']]
-        : [['learn','Aprende','book'],['example','Ejemplo','list'],['mission','Tu misión','target']]).map(([id,label,mark]) => `<button type="button" data-action="lesson-tab" data-value="${id}" aria-pressed="${id === selectedTab}">${studyTabs ? icon(mark,18) : ''}${label}</button>`).join('')}
+      ${[['learn','Aprende'],['example','Ejemplo']].map(([id,label]) => `<button type="button" data-action="lesson-tab" data-value="${id}" aria-pressed="${id === selectedTab}">${label}</button>`).join('')}
     </div>
-    <div data-lesson-panel="learn" ${selectedTab === 'learn' ? '' : 'hidden'}>${briefing(guide, studyTabs ? 'Aprende con JARVIS' : 'JARVIS')}</div>
-    ${studyTabs ? `<div data-lesson-panel="exercises" ${selectedTab === 'exercises' ? '' : 'hidden'}>${cards}</div><div data-lesson-panel="progress" ${selectedTab === 'progress' ? '' : 'hidden'}>${renderLevelOverview(lesson.subject, lesson.id)}<a class="button secondary" href="${statsPath}">${bedroom ? 'Ver progreso de Bedroom' : 'Ver mi progreso'}</a></div>`
-      : `<div data-lesson-panel="example" ${selectedTab === 'example' ? '' : 'hidden'}>${briefing(example)}</div><div data-lesson-panel="mission" ${selectedTab === 'mission' ? '' : 'hidden'}>${briefing(`<h2>Tu misión</h2><p>${lesson.mission}</p>`)}</div>`}
-  </div>
+    <div data-lesson-panel="learn" ${selectedTab === 'learn' ? '' : 'hidden'}>${briefing(guide)}</div>
+    <div data-lesson-panel="example" ${selectedTab === 'example' ? '' : 'hidden'}>${briefing(example)}</div>
+  </div>`}
+  ${renderLessonExercises(null, lesson.modes, progress, statsPath)}
   ${exams.map(exam => renderExamCard(exam, study.attempts, study.rounds, icon)).join('')}
-  ${studyTabs ? `<button type="button" class="text-link lesson-all" data-action="lesson-tab" data-value="exercises">Ver los ${lesson.modes.length} ejercicios ${icon('chevron',17)}</button>`
-    : `<section class="section-block"><div class="section-heading"><h2>Ejercicios</h2><a class="text-link" href="${statsPath}">Ver progreso</a></div>${cards}</section>`}
   ${renderLessonMedals(progress)}`;
 }
 
@@ -786,16 +801,13 @@ function renderEnglishLesson() {
   const progress = lessonProgress(study.attempts, ENGLISH_LESSON.id);
   return `${renderEnglishIntro(lessonLevelClass(progress), renderLessonStatus(progress))}
     ${renderLessonGoal(progress)}
-    <section class="lesson-guide section-block"><h2>Tu misión</h2><p>Escucha el informe, practica cómo preguntar y responde por radio. Al final, di en voz alta un mensaje para JARVIS en el que cuentes quién eres y cómo estás.</p></section>
-    <section class="section-block">
-      <div class="section-heading"><div class="section-title"><span class="section-icon">${icon('target')}</span><h2>ACTIVIDADES</h2></div><a class="text-link" href="${englishHistory}">Ver progreso</a></div>
-      ${renderActivityCards(null, Object.entries(ENGLISH_ACTIVITIES), progress)}
-    </section>
+    ${renderLessonMission('Escucha el informe, practica cómo preguntar y responde por radio. Al final, di en voz alta un mensaje para JARVIS en el que cuentes quién eres y cómo estás.')}
+    ${renderLessonExercises(null, Object.keys(ENGLISH_ACTIVITIES), progress, englishHistory)}
     ${renderLessonMedals(progress)}`;
 }
 
 function renderLesson() {
-  const { table } = route;
+  const { table, lesson } = route;
   const progress = lessonProgress(study.attempts, table);
   const totals = summarize(student.attempts.filter(attempt => attempt.table === table));
   return `
@@ -806,11 +818,9 @@ function renderLesson() {
       <div class="table-hologram" aria-hidden="true">${artwork(workshopArtwork(table))}<span>${table}</span></div>
     </section>
     ${renderLessonGoal(progress, table)}
-    <section class="section-block">
-      <div class="section-heading"><div class="section-title"><span class="section-icon">${icon('target')}</span><h2>EJERCICIOS</h2></div></div>
-      ${renderActivityCards(table, Object.entries(EXERCISES).filter(([mode]) => mode !== 'mixed'), progress)}
-      ${runnerLink(icon, table)}
-    </section>
+    ${renderLessonMission(lesson.mission)}
+    ${renderLessonExercises(table, lesson.modes, progress, `#/progreso?tabla=${table}`)}
+    ${runnerLink(icon, table)}
     <details class="reference-panel armor"><summary>${icon('book', 23)} <span><strong>Tabla de referencia</strong><small>Ver las 10 multiplicaciones</small></span>${icon('down', 19)}</summary>
       <div class="reference-grid">${TABLES.map(factor => `<div><span>${table} × ${factor}</span><strong>${table * factor}</strong></div>`).join('')}</div>
     </details>
@@ -1356,6 +1366,7 @@ function navigate() {
     const table = Number(new URLSearchParams(query).get('tabla'));
     route = { page: 'runner', subject: MATH_SUBJECT.id, table: TABLES.includes(table) ? table : null };
   } else if (hash === mixedPath) {
+    mathTab = 'combinada';
     if (!study.rounds[exerciseKey(null, 'mixed')] && !configFor(null, 'mixed').tables.length) {
       location.replace(mathPath);
       return;
@@ -1705,7 +1716,6 @@ document.addEventListener('click', async event => {
     const tabs = document.querySelector('[data-lesson-tabs]');
     for (const button of tabs.querySelectorAll('[data-action="lesson-tab"]')) button.setAttribute('aria-pressed', String(button.dataset.value === value));
     for (const panel of tabs.querySelectorAll('[data-lesson-panel]')) panel.hidden = panel.dataset.lessonPanel !== value;
-    if (!tabs.contains(control)) tabs.querySelector(`[data-value="${value}"]`)?.focus();
   }
   if (action === 'mixed-all' || action === 'mixed-clear') {
     const form = control.form;

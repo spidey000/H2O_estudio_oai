@@ -14,6 +14,8 @@ La referencia de trabajo es una [captura real de la versión anterior](../captur
 | Pie de la lección | Una medalla por nivel y el total de ejercicios que la han ganado |
 | Final | Estado de completado y acceso al contenido de la lección para consultar las medallas |
 
+Las cuatro asignaturas muestran «Tu misión» debajo de la meta y mantienen los ejercicios y sus medallas visibles en la misma página. Las pestañas «Aprende» y «Ejemplo» cambian la explicación en las lecciones que las usan. El catálogo de Matemáticas abre las misiones de las tablas con el nivel y el total de medallas de cada una. La práctica combinada sigue en su pestaña.
+
 Cada medalla del ejercicio requiere seis preguntas diferentes acertadas y al menos dos rondas completas con un acierto en cada una. Una ronda puede tener tres preguntas. Al ganar una medalla se abre el siguiente nivel de ese ejercicio. La medalla de la lección se concede cuando la han ganado todos sus ejercicios. Al reunir las tres se retiran los botones de práctica de los ejercicios terminados.
 
 En un ejercicio terminado queda visible «Ejercicio completado» con las tres medallas. La lección terminada se puede abrir para leer el contenido y consultar las medallas. El nivel global del perfil sigue el sistema de puntos descrito en la [ruta de aprendizaje](../../../README.md#ruta-de-aprendizaje).
@@ -24,8 +26,10 @@ El historial alimenta `exerciseProgress` y `lessonProgress` en `public/model.js`
 
 - [Nivel Avanzado y barras de avance](../captures/06-water-levels-advanced.jpg).
 - [Lección terminada sin acciones de práctica](../captures/06-water-levels-complete.jpg).
+- [Catálogo de misiones de Matemáticas](../captures/02-misiones-tablas.jpg) y [misión de la tabla del 6](../captures/04-mision-tabla6.jpg).
+- [Misión de Lectura y comprensión](../captures/08-mision-lengua.jpg) y [misión de Bedroom](../captures/10-mision-bedroom.jpg).
 
-Las capturas de la aplicación usan Chromium a 390 px CSS con un perfil simulado. Se comprobó también a 320 px CSS, desde una ronda inicial hasta la tercera medalla y la recuperación del progreso en una sesión nueva. El ejemplo de las capturas usa el ciclo del agua, y los componentes son los mismos en Matemáticas, Ciencias, Lengua e Inglés.
+Las capturas de la aplicación usan Chromium a 390 px CSS con perfiles de prueba. A 390 y 320 px se comprobaron las cuatro asignaturas y el recorrido desde una ronda inicial hasta la tercera medalla, incluida la recuperación del progreso en una sesión nueva.
 
 ## Verificación
 

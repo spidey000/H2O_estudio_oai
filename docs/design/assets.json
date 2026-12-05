@@ -28,6 +28,12 @@
       "height": 1838
     },
     {
+      "path": "captures/02-misiones-tablas.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 58495,
+      "sha256": "c40dbe8fd56372a14ce1c286c8b1320be35645a0d60a8103ea1f4ca4568341e5"
+    },
+    {
       "path": "captures/03-ajustes-ejercicio.jpg",
       "role": "original-mobile-capture",
       "bytes": 119908,
@@ -42,6 +48,12 @@
       "sha256": "37d5ac60cfde602ddd5a9760cbb174847252bf83ac1efe54aa8b3d9101607231",
       "width": 780,
       "height": 2736
+    },
+    {
+      "path": "captures/04-mision-tabla6.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 178875,
+      "sha256": "91e210372c2a3140936c67812fd7d897ede0dff0ab3f1924c0b4e098c3d281dd"
     },
     {
       "path": "captures/05-ciencias.jpg",
@@ -109,6 +121,12 @@
       "height": 1688
     },
     {
+      "path": "captures/08-mision-lengua.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 167996,
+      "sha256": "ee60b13a5e6ce6edb8cb71d858132c9faaf67b4fb9b199587ab3c018245e29f7"
+    },
+    {
       "path": "captures/09-ingles.jpg",
       "role": "original-mobile-capture",
       "bytes": 517860,
@@ -123,6 +141,12 @@
       "sha256": "ff7d26604f19df7f7c35bbb3e619e8086c310b7dc95a41e6bbba6e7b1ab993b0",
       "width": 780,
       "height": 4342
+    },
+    {
+      "path": "captures/10-mision-bedroom.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 276035,
+      "sha256": "2b3a9522dbb1f980b8c1e9eada5a7a26695eeb72d64c0c3b2879fcae6d825ccf"
     },
     {
       "path": "captures/11-ejercicio-ingles.jpg",

@@ -51,7 +51,6 @@ export function renderPositionGuide(lesson) {
       <h3 lang="en">${title.replace(' y ', ' &amp; ')}</h3>
       <p>${explanation}</p><p><strong lang="en">${example}</strong> ${translation}</p>
     </article>`).join('')}
-    <h2>Tu misión</h2><p>${lesson.mission}</p>
   </div>`;
 }
 

@@ -17,7 +17,8 @@ export const TABLES = Array.from({ length: 10 }, (_, index) => index + 1);
 export const MATH_SUBJECT = {
   id: 'matematicas', label: 'Matemáticas', icon: 'calculator',
   lessons: TABLES.map(table => ({
-    id: `tabla-${table}`, subject: 'matematicas', table, label: `Tabla del ${table}`, modes: ['practice', 'rapid']
+    id: `tabla-${table}`, subject: 'matematicas', table, label: `Tabla del ${table}`, modes: ['practice', 'rapid'],
+    mission: `Shuri prepara 3 cajas con ${table === 1 ? 'una batería' : `${table} baterías`} en cada una. ¿Cuántas baterías hay en total? Cuéntale a JARVIS qué multiplicación has usado.`
   }))
 };
 

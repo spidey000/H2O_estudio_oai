@@ -223,9 +223,6 @@ svg { flex: 0 0 auto; vertical-align: middle; }
 .table-number { font-family: var(--heading); font-size: 2.45rem; line-height: .97; letter-spacing: .015em; }
 .table-number small { color: var(--gold); font-size: .62em; margin-right: .18rem; }
 .table-label { font-size: .76rem; color: #dbc8ce; margin-top: .26rem; }
-.table-line { display: block; position: absolute; right: .8rem; left: .8rem; bottom: .54rem; width: auto; height: 2px; overflow: hidden; background: #452b35; border-radius: .1rem; }
-.table-line span { display: block; background: linear-gradient(90deg, #ed5164, var(--gold)); height: 100%; }
-.table-tile.attempted { border-color: #6d4346; }
 .empty-state {
   display: flex; align-items: center; gap: .75rem; padding: .9rem;
   border: 1px dashed #50343e; border-radius: .65rem; background: #1b1419;
@@ -481,7 +478,6 @@ select {
   .hero::before { background: linear-gradient(90deg,#170e15 20%,#190e15e9 34%,#1a0e1677 51%,transparent 76%),linear-gradient(0deg,#160b1460,transparent 44%); }
   .stat-card { padding-inline: .9rem; gap: .65rem; }
   .table-tile { padding-inline: 1rem; }
-  .table-line { left: 1rem; right: 1rem; }
 }
 @media (max-width: 23rem) {
   #view { padding-inline: .68rem; }
@@ -644,19 +640,16 @@ body { background: radial-gradient(ellipse at 70% 0, #182635, transparent 47rem)
 .stat-grid { margin-top: .65rem; }
 .stat-label { color: #c4cfda; }
 .section-block { margin-top: 1.1rem; }
-.table-grid { grid-template-columns: repeat(5,minmax(0,1fr)); gap: .35rem; }
-.table-tile, .table-tile.attempted {
+.table-grid { grid-template-columns: repeat(auto-fit,minmax(5.5rem,1fr)); gap: .35rem; }
+.table-tile {
   min-height: 3.45rem; padding: .32rem .15rem .45rem; justify-items: center;
   background: #15252a; border-color: #304c50;
 }
 .table-tile:hover { background: #1a3538; border-color: var(--mint); }
-.table-tile.attempted { border-color: #4b826d; }
 .table-tile::after { display: none; }
 .table-number { font-size: clamp(1.7rem, 7vw, 2.5rem); }
 .table-number small { color: var(--mint); }
 .table-label { font-size: .68rem; white-space: nowrap; }
-.table-line { inset: auto .38rem .3rem; background: #2a4744; }
-.table-line span { background: var(--mint); }
 .english-hero { min-height: 12.5rem; border-color: #376070; }
 .english-hero .hero-art { background-image: url('/assets/jarvis.webp'); }
 .english-hero h1 span, .english-guide summary { color: var(--cyan); }
