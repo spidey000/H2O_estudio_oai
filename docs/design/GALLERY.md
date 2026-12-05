@@ -106,3 +106,5 @@ Las capturas originales tienen 390 px CSS de anchura, DPR 2, y altura completa c
 [Portales separados a 320 × 400 px](captures/deploy-e93770b/18-portales-vertical.jpg) · [Portales en horizontal](captures/deploy-e93770b/18-portales-horizontal.jpg) · [Resultado de la carrera](captures/deploy-e93770b/18-resultado.jpg).
 
 [Inicio tras deslizar sobre la escena](captures/deploy-f650b48/18-inicio-desplazado.jpg) · [Resumen tras deslizar sobre la escena](captures/deploy-f650b48/18-resumen-desplazado.jpg) · [Resultado completo](captures/deploy-f650b48/18-resultado.jpg).
+
+[Transporte de rescate Stark](captures/deploy-6bfb3e1/18-transporte-stark.jpg) · [Portales en marcha en Avanzado](captures/deploy-6bfb3e1/18-portales-en-marcha.jpg) · [Derrota y reintento](captures/deploy-6bfb3e1/18-mision-fallida.jpg).

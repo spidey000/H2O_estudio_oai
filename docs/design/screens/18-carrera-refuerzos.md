@@ -63,3 +63,5 @@ Verificación del reloj en producción, con datos aislados en modo Administrador
 Verificación en pantallas bajas con los portales de 100 y 90. [Vertical a 320 × 400 px](../captures/deploy-e93770b/18-portales-vertical.jpg) · [Horizontal a 844 × 390 px](../captures/deploy-e93770b/18-portales-horizontal.jpg) · [Resultado de la carrera completa](../captures/deploy-e93770b/18-resultado.jpg)
 
 Verificación del desplazamiento táctil en producción, con datos aislados en modo Administrador. [Inicio a 320 × 400 px](../captures/deploy-f650b48/18-inicio-desplazado.jpg) · [Resumen a 390 × 844 px](../captures/deploy-f650b48/18-resumen-desplazado.jpg) · [Resultado en página completa](../captures/deploy-f650b48/18-resultado.jpg)
+
+Verificación en producción a 390 × 844 px, con datos aislados en modo Administrador. [Transporte de rescate Stark](../captures/deploy-6bfb3e1/18-transporte-stark.jpg) · [Multiplicación con el escuadrón en marcha](../captures/deploy-6bfb3e1/18-portales-en-marcha.jpg) · [Derrota y reintento](../captures/deploy-6bfb3e1/18-mision-fallida.jpg)

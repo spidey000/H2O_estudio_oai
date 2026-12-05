@@ -203,6 +203,30 @@
       "sha256": "b3769d8606e68eb0d6cdc0577351455bc58ff0db46dec4c66a28b4681f889717"
     },
     {
+      "path": "captures/deploy-6bfb3e1/18-mision-fallida.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 78056,
+      "sha256": "fa7d36fd846f408176fa470aa651059c7ded8747920c7a18d0e87199dbf5ea07",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/deploy-6bfb3e1/18-portales-en-marcha.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 83258,
+      "sha256": "52953a04eb577a515e9d71902b3ccf0b4e5a2451305b4b87e2ad6ebf89f005f4",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/deploy-6bfb3e1/18-transporte-stark.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 81803,
+      "sha256": "23dc0596b97f909699716a1898bdb776e5395594de598a3e9b84988448ee925b",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/deploy-6e9bb46/18-cruce-3d.jpg",
       "role": "verified-deployment-capture",
       "bytes": 84103,
