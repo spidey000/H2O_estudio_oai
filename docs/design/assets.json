@@ -185,6 +185,46 @@
       "sha256": "1e4131225f0e629e3e72ba140316af99874a38aa69325346f7ab07b268af7832"
     },
     {
+      "path": "captures/deploy-321a1f5/18-control-reactor.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 97426,
+      "sha256": "23379c295978d5b9061fe7b612bbde453e0b41fec05362226005cf6be75c96fb",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/deploy-321a1f5/18-escudo-ultron.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 98208,
+      "sha256": "3bf0264348fb5c4b6d652d5ecdcdb522a8429ad6556c7ec92a78dda9b876fece",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/deploy-321a1f5/18-fabricacion-stark.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 98639,
+      "sha256": "2f981294d7ea2537426782e29fd7754f0abf601172ed12fd252d4907f453404c",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/deploy-321a1f5/18-factor-desaparecido.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 95680,
+      "sha256": "5950fc542ce0a9ced77f6d47dce065f6853f3497bb10fcece9713a3447394350",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/deploy-321a1f5/18-superioridad-numerica.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 94222,
+      "sha256": "05c4653fbb2f865340a7868c59e3e19d0c1c87151d0df9f3b3d2a12737b11bf6",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/deploy-545f9d7/18-carrera-refuerzos.jpg",
       "role": "verified-deployment-capture",
       "bytes": 76012,

@@ -110,3 +110,5 @@ Las capturas originales tienen 390 px CSS de anchura, DPR 2, y altura completa c
 [Transporte de rescate Stark](captures/deploy-6bfb3e1/18-transporte-stark.jpg) · [Portales en marcha en Avanzado](captures/deploy-6bfb3e1/18-portales-en-marcha.jpg) · [Derrota y reintento](captures/deploy-6bfb3e1/18-mision-fallida.jpg).
 
 [Vehículos de Kenney oxidados](captures/deploy-75362d4/18-vehiculos-oxidados.jpg) · [Cofres Sci-Fi y refuerzos](captures/deploy-75362d4/18-pods-scifi.jpg) · [Armaduras y drones en la patrulla](captures/deploy-75362d4/18-patrulla-mixta.jpg).
+
+[Control reactor y vehículos](captures/deploy-321a1f5/18-control-reactor.jpg) · [Fabricación Stark](captures/deploy-321a1f5/18-fabricacion-stark.jpg) · [Factor desaparecido](captures/deploy-321a1f5/18-factor-desaparecido.jpg) · [Superioridad numérica](captures/deploy-321a1f5/18-superioridad-numerica.jpg) · [Escudo de Ultrón](captures/deploy-321a1f5/18-escudo-ultron.jpg).
