@@ -12,6 +12,8 @@ La cabecera común y el progreso de los cruces preceden a la ciudad. Se dirige e
 
 En pantallas bajas, los botones se separan hacia los lados para que las respuestas de hasta tres cifras y sus áreas táctiles queden diferenciadas.
 
+El gesto vertical sobre la escena desplaza la página antes de iniciar la carrera y al terminarla. Esto permite alcanzar la configuración, el inicio y el resumen desde la propia escena.
+
 Cada cruce tiene una operación y dos resultados. El acierto abre un grupo de pods que suma el producto en armaduras. Un error conserva el escuadrón y muestra la solución. El nivel Inicial muestra apoyo de grupos con tiempo libre. Las partidas nuevas tienen seis, siete u ocho cruces y seis, trece o dieciséis trampas de calle en Inicial, Avanzado y Experto, respectivamente. Los tramos entre obstáculos son más cortos. Las partidas guardadas se reanudan con la distribución de su versión. Las fuerzas enemigas se fijan al generar el recorrido y el desvío de rescate da una oportunidad si el paso directo resulta insuficiente.
 
 Los pods de calle y de portal abren las compuertas mientras el escuadrón avanza. Las armaduras salen en grupos y corren hasta ocupar plazas estables en la formación. El indicador «en camino» muestra los refuerzos que todavía no se han sumado al contador visible. El premio y su registro nacen del evento confirmado del juego.

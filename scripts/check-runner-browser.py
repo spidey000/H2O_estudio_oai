@@ -49,11 +49,7 @@ def verify(browser, base, captures, width, height, webgl, private_model=None, *,
     }''', [seed, table])
     positions = page.evaluate('''async road => { const {propX,steerCm}=await import('/runner-road.js');
       return road.map(gate => gate.map(object => Math.abs(propX(object))<.1 ? 0 : steerCm(propX(object)))); }''', [gate['road'] for gate in gates])
-    page.get_by_role('button', name='Iniciar nueva partida').click()
-    expect(runner).to_have_attribute('data-phase', 'road')
     troops = page.locator('[data-runner-troops]')
-    expect(troops).to_have_text('12')
-    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     slider = page.get_by_role('slider', name='Posición del escuadrón')
 
     def steer(value):
@@ -73,7 +69,7 @@ def verify(browser, base, captures, width, height, webgl, private_model=None, *,
         expect(button).to_be_visible()
         return button
 
-    def portal_swipe(dx, dy):
+    def swipe_on_canvas(dx, dy):
         bounds = page.locator('.runner-stage canvas').bounding_box()
         x = round(bounds['x'] + bounds['width'] / 2)
         y = round(min(height - 18, bounds['y'] + bounds['height'] * .82))
@@ -85,6 +81,19 @@ def verify(browser, base, captures, width, height, webgl, private_model=None, *,
                 'touchPoints': [{'x':x + dx * step / 4, 'y':y + dy * step / 4}]})
         touch.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
         touch.detach()
+
+    def scroll_from_canvas():
+        page.evaluate('window.scrollTo({top:0,behavior:"instant"})')
+        swipe_on_canvas(0, -120)
+        page.wait_for_function('scrollY > 30', timeout=4500)
+
+    if height <= 400:
+        scroll_from_canvas()
+        capture('inicio-desplazado')
+    page.get_by_role('button', name='Iniciar nueva partida').click()
+    expect(runner).to_have_attribute('data-phase', 'road')
+    expect(troops).to_have_text('12')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
 
     rounds = len(gates) if width == 390 else 1
     for index, gate in enumerate(gates[:rounds]):
@@ -150,7 +159,7 @@ def verify(browser, base, captures, width, height, webgl, private_model=None, *,
         answer=(next(value for value in gate['answers'] if value!=gate['product']) if index==0 and width==390 else gate['product'])
         if index == 0 and width in (320, 390):
             expect(page.locator('.runner-stage canvas')).to_have_css('touch-action', 'pan-y pinch-zoom')
-            portal_swipe(34, -95)
+            swipe_on_canvas(34, -95)
             expect(left).to_be_enabled()
             expect(right).to_be_enabled()
             expect(runner).to_have_attribute('data-phase', 'gate')
@@ -158,7 +167,7 @@ def verify(browser, base, captures, width, height, webgl, private_model=None, *,
             if height <= 400:
                 page.get_by_role('button',name=str(answer),exact=True).tap()
             else:
-                portal_swipe(-65 if gate['answers'][0] == answer else 65, 0)
+                swipe_on_canvas(-65 if gate['answers'][0] == answer else 65, 0)
         else:
             page.get_by_role('button',name=str(answer),exact=True).click()
         if index == 0 and width == 390:
@@ -214,6 +223,8 @@ def verify(browser, base, captures, width, height, webgl, private_model=None, *,
         expect(results).to_contain_text(f'{rounds-1}/{rounds}')
         score = results.inner_text()
         capture('mision-cumplida', full_page=True)
+        scroll_from_canvas()
+        capture('resultado-desplazado')
         page.get_by_role('button', name='Jugar otra partida').click()
         page.get_by_role('button', name='Ver último resultado').click()
         expect(results).to_have_text(score, use_inner_text=True)
