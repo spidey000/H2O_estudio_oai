@@ -134,3 +134,5 @@ Verificación en producción con perfil aislado. [Salto a 320 px](captures/deplo
 [Reflejos en tres posiciones de la animación de carrera](captures/deploy-22b7e65/18-reflejos-en-carrera.jpg)
 
 Ajustes de inclinación y zoom inicial verificados en producción con perfil aislado. [390 px](captures/deploy-e3b34ba/18-ajustes-camara-390.jpg) · [320 px](captures/deploy-e3b34ba/18-ajustes-camara-320.jpg)
+
+Ajustes de inclinación, zoom inicial y velocidad verificados en producción con perfil aislado. [390 px](captures/deploy-1397ea4/18-ajustes-velocidad-390.jpg) · [320 px](captures/deploy-1397ea4/18-ajustes-velocidad-320.jpg)

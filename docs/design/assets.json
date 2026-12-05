@@ -167,6 +167,22 @@
       "sha256": "7e61b95157c1f7f77e04f8c89fa264e5d72eb1cdab9d101efaa9518fe638e554"
     },
     {
+      "path": "captures/deploy-1397ea4/18-ajustes-velocidad-320.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 49104,
+      "sha256": "48d24c2c065bdcef30580ed9a09029c6c79054992e9cf111d4125fd5e8cbf3ba",
+      "width": 320,
+      "height": 620
+    },
+    {
+      "path": "captures/deploy-1397ea4/18-ajustes-velocidad-390.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 69651,
+      "sha256": "37ee7ced3bf822b066345275a21a016c63103ab16a8746a4b6b299afc53d4f04",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/deploy-1fb170c/18-ajustes-tiempos.jpg",
       "role": "verified-deployment-capture",
       "bytes": 66093,
