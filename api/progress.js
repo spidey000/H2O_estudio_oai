@@ -282,7 +282,15 @@ export default async function handler(req, res) {
     return reply(res, 200, { saved: true, rounds: result.rounds, settings: result.settings, runnerRecords:result.runnerRecords ?? [] });
   } catch (error) {
     if (error instanceof SyntaxError) return reply(res, 400, { error: 'Formato inválido.' });
-    console.error('Progress storage request failed:', error.name);
+    const blobStatus = error instanceof BlobError ? /Failed to fetch blob: (\d{3})/.exec(error.message)?.[1] : undefined;
+    const cause = error.cause?.code;
+    console.error('Progress storage request failed:', {
+      error: error.constructor.name,
+      blobStatus,
+      cause: typeof cause === 'string' && /^[A-Z_0-9]{1,48}$/.test(cause) ? cause : undefined,
+      blobStoreConfigured: Boolean(process.env.BLOB_STORE_ID),
+      blobTokenConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN)
+    });
     return reply(res, 503, { error: 'Guardado en la nube temporalmente no disponible.' });
   }
 }
