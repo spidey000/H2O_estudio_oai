@@ -513,6 +513,24 @@
       "sha256": "9b27ce89d922f8c780bec9ade275769d87c36ded810ed181bbbc506241238133"
     },
     {
+      "path": "captures/deploy-f650b48/18-inicio-desplazado.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 33139,
+      "sha256": "8a23022218300088b88221bfa9979e16b5b25ef645f0be35a723a8a61c8762d5"
+    },
+    {
+      "path": "captures/deploy-f650b48/18-resultado.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 91826,
+      "sha256": "7ee4891eed9cfe7738d5ee009d61a7f2ad06b646def6dfb7e4de87332d6375cb"
+    },
+    {
+      "path": "captures/deploy-f650b48/18-resumen-desplazado.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 73136,
+      "sha256": "6983a92863700edd5e83437e8bc4ca354ed0feb12d8ceb38708dac22e0f6e959"
+    },
+    {
       "path": "captures/ilustraciones-2026-12-03/animales.jpg",
       "role": "original-mobile-capture",
       "bytes": 54771,

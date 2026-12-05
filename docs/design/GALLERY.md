@@ -104,3 +104,5 @@ Las capturas originales tienen 390 px CSS de anchura, DPR 2, y altura completa c
 [Temporizador reanudado a 320 px](captures/deploy-a0efa92/18-temporizador-reanudado.jpg) · [Resultado de la prueba a 390 px](captures/deploy-a0efa92/18-resultado.jpg).
 
 [Portales separados a 320 × 400 px](captures/deploy-e93770b/18-portales-vertical.jpg) · [Portales en horizontal](captures/deploy-e93770b/18-portales-horizontal.jpg) · [Resultado de la carrera](captures/deploy-e93770b/18-resultado.jpg).
+
+[Inicio tras deslizar sobre la escena](captures/deploy-f650b48/18-inicio-desplazado.jpg) · [Resumen tras deslizar sobre la escena](captures/deploy-f650b48/18-resumen-desplazado.jpg) · [Resultado completo](captures/deploy-f650b48/18-resultado.jpg).
