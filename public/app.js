@@ -1,3 +1,5 @@
+import { SyncManager } from './sync-manager.js';
+import { mergeAttempts, sameProgress } from './sync-conflicts.js';
 import { DEFAULT_MATH_SECONDS, MAX_MATH_SECONDS, mathTimeLimit, validMathSeconds, TABLES, SUBJECTS, MATH_SUBJECT, EXERCISES, exerciseKey, createRound, summarize, dateKey, streak, validAttempt, exerciseProgress, lessonProgress, LEVELS, MEDAL_ROUNDS, earnedPoints, career, englishReview } from './model.js';
 import { ENGLISH_ACTIVITIES, ENGLISH_BANK, ENGLISH_DEFAULTS, ENGLISH_LESSON, validEnglishAnswer, correctEnglishAnswer, describeEnglishAnswer } from './english.js';
 import { LESSONS, STUDY_DEFAULTS, studyActivity, textItem } from './curriculum.js';
@@ -73,44 +75,21 @@ function readLegacy(key, fallback) {
   }
 }
 
-let signedIn = false;
-let temporaryPractice = false;
+let ready = false;
+let historyKnown = false;
 const student = { settings: {}, rounds: {}, attempts: [], runnerRecords:[] };
-const practiceProfile = () => ({ rounds: {}, settings: structuredClone(student.settings), attempts: [], runnerRecords:[] });
+const practiceProfile = () => ({ rounds: {}, settings: structuredClone(student.settings), attempts: [], runnerRecords: [] });
 let study = student;
 let reviewOrigin;
 const isReview = () => study !== student;
-let cursor = null;
-const pending = { entries: {}, rounds: {}, settings: {}, runnerResults:{} };
-const runnerOutboxKey='h2o-runner-outbox-v1';
-try {
-  const cached=JSON.parse(localStorage.getItem(runnerOutboxKey) ?? '{}');
-  const cachedRun=cleanRunner(cached.run);
-  if (cachedRun) pending.rounds[RUNNER_KEY]=student.rounds[RUNNER_KEY]=cachedRun;
-  for (const candidate of Object.values(cached.results ?? {})) {
-    const round=cleanRunner(candidate);
-    if (round && runnerRecord(round)) pending.runnerResults[round.id]=round;
-  }
-} catch { /* The family profile remains available when device storage is disabled. */ }
-
-function saveRunnerOutbox() {
-  try {
-    if (pending.rounds[RUNNER_KEY] || Object.keys(pending.runnerResults).length) {
-      localStorage.setItem(runnerOutboxKey,JSON.stringify({run:pending.rounds[RUNNER_KEY],results:pending.runnerResults}));
-    } else localStorage.removeItem(runnerOutboxKey);
-  } catch { /* Sync can still save the round. */ }
-}
-const hasPending = () => Object.values(pending).some(field => Object.keys(field).length);
-let authMessage = '';
+const runnerOutboxKey = 'h2o-runner-outbox-v1';
 let lastUpdated = 0;
 const timestamp = () => (lastUpdated = Math.max(lastUpdated + 1, Date.now()));
 let route = { page: 'home', table: 1, mode: 'practice' };
 let filters = { period: 'day', subject: 'all', table: 'all', mode: 'all', metric: 'results', level: 'all', historyPage: 0 };
 let syncState = 'loading';
-let syncTimer;
-let syncing = false;
-let syncAgain = false;
-let lastPull = 0;
+let syncDetails;
+let storageReady = false;
 let pauseSince = null;
 let advanceTimer;
 let deadlineTimer;
@@ -170,181 +149,100 @@ const englishHistory = '#/progreso?asignatura=ingles&leccion=to-be';
 const recent = () => [...student.attempts].sort((a, b) => b.at - a.at);
 const lessonLink = (table, content, className = '') => `<a class="${className}" href="${lessonPath(table)}">${content}</a>`;
 const statusText = (banner = false) => ({
-  loading: 'Conectando', synced: banner ? 'Guardado' : 'En la nube', local: 'Sin conexión',
-  pending: 'Guardando…', error: 'Fallo de guardado', temporary: 'Sin guardar'
+  loading: 'Conectando', synced: 'Sincronizado', local: banner ? 'En este dispositivo' : 'Guardado en este dispositivo',
+  pending: 'Cambios pendientes', syncing: 'Sincronizando', offline: 'Sin conexión',
+  suspended: 'Nube en pausa', budget: 'Límite de guardado', error: 'Nube no disponible',
+  'storage-error': 'Fallo de guardado local'
 })[syncState];
 
-function mergeAttempts(...lists) {
-  return [...new Map(lists.flat().map(attempt => [attempt.id, attempt])).values()];
-}
-
-function updateSync(status) {
-  syncState = status;
+function updateSync(details) {
+  syncDetails = details;
+  syncState = details.status;
   for (const badge of document.querySelectorAll('[data-sync-label]')) {
     badge.textContent = statusText(badge.dataset.syncLabel === 'banner');
     const indicator = badge.closest('.stark-sync, .profile-status');
-    if (indicator) indicator.dataset.sync = status;
+    if (indicator) indicator.dataset.sync = syncState;
   }
+  for (const [key, value] of Object.entries(cloudDetails())) {
+    const field = selectors.dialog.querySelector(`[data-cloud-field="${key}"]`);
+    if (field) field.textContent = value;
+  }
+  const offline = !historyKnown || ['offline', 'suspended', 'error', 'storage-error', 'budget'].includes(syncState);
+  selectors.temporaryNotice.hidden = !ready || !offline;
+  selectors.temporaryNotice.textContent = syncState === 'storage-error' ? 'El navegador no pudo guardar los cambios. Mantén esta pestaña abierta.' : !historyKnown ?
+    'Todavía no podemos mostrar tu historial de Hugo. Tu práctica se guarda en este dispositivo.' :
+    'Puedes seguir practicando. Tu progreso se guarda en este dispositivo.';
 }
 
-function scheduleSync(delay = 1200) {
-  clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => syncHistory(), delay);
+function applyState(state, known) {
+  historyKnown = known;
+  const activeKey = !isReview() && ready && route.page === 'exercise' && currentRound()?.updated
+    ? exerciseKey(route.table, route.mode) : null;
+  let refreshExercise = false;
+  const changed = !sameProgress({ entries: student.attempts }, { entries: state.entries }) ||
+    !sameProgress(student.runnerRecords, state.runnerRecords) ||
+    !sameProgress(student.settings, state.settings) || !sameProgress(student.rounds, state.rounds);
+  student.attempts = mergeAttempts(student.attempts, state.entries);
+  Object.assign(student.settings, state.settings);
+  for (const [key, value] of Object.entries(state.rounds)) {
+    if (key !== activeKey) {
+      if (ready && !isReview() && route.page === 'exercise' && key === exerciseKey(route.table, route.mode) &&
+          student.rounds[key]?.id !== value.id) refreshExercise = true;
+      student.rounds[key] = value;
+    }
+    lastUpdated = Math.max(lastUpdated, value.updated ?? 0);
+  }
+  student.runnerRecords = mergeRunnerRecords(state.runnerRecords, [...student.runnerRecords,
+    ...state.completedRuns.map(run => runnerRecord(run)).filter(Boolean)]);
+  if (!isReview()) {
+    runner?.acceptCheckpoint(state.rounds[RUNNER_KEY]);
+    runner?.refreshRecords();
+  }
+  if (refreshExercise) {
+    pauseSince = null;
+    renderView();
+  }
+  if (changed && ready && !isReview() && !['exercise', 'runner'].includes(route.page) &&
+    !document.querySelector('#mixed-form :focus')) renderView();
 }
 
-async function requestProgress({ after, page = false, body, keepalive } = {}) {
-  if (body && isReview()) throw new Error('No se puede escribir durante la revisión.');
-  const params = new URLSearchParams();
-  if (after) params.set('after', after);
-  if (page) params.set('page', '1');
-  return fetch(`/api/progress${params.size ? `?${params}` : ''}`, {
-    ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive } : {}),
-    signal: AbortSignal.timeout(15000)
+const sync = new SyncManager({ onStatus: updateSync, onState: applyState, canSync: () => !isReview() });
+
+function persist(data, options) {
+  if (isReview()) return Promise.resolve();
+  return sync.enqueue(data, options).catch(() => {
+    sync.storageError();
+    showToast('El navegador no pudo guardar estos cambios.');
   });
 }
 
-function applyState(state, initial = false) {
-  const activeKey = !initial && !isReview()
-    ? route.page === 'exercise' ? exerciseKey(route.table, route.mode) : route.page === 'runner' && runner ? RUNNER_KEY : null
-    : null;
-  for (const [key, round] of Object.entries(state.rounds ?? {})) {
-    if (key !== activeKey && !pending.rounds[key]) student.rounds[key] = round;
-  }
-  for (const [key, value] of Object.entries(state.settings ?? {})) {
-    if (!pending.settings[key]) student.settings[key] = value;
-  }
-  if (state.runnerRecords) {
-    student.runnerRecords=state.runnerRecords;
-    if (!isReview()) runner?.refreshRecords();
-  }
-}
-
-async function pullProgress(initial = false) {
-  let after = cursor;
-  let page = false;
-  do {
-    const response = await requestProgress({ after, page });
-    if (!response.ok) return response.status;
-    const result = await response.json();
-    applyState(result, initial);
-    student.attempts = mergeAttempts(student.attempts, result.entries.filter(validAttempt));
-    cursor = result.entries.at(-1)?.id ?? cursor;
-    after = result.next;
-    page = true;
-  } while (after);
-  lastPull = Date.now();
-  return 200;
-}
-
-function changes() {
-  return { entries: Object.values(pending.entries).slice(0, 100), rounds: { ...pending.rounds }, settings: { ...pending.settings },
-    runnerResults:Object.values(pending.runnerResults).filter(run=>pending.rounds[RUNNER_KEY]?.id!==run.id).slice(0,20) };
-}
-
-async function syncHistory({ pull = false, closing = false } = {}) {
-  if (!signedIn || isReview()) return false;
-  if (!navigator.onLine) {
-    updateSync('local');
-    return false;
-  }
-  if (closing) {
-    if (hasPending()) requestProgress({ body: changes(), keepalive: true }).catch(() => {});
-    return false;
-  }
-  if (syncing) {
-    syncAgain = true;
-    return false;
-  }
-  const previousTotal = student.attempts.length;
-  syncing = true;
-  try {
-    while (!isReview() && hasPending()) {
-      const body = changes();
-      const result = await requestProgress({ body });
-      if (!result.ok) throw new Error('upload');
-      const saved = await result.json();
-      for (const entry of body.entries) delete pending.entries[entry.id];
-      for (const round of body.runnerResults) delete pending.runnerResults[round.id];
-      const sentRunner=body.rounds[RUNNER_KEY];
-      if (sentRunner && pending.runnerResults[sentRunner.id]?.events.length===sentRunner.events.length) delete pending.runnerResults[sentRunner.id];
-      for (const field of ['rounds', 'settings']) {
-        for (const [key, value] of Object.entries(body[field])) {
-          if (pending[field][key]?.updated === value.updated) delete pending[field][key];
-        }
-      }
-      saveRunnerOutbox();
-      applyState(saved);
-    }
-    if (isReview()) return false;
-    if (pull && await pullProgress() !== 200) throw new Error('download');
-    if (isReview()) return false;
-    updateSync('synced');
-    if ((pull || previousTotal !== student.attempts.length) && !['exercise', 'runner'].includes(route.page) && !document.querySelector('#mixed-form :focus')) renderView();
-    return true;
-  } catch {
-    updateSync('error');
-    clearTimeout(syncTimer);
-    if (!isReview()) syncTimer = setTimeout(() => syncHistory({ pull: true }), 15000);
-    return false;
-  } finally {
-    syncing = false;
-    if (syncAgain) {
-      syncAgain = false;
-      if (syncState !== 'error') syncHistory({ pull: true });
-    }
-  }
-}
-
-function record(attempt) {
-  study.attempts = mergeAttempts(study.attempts, [attempt]);
-  if (isReview()) return;
-  pending.entries[attempt.id] = attempt;
-  updateSync('pending');
-  scheduleSync(2200);
-}
-
-let openingCloud = false;
-
 async function openCloud() {
-  if (openingCloud) return;
-  openingCloud = true;
   if (location.hash.startsWith('#vincular=')) history.replaceState(null, '', location.pathname + location.search);
-  let status = 503;
   try {
-    status = await pullProgress(true);
+    await sync.init();
+    storageReady = true;
+    const cached = JSON.parse(localStorage.getItem(runnerOutboxKey) ?? '{}');
+    const run = cleanRunner(cached.run);
+    const results = Object.values(cached.results ?? {}).map(cleanRunner).filter(result => result && runnerRecord(result));
+    for (const result of results) await sync.enqueue({ runnerResults: result }, { priority: true });
+    if (run) await sync.enqueue({ runnerCheckpoints: run }, { deviceRounds: { [RUNNER_KEY]: run } });
+    localStorage.removeItem(runnerOutboxKey);
+    await sync.load();
   } catch {
-    // The connection can be retried from the landing page.
-  } finally {
-    openingCloud = false;
+    if (!storageReady) sync.storageError();
   }
-  if (temporaryPractice && status !== 200) {
-    const feedback = selectors.dialog.querySelector('[data-cloud-retry-status]');
-    if (feedback) feedback.textContent = 'La nube sigue sin estar disponible.';
-    return;
-  }
-  if (temporaryPractice) {
-    // Finish the temporary view before reconnecting it to the real profile.
-    runner?.destroy();
-    runner = null;
-    pauseRound();
-    study = student;
-  }
-  signedIn = status === 200;
-  temporaryPractice = status >= 500;
-  if (temporaryPractice) study = practiceProfile();
-  selectors.temporaryNotice.hidden = !temporaryPractice;
-  document.body.classList.toggle('locked', !signedIn && !temporaryPractice);
-  updateSync(signedIn ? 'synced' : temporaryPractice ? 'temporary' : 'error');
-  authMessage = signedIn ? '' : 'La nube no está disponible. Vuelve a intentarlo en unos instantes.';
+  ready = true;
+  document.body.classList.remove('locked');
+  sync.report();
   navigate();
-  if (signedIn && hasPending()) scheduleSync(0);
+  if (storageReady) sync.run({ refresh: true }).catch(() => sync.storageError());
+  if (!storageReady) updateSync({ status: 'storage-error' });
 }
 
 function renderSignIn() {
   selectors.view.innerHTML = `<section class="hero sign-in"><div class="hero-art" aria-hidden="true"></div>${artwork('ai-orb', 'connection-art')}
     <div class="hero-content"><h1>Laboratorio <span>Stark</span></h1>
-    <p role="status">${authMessage || 'JARVIS está cargando tus misiones…'}</p>
-    ${authMessage ? '<button class="button secondary" type="button" data-action="retry-cloud">Volver a intentar</button>' : ''}
+    <p role="status">JARVIS está cargando tus misiones…</p>
     </div></section>`;
 }
 function showToast(message) {
@@ -454,7 +352,7 @@ function renderTopbar() {
       : index === 0 ? `#/${route.subject}` : topicPath(route.lesson);
     return `<a href="${path}">${label}</a>${icon('chevron', 13)}`;
   }).join('');
-  selectors.topbar.innerHTML = renderStarkHeader({ menuOpen, syncState, syncLabel: statusText(true), breadcrumbs, reviewing: isReview() && !temporaryPractice }, icon);
+  selectors.topbar.innerHTML = renderStarkHeader({ menuOpen, syncState, syncLabel: statusText(true), breadcrumbs, reviewing: isReview() }, icon);
 }
 
 function statCard(symbol, label, value, style = '') {
@@ -508,7 +406,8 @@ function renderHome() {
       <a class="text-link home-history-link" href="#/progreso">Ver mi progreso ${icon('chevron',14)}</a>
       <details class="section-block home-history">
       <summary class="section-heading"><span class="section-title"><span class="section-icon">${icon('chart', 20)}</span><strong>ACTIVIDAD RECIENTE</strong></span>${icon('down',18)}</summary>
-      ${student.attempts.length ? renderHistory(recent().slice(0, 4)) : emptyState('clock', 'Todavía no hay actividad', 'Tu primera ronda aparecerá aquí.')}
+      ${student.attempts.length ? renderHistory(recent().slice(0, 4)) : emptyState('clock', historyKnown ? 'Todavía no hay actividad' : 'Historial por recuperar',
+        historyKnown ? 'Tu primera ronda aparecerá aquí.' : 'Aquí aparecerán tus respuestas guardadas en este dispositivo.')}
     </details></div>`;
 }
 
@@ -993,18 +892,27 @@ function renderStats() {
     ${renderLevelOverview(filters.subject, filters.table, true)}`
     : statsTab === 'evolucion' ? `<section class="section-block"><div class="section-heading"><h2>Evolución</h2><span class="sub-label">${totals.rounds} ${totals.rounds === 1 ? 'ronda' : 'rondas'}</span></div><div class="chart-card">${chartWindow(entries)}</div></section>`
       : `<section class="section-block"><div class="section-heading"><h2>Historial</h2><span class="sub-label">${totals.total} ${totals.total === 1 ? 'respuesta' : 'respuestas'}</span></div>
-        ${entries.length ? renderHistory(entries.slice(filters.historyPage * perPage, (filters.historyPage + 1) * perPage)) : emptyState('book', 'Sin resultados', 'Tus respuestas aparecerán aquí.')}
+        ${entries.length ? renderHistory(entries.slice(filters.historyPage * perPage, (filters.historyPage + 1) * perPage)) : emptyState('book', historyKnown ? 'Sin resultados' : 'Historial por recuperar',
+          'Aquí aparecerán las respuestas disponibles para este filtro.')}
         ${lastPage ? `<div class="pagination"><button class="button secondary compact" type="button" data-action="history-back" ${filters.historyPage ? '' : 'disabled'}>Anteriores</button><span>${filters.historyPage + 1} de ${lastPage + 1}</span><button class="button secondary compact" type="button" data-action="history-next" ${filters.historyPage === lastPage ? 'disabled' : ''}>Siguientes</button></div>` : ''}</section>`}`;
 
 }
 
-function saveRound(round, key = exerciseKey(round.table, round.mode)) {
+function saveRound(round, key = exerciseKey(round.table, round.mode), { cloud = true, attempt, result } = {}) {
+  const previous = sync.device[key];
+  if (!cloud && sameProgress(previous, round)) return;
   round.updated = timestamp();
   study.rounds[key] = round;
-  if (isReview()) return;
-  pending.rounds[key] = structuredClone(round);
-  updateSync('pending');
-  scheduleSync();
+  if (attempt) study.attempts = mergeAttempts(study.attempts, [attempt]);
+  if (result) study.runnerRecords = mergeRunnerRecords(study.runnerRecords, [result]);
+  const data = {};
+  if (cloud && key === RUNNER_KEY) data[result ? 'runnerResults' : 'runnerCheckpoints'] = round;
+  if (cloud && key !== RUNNER_KEY) data.rounds = { [key]: round };
+  if (attempt && key !== RUNNER_KEY) data.entries = [attempt];
+  const medal = attempt && key !== RUNNER_KEY &&
+    exerciseProgress(study.attempts.filter(entry => entry.id !== attempt.id), round.lesson ?? round.table, round.mode).level !==
+    exerciseProgress(study.attempts, round.lesson ?? round.table, round.mode).level;
+  persist(data, { deviceRounds: { [key]: round }, priority: Boolean(result || medal || round.status === 'complete') });
 }
 
 function activeTime(round) {
@@ -1045,7 +953,7 @@ function pauseRound() {
   const round = currentRound();
   if (round?.status === 'question' && pauseSince !== null) {
     round.elapsed = activeTime(round);
-    saveRound(round);
+    saveRound(round, undefined, { cloud: false });
   }
   pauseSince = null;
 }
@@ -1073,7 +981,10 @@ function resumeRound() {
 
 function ensureRound() {
   const key = exerciseKey(route.table, route.mode);
-  if (!study.rounds[key]) saveRound(createRound(route.table, route.mode, configFor(route.table, route.mode), undefined, study.attempts, { preview: isReview() }));
+  if (!study.rounds[key]) {
+    // A route may be opened directly. Only an action or answer makes it a cloud change.
+    study.rounds[key] = createRound(route.table, route.mode, configFor(route.table, route.mode), undefined, study.attempts, { preview: isReview() });
+  }
   const round = study.rounds[key];
   if (round.status === 'correct' && round.advanceAt && Date.now() >= round.advanceAt) advanceRound(round);
   return currentRound();
@@ -1225,7 +1136,7 @@ function updateMathDraft(key) {
   if (draft === round.draft) return;
   round.draft = draft;
   updateMathEntry(round);
-  saveRound(round);
+  saveRound(round, undefined, { cloud: false });
 }
 
 function commitMathAnswer() {
@@ -1264,8 +1175,7 @@ function saveAttempt(round, result) {
   round.attempts.push(attempt);
   round.status = attempt.correct ? 'correct' : 'wrong';
   if (attempt.correct && !isTextMode(round.mode)) round.advanceAt = Date.now() + 1000;
-  saveRound(round);
-  record(attempt);
+  saveRound(round, undefined, { attempt });
 }
 
 function updateEnglishAnswer(action, value) {
@@ -1276,7 +1186,7 @@ function updateEnglishAnswer(action, value) {
   if (action === 'english-choice') round.draft = index;
   if (action === 'english-word') round.draft = [...picked, index];
   if (action === 'english-remove') round.draft = picked.filter(word => word !== index);
-  saveRound(round);
+  saveRound(round, undefined, { cloud: false });
   drawQuestion();
   const focus = action === 'english-choice' ? `[data-action="english-choice"][data-value="${index}"]` :
     '[data-action="english-word"]:enabled, [data-action="english-check"]:enabled';
@@ -1322,20 +1232,10 @@ function renderView() {
       times: () => configFor(null,'runner').times ?? defaultRunnerTimes,
       cameraSettings: () => configFor(null,'runner').camera ?? defaultRunnerCamera,
       speedSetting: () => configFor(null,'runner').speedPercent ?? DEFAULT_RUNNER_SPEED,
-      records: () => isReview() ? study.runnerRecords : mergeRunnerRecords(student.runnerRecords,
-        Object.values(pending.runnerResults).map(round=>runnerRecord(round)).filter(Boolean)),
+      records: () => study.runnerRecords,
       icon,
-      save(run, attempt, result) {
-        saveRound(run, RUNNER_KEY);
-        if (attempt) record(attempt);
-        if (result) {
-          if (isReview()) study.runnerRecords=mergeRunnerRecords(study.runnerRecords,[result]);
-          else pending.runnerResults[run.id]=run;
-        }
-        if (!isReview()) {
-          saveRunnerOutbox();
-          if (result || attempt) scheduleSync(result ? 0 : 400);
-        }
+      save(run, attempt, result, checkpoint = true) {
+        saveRound(run, RUNNER_KEY, { cloud: checkpoint, attempt, result });
       }
     });
     return;
@@ -1353,7 +1253,7 @@ function renderView() {
 function navigate() {
   runner?.destroy();
   runner = null;
-  if (!signedIn && !temporaryPractice) {
+  if (!ready) {
     renderSignIn();
     return;
   }
@@ -1454,19 +1354,17 @@ function openDialog(title, body, { style = '', art } = {}) {
 }
 
 function toggleReview() {
-  if (temporaryPractice) return;
   runner?.destroy();
   runner = null;
   pauseRound();
   clearTimeout(advanceTimer);
-  clearTimeout(syncTimer);
   if (isReview()) {
     study = student;
     history.replaceState(null, '', reviewOrigin);
     reviewOrigin = undefined;
     document.body.classList.remove('review-mode');
     navigate();
-    syncHistory({ pull: true });
+    sync.schedule();
     showToast('Modo de estudio restaurado');
     return;
   }
@@ -1508,9 +1406,9 @@ function showSettings() {
     const options = entry.stages.map(stage => option(`:${stage.mode}`, stage.label));
     groups.push(`<optgroup label="Examen · ${entry.title}">${options.join('')}</optgroup>`);
   }
-  openDialog('Ajustes', `${temporaryPractice ? '' : `<section class="review-setting blue-panel">
+  openDialog('Ajustes', `<section class="review-setting blue-panel">
       ${settingsSwitch('administrator', 'Modo Administrador', isReview(), 'Prueba ejercicios sin guardar resultados ni cambios.')}
-    </section>`}
+    </section>
     <div class="settings-picker">
       <label for="settings-exercise">Ejercicio</label>
       <select id="settings-exercise" name="exercise">${groups.join('')}</select>
@@ -1583,27 +1481,36 @@ function renderExerciseSettings(mode, table) {
     </form>`;
 }
 
+function cloudDetails() {
+  const { last, next, pending = 0, available, advanced = 0, limits = { limit: 1500 }, usage } = syncDetails ?? {};
+  return {
+    last: last ? fullDate.format(last) : 'Aún no sincronizado',
+    next: next ? fullDate.format(next) : 'Sin intento programado',
+    pending: String(pending),
+    available: ({ offline: 'Sin conexión', suspended: 'En pausa', budget: 'Escrituras en pausa', error: 'Temporalmente no disponible' })[syncState] ??
+      (available ? 'Disponible' : 'Por comprobar'),
+    budget: `${advanced} de ${limits.limit} operaciones avanzadas estimadas`,
+    usage: `${usage?.simple ?? 0} lecturas y ${((usage?.bytes ?? 0) / 1e6).toFixed(2)} MB de este navegador`
+  };
+}
+
 function showProfile() {
-  if (temporaryPractice) {
-    openDialog('Práctica temporal', `
-      <p class="dialog-caption">La nube no está disponible. Los resultados temporales se borran al recargar o volver a conectar.</p>
-      <p class="form-error" data-cloud-retry-status role="status"></p>
-      <div class="dialog-actions"><button class="button primary" type="button" data-action="retry-cloud">${icon('refresh',23)} Volver a conectar</button></div>`,
-      { style: 'profile' });
-    return;
-  }
-  if (isReview()) {
-    showSettings();
-    return;
-  }
   const legacy = tokenPattern.test(readLegacy('token', ''));
   openDialog('Perfil de Hugo', `
     <div class="profile-identity"><span class="profile-medal">${artwork('identity-badge')}<b>H</b>${reactor(true)}</span><div><strong>Hugo</strong><p>Perfil de estudio</p></div></div>
     <div class="profile-status blue-panel" data-sync="${syncState}">${icon('cloud',35)}<div><strong>Progreso en la nube</strong><p data-sync-label aria-live="polite">${statusText()}</p></div></div>
-    <p class="dialog-caption">JARVIS guarda tus aciertos, ajustes y rondas en curso en un único perfil.</p>
-    <ul class="profile-features">${[['target','Aciertos'],['gear','Ajustes'],['layers','Rondas en curso']].map(([symbol,label]) => `<li class="blue-panel">${icon(symbol,23)} <b>${label}</b></li>`).join('')}</ul>
+    <p class="dialog-caption">${historyKnown ? 'Tu práctica se guarda aquí y se sincroniza cuando la nube está disponible.' :
+      'Todavía no podemos mostrar tu historial de Hugo. Puedes practicar y guardar aquí tus resultados.'}</p>
+    <dl class="cloud-details blue-panel">
+      ${Object.entries({ last: 'Última sincronización', pending: 'Cambios pendientes', next: 'Próximo intento', available: 'Nube' })
+        .map(([key, label]) => `<div><dt>${label}</dt><dd data-cloud-field="${key}">${cloudDetails()[key]}</dd></div>`).join('')}
+    </dl>
+    <details class="dialog-caption"><summary>Consumo estimado</summary>
+      <p data-cloud-field="budget">${cloudDetails().budget}</p><p data-cloud-field="usage">${cloudDetails().usage}</p>
+    </details>
     <div class="dialog-actions">
       <button class="button primary" type="button" data-action="sync-now">${icon('refresh',23)} Sincronizar ahora</button>
+      <button class="button secondary" type="button" data-action="export-progress">Exportar cambios pendientes</button>
     </div>
     ${legacy ? '<button class="button secondary compact" type="button" data-action="import-progress">Importar progreso de este dispositivo</button>' : ''}
     <button class="profile-close text-link" type="button" data-action="close-dialog">Cerrar</button>`, { style: 'profile', art: 'identity-badge' });
@@ -1619,18 +1526,15 @@ async function restoreProfile(button) {
     const oldRounds = Object.fromEntries(Object.entries(readLegacy('rounds', {})).filter(([key, round]) =>
       Number.isSafeInteger(round.updated) && (!student.rounds[key] || student.rounds[key].updated < round.updated)));
     const oldSettings = Object.fromEntries(Object.entries(readLegacy('settings', {})).filter(([key]) => !student.settings[key]).map(([key, config]) => [key, { config, updated: 1 }]));
-    const response = await requestProgress({ body: { legacyCode: old, rounds: oldRounds, settings: oldSettings } });
-    if (!response.ok) throw new Error('restore');
-    applyState(await response.json(), true);
-    for (const entry of localEntries) pending.entries[entry.id] = entry;
-    if (!await syncHistory({ pull: true })) throw new Error('restore');
-    try {
+    for (let start = 0; start < localEntries.length; start += 100) {
+      await sync.enqueue({ entries: localEntries.slice(start, start + 100) });
+    }
+    await sync.enqueue({ legacyCode: old, rounds: oldRounds, settings: oldSettings }, { priority: true });
+    if (await sync.run({ manual: true, refresh: true })) {
       for (const key of ['token', 'settings', 'rounds', `history:${old}`, `outbox:${old}`, `cursor:v3:${old}`]) localStorage.removeItem(prefix + key);
-    } catch {
-      // The cloud copy is already confirmed.
     }
     selectors.dialog.close();
-    showToast('Historial incorporado al perfil de Hugo');
+    showToast('Historial preparado para sincronizar');
     location.hash = '#/progreso';
   } catch {
     showToast('No se pudo completar la importación. Inténtalo más tarde.');
@@ -1659,11 +1563,9 @@ function newRound(mode = route.mode, reviewItems, selectedTable = route.table) {
 
 function saveSettings(table, mode, config) {
   const key = exerciseKey(table, mode);
+  if (sameProgress(study.settings[key]?.config, config)) return;
   study.settings[key] = { config, updated: timestamp() };
-  if (isReview()) return;
-  pending.settings[key] = study.settings[key];
-  updateSync('pending');
-  scheduleSync();
+  persist({ settings: { [key]: study.settings[key] } }, { priority: true });
 }
 
 function updateMixedSelection(form) {
@@ -1780,11 +1682,14 @@ document.addEventListener('click', async event => {
     const missed = [...new Set(round.attempts.filter(attempt => !attempt.correct).map(attempt => attempt.item))];
     newRound(round.mode, missed);
   }
-  if (action === 'sync-now') await syncHistory({ pull: true });
-  if (action === 'retry-cloud') {
-    control.disabled = true;
-    await openCloud();
-    control.disabled = false;
+  if (action === 'sync-now') await sync.run({ manual: true, refresh: true }).catch(() => sync.storageError());
+  if (action === 'export-progress') {
+    try {
+      const file = new Blob([JSON.stringify(await sync.backup(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(file);
+      Object.assign(document.createElement('a'), { href: url, download: 'h2o-progreso-pendiente.json' }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch { showToast('No se pudo exportar la copia local.'); }
   }
   if (action === 'import-progress') await restoreProfile(control);
   if (action === 'period') {
@@ -1936,23 +1841,21 @@ document.addEventListener('keydown', event => {
   }
 });
 window.addEventListener('hashchange', navigate);
-window.addEventListener('online', () => syncHistory({ pull: true }));
-window.addEventListener('offline', () => updateSync('local'));
+window.addEventListener('online', () => sync.run({ refresh: true }).catch(() => sync.storageError()).finally(() => sync.schedule()));
+window.addEventListener('offline', () => sync.schedule());
 window.addEventListener('pagehide', () => {
   runner?.flush();
   pauseRound();
-  if (hasPending()) syncHistory({ closing: true });
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     runner?.flush();
     pauseRound();
-    if (hasPending()) syncHistory({ closing: true });
   } else {
     resumeRound();
     focusMathAnswer();
-    if (Date.now() - lastPull > 45000 || hasPending()) syncHistory({ pull: true });
   }
+  sync.schedule();
 });
 setInterval(() => {
   const round = currentRound();
@@ -1966,3 +1869,7 @@ if (typeof previousReviewOrigin === 'string' && previousReviewOrigin.startsWith(
 }
 renderSignIn();
 openCloud();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => { /* The study session still runs with locally saved progress. */ });
+}

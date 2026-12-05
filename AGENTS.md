@@ -27,3 +27,7 @@ Cuando se solicite publicar, comprueba el SHA del despliegue de Vercel, el domin
 ## Carrera de refuerzos
 
 Consulta las [reglas vigentes y los criterios de aceptación](docs/H2O_STUDIO_JUEGOS_MULTIPLICACIONES.md) y la [ficha visual con capturas verificadas](docs/design/screens/18-carrera-refuerzos.md). Prueba la carrera con un perfil aislado o en modo Administrador. Si modificas la escena de Babylon.js o sus dependencias, reconstruye el bundle con `npm run build:runner`.
+
+## Persistencia y sincronización
+
+Todos los juegos y ejercicios deben usar el [contrato común de persistencia](docs/PERSISTENCE_AND_SYNC.md). Ningún controlador puede escribir directamente en Blob, llamar a la API de progreso por su cuenta ni crear su propio temporizador de sincronización. Registra las respuestas y los hitos desde los controladores y deja al gestor la agrupación, los reintentos y el presupuesto. El modo Administrador y las pruebas se ejecutan con datos aislados. Conserva los identificadores publicados y la ruta del perfil original.

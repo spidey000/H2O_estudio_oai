@@ -28,7 +28,16 @@ CLOCK = '''
 DRIVE = '''async ({stage=1,answer=false,reckless=false}={}) => {
   const model=await import('/runner-model.js');
   const {roadImpact,laneX,steerCm,propX}=await import('/runner-road.js');
-  let run=JSON.parse(localStorage.getItem('h2o-runner-outbox-v1') ?? '{}').run;
+  const db = await new Promise((resolve, reject) => {
+    const opening = indexedDB.open('h2o-progress');
+    opening.onsuccess = () => resolve(opening.result);
+    opening.onerror = () => reject(opening.error);
+  });
+  const readRun = () => new Promise(resolve => {
+    const query = db.transaction('device').objectStore('device').get('rounds');
+    query.onsuccess = () => resolve(query.result?.[model.RUNNER_KEY]);
+  });
+  let run = await readRun();
   run ??= (await (await fetch('/api/progress')).json()).rounds[model.RUNNER_KEY];
   if (!run) throw Error('Missing race');
   const course=model.runnerCourse(run);
@@ -62,7 +71,7 @@ DRIVE = '''async ({stage=1,answer=false,reckless=false}={}) => {
       steer(steerCm(laneX(reckless ? lanes[0] : [0,1,2,3,4,5].find(lane=>!lanes.includes(lane)))));
     }
     for(let i=0;i<80;i++) {
-      const latest=JSON.parse(localStorage.getItem('h2o-runner-outbox-v1') ?? '{}').run;
+      const latest = await readRun();
       if(latest && latest.events.length>run.events.length){run=latest;break;}
       runnerStep();
     }
@@ -72,6 +81,7 @@ DRIVE = '''async ({stage=1,answer=false,reckless=false}={}) => {
     }
     current=next;
   }
+  db.close();
   return {run,state:current};
 }'''
 
@@ -95,6 +105,21 @@ def wait_record(page, guest):
 
 
 def wait_profile(page, predicate):
+    # This game-specific test drives the explicit action. Browser budget/backoff has separate coverage.
+    page.evaluate('''() => new Promise(resolve => {
+      const opening = indexedDB.open('h2o-progress');
+      opening.onsuccess = () => {
+        const db = opening.result;
+        const tx = db.transaction('meta', 'readwrite');
+        const meta = tx.objectStore('meta');
+        const get = meta.get('sync');
+        get.onsuccess = () => meta.put({ ...get.result, lastWrite: 0, next: 0 }, 'sync');
+        tx.oncomplete = () => { db.close(); resolve(); };
+      };
+    })''')
+    page.locator('#topbar .stark-sync').click()
+    page.get_by_role('button', name='Sincronizar ahora').click()
+    page.get_by_role('button', name='Cerrar diálogo').click()
     deadline=monotonic()+15
     while monotonic()<deadline:
         state=profile(page)
@@ -147,9 +172,9 @@ def duel(browser, base, captures):
     assert box['y']+box['height']<=620,box
     other.screenshot(path=captures/'320-resumen-familiar.png')
     other.get_by_role('button',name='Jugar otra partida').click()
-    expect(other.locator('.runner-family')).to_contain_text('Papá')
-    expect(other.locator('.runner-family')).to_contain_text('Hugo')
-    other.locator('.runner-family').scroll_into_view_if_needed()
+    expect(other.locator('.runner-family:not(.runner-battle-log)')).to_contain_text('Papá')
+    expect(other.locator('.runner-family:not(.runner-battle-log)')).to_contain_text('Hugo')
+    other.locator('.runner-family:not(.runner-battle-log)').scroll_into_view_if_needed()
     other.screenshot(path=captures/'320-clasificacion-familiar.png',full_page=True)
     other.get_by_label('Nivel').select_option('2')
     other.get_by_label('Nombre para esta partida').fill('Hugo')

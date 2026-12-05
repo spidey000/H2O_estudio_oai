@@ -52,15 +52,15 @@ Cada ejercicio ofrece corrección tras responder y permite repasar errores. Las 
 
 El recorrido de **Bedroom, lección 2** prepara el examen del miércoles 9 de diciembre de 2026. Practica primero el singular y plural, después `my` y `our`, escucha el inventario de la torre y ordena frases. Cada etapa se abre con al menos 4 de 5 aciertos en la anterior. Para superar el simulacro se necesitan 8 de 10 y la corrección aparece al terminar.
 
-El progreso se calcula con las rondas guardadas en Vercel. Los recorridos se definen en `public/exams.js` y cada etapa tiene un identificador de ejercicio propio, de modo que varios exámenes pueden trabajar partes de la misma lección.
+El progreso se calcula con las rondas consolidadas y las respuestas guardadas en este dispositivo. Los recorridos se definen en `public/exams.js` y cada etapa tiene un identificador de ejercicio propio, de modo que varios exámenes pueden trabajar partes de la misma lección.
 
 ## Perfil y progreso
 
 El perfil de Hugo se carga automáticamente en todos los dispositivos, sin códigos ni enlaces de activación. La función de Vercel firma una cookie con el secreto del servidor y usa un único perfil en Vercel Blob. Al ser público el dominio, todas las personas que lo visiten pueden consultar y continuar el mismo progreso.
 
-Vercel Blob guarda resultados, ajustes y rondas en curso. La barra superior indica si los cambios se han confirmado. El historial de la versión antigua también puede importarse desde el navegador original en **Perfil de Hugo**.
+Vercel Blob conserva el perfil consolidado. IndexedDB guarda las respuestas, ajustes y partidas antes de sincronizar. La nube agrupa los cambios cada cinco minutos y da prioridad a los finales de ronda o partida dentro del presupuesto. Al pulsar la nube puedes consultar el estado, solicitar una sincronización y exportar los cambios pendientes. También puedes importar el historial de versiones anteriores desde el navegador original.
 
-Si la nube falla al abrir la web, las asignaturas funcionan en **Práctica sin guardar**. Los resultados de la sesión temporal quedan en memoria. Desde el botón de nube, **Volver a conectar** recupera el perfil original cuando el servicio vuelve a responder. Las respuestas temporales quedan fuera del progreso de Hugo.
+Durante una caída puedes seguir practicando, incluso al cerrar y reabrir el navegador con la aplicación en caché. Si ese dispositivo aún no tiene el historial de Hugo, la web lo indica y conserva los resultados nuevos hasta que se puedan fusionar. Consulta el [contrato de persistencia, recuperación y pruebas](docs/PERSISTENCE_AND_SYNC.md).
 
 ## Desarrollo y despliegue
 
@@ -72,15 +72,15 @@ npm run check
 npm run dev
 ```
 
-La web se abre en http://localhost:3000. Para probar la carga automática y el guardado, configura un almacén **privado** de Vercel Blob para desarrollo. El servidor necesita `HUGO_ACCESS_CODE` y `BLOB_READ_WRITE_TOKEN`, o bien el identificador `BLOB_STORE_ID` y credenciales OIDC de Vercel. Usa un almacén de desarrollo separado de producción.
+La web se abre en http://localhost:3000. Desarrollo y Preview usan un adaptador simulado en memoria con un presupuesto de 50 escrituras. El servidor local nunca usa las credenciales de Hugo. El perfil simulado se reinicia al reiniciar el servidor.
 
-En producción, Vercel sirve los archivos de `public/` y ejecuta la función `api/progress.js`. El uso personal puede mantenerse dentro de las [cuotas de Vercel Blob Hobby](https://vercel.com/docs/vercel-blob/usage-and-pricing).
+Solo el entorno Production de Vercel usa el almacén original. Necesita `HUGO_ACCESS_CODE` y `BLOB_READ_WRITE_TOKEN`, o `BLOB_STORE_ID` y OIDC. Vercel ejecuta `node scripts/build-offline.mjs` para versionar el caché de la aplicación.
 
 ### Verificación en producción
 
 1. Confirma en Vercel que el despliegue de producción corresponde al commit publicado.
-2. Abre el [dominio público](https://h2oestudiooai.vercel.app/) y comprueba la carga del perfil mediante `GET /api/progress`. Una respuesta 200 con una lista `entries` confirma la lectura del historial.
+2. Abre el [dominio público](https://h2oestudiooai.vercel.app/) y comprueba la carga del perfil mediante una sola lectura `GET /api/progress?sync=1`. Una respuesta 200 con una lista `entries` confirma la lectura del historial.
 3. Usa un perfil aislado para responder preguntas, ganar medallas y comprobar la recuperación del progreso. Conserva una captura real de la app y documenta el entorno en que se obtuvo.
-4. Si el perfil devuelve 503, revisa los registros de la función y el estado del almacén privado existente. Comprueba en un perfil aislado que el modo temporal abre las cuatro asignaturas, permite practicar y omite las escrituras. Simula la vuelta de la API y comprueba que se recupera el perfil original. Registra por separado el acceso a la web y la sincronización.
+4. Si el perfil devuelve 503, revisa los registros de la función y el estado del almacén privado existente. Intercepta la API en una sesión de prueba aislada y comprueba que la práctica guarda los cambios en IndexedDB al cerrar y reabrir. Simula la vuelta de la API y comprueba que se recupera el perfil original. Registra por separado el acceso a la web y la sincronización.
 
 La [ficha de la ruta de niveles](docs/design/variants/06-water-medals.md#verificación) recoge la comprobación de la entrega.

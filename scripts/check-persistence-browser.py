@@ -1,0 +1,204 @@
+"""Browser tests for persistence. Start the isolated dev server before running."""
+import argparse
+import os
+from pathlib import Path
+import tempfile
+from urllib.parse import urlparse
+
+from playwright.sync_api import Error, expect, sync_playwright
+
+
+COLLECT = """async (name) => {
+  const opening = indexedDB.open('h2o-progress');
+  const db = await new Promise((ok, fail) => {
+    opening.onsuccess = () => ok(opening.result);
+    opening.onerror = () => fail(opening.error);
+  });
+  const result = await new Promise((ok, fail) => {
+    const query = db.transaction(name).objectStore(name).getAll();
+    query.onsuccess = () => ok(query.result);
+    query.onerror = () => fail(query.error);
+  });
+  db.close();
+  return result;
+}"""
+
+
+def answer(page, value):
+    for digit in str(value):
+        page.locator(f'[data-action="math-digit"][data-value="{digit}"]').click(timeout=1500)
+    page.locator('#stark-action').click()
+
+
+def queue(page):
+    return page.evaluate(COLLECT, 'queue')
+
+
+def open_page(context, base, path):
+    page = context.new_page()
+    page.goto(base + path)
+    expect(page.locator('#topbar .stark-sync')).to_be_visible(timeout=5000)
+    return page
+
+
+def test_future_write(playwright, base, artifacts):
+    browser = playwright.chromium.launch(executable_path=os.environ.get('CHROMIUM', '/usr/bin/chromium'), args=['--no-sandbox'])
+    context = browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+    page = open_page(context, base, '/#/matematicas/tabla-2/practice')
+    expect(page.locator('#topbar .stark-sync')).to_have_attribute('data-sync', 'synced')
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    sends = []
+    page.on('request', lambda request: sends.append(request.method) if '/api/progress' in request.url else None)
+    answer(page, 0)
+    page.wait_for_function(f'async () => (await ({COLLECT})("queue")).some(op => op.data.entries?.length)')
+    assert sends == [], sends
+    second = open_page(context, base, '/')
+    second.wait_for_function(f'async () => (await ({COLLECT})("queue")).length > 0')
+    page.locator('#topbar .stark-sync').click()
+    expect(page.get_by_role('heading', name='Perfil de Hugo')).to_be_visible()
+    if artifacts:
+        page.screenshot(path=str(artifacts / 'perfil-390.png'))
+    # Two requests for synchronization race against the same origin lock.
+    second.locator('#topbar .stark-sync').click()
+    second.on('request', lambda request: sends.append(request.method) if '/api/progress' in request.url else None)
+    second.get_by_role('button', name='Sincronizar ahora').evaluate('(button) => button.click()')
+    page.get_by_role('button', name='Sincronizar ahora').evaluate('(button) => button.click()')
+    page.wait_for_function(f'async () => (await ({COLLECT})("queue")).length === 0')
+    assert sends.count('POST') == 1, sends
+    assert len(page.evaluate(COLLECT, 'confirmed')) == 1
+    assert not errors, errors
+    browser.close()
+
+
+def test_outage_and_restart(playwright, base, artifacts):
+    chromium = playwright.chromium
+    options = dict(executable_path=os.environ.get('CHROMIUM', '/usr/bin/chromium'), args=['--no-sandbox'],
+                   viewport={'width': 320, 'height': 740}, is_mobile=True, has_touch=True)
+    with tempfile.TemporaryDirectory(prefix='h2o-offline-test-') as home:
+        context = chromium.launch_persistent_context(home, **options)
+        calls = []
+        def outage(route):
+            calls.append(route.request.method)
+            route.fulfill(status=503, headers={'Retry-After': '21600', 'X-H2O-Sync': 'suspended'}, json={'error': 'Simulado'})
+        context.route('**/api/progress*', outage)
+        page = open_page(context, base, '/#/matematicas/tabla-4/practice')
+        expect(page.locator('#topbar .stark-sync')).to_have_attribute('data-sync', 'suspended')
+        expect(page.locator('#temporary-practice')).to_contain_text('Todavía no podemos mostrar')
+        answer(page, 0)
+        page.wait_for_function(f'async () => (await ({COLLECT})("queue")).some(op => op.data.entries?.length)')
+        identifier = next(op['data']['entries'][0]['id'] for op in queue(page) if op['data'].get('entries'))
+        page.evaluate('navigator.serviceWorker.ready')
+        page.locator('#topbar .stark-sync').click()
+        with page.expect_download() as downloaded:
+            page.get_by_role('button', name='Exportar cambios pendientes').click()
+        assert identifier in Path(downloaded.value.path()).read_text()
+        if artifacts:
+            page.screenshot(path=str(artifacts / 'perfil-suspendido-320.png'))
+        assert calls == ['GET'], calls
+        context.close()
+
+        context = chromium.launch_persistent_context(home, **options)
+        context.set_offline(True)
+        page = open_page(context, base, '/#/matematicas/tabla-4/practice')
+        expect(page.locator('#topbar .stark-sync')).to_have_attribute('data-sync', 'offline')
+        expect(page.locator('#stark-action')).to_contain_text('Siguiente')
+        assert any(op['data'].get('entries', [{}])[0].get('id') == identifier for op in queue(page))
+        # Service recovery after the persisted Retry-After window.
+        context.add_init_script('Date.now = (() => { const now = Date.now; return () => now() + 7 * 3600000; })();')
+        context.set_offline(False)
+        page.reload()
+        expect(page.locator('#topbar .stark-sync')).to_have_attribute('data-sync', 'pending', timeout=10000)
+        # Keep the browser clock correct when the server validates exercise snapshots.
+        page.locator('#topbar .stark-sync').click()
+        page.get_by_role('button', name='Sincronizar ahora').click()
+        page.wait_for_function(f'async () => (await ({COLLECT})("queue")).length === 0', timeout=10000)
+        result = page.request.get(base + '/api/progress?sync=1').json()
+        assert sum(entry['id'] == identifier for entry in result['entries']) == 1
+        context.close()
+
+
+def test_inflight(playwright, base, _artifacts):
+    options = dict(executable_path=os.environ.get('CHROMIUM', '/usr/bin/chromium'), args=['--no-sandbox'])
+    with tempfile.TemporaryDirectory(prefix='h2o-crash-test-') as home:
+        context = playwright.chromium.launch_persistent_context(home, **options)
+        page = open_page(context, base, '/#/matematicas/tabla-5/practice')
+        expect(page.locator('#topbar .stark-sync')).to_have_attribute('data-sync', 'synced')
+        answer(page, 0)
+        page.wait_for_function(f'async () => (await ({COLLECT})("queue")).length === 1')
+        first = queue(page)[0]['data']['entries'][0]['id']
+        intercepted = []
+        def lose_ack(route):
+            if route.request.method != 'POST':
+                route.continue_()
+                return
+            response = route.fetch()
+            assert response.status == 200
+            intercepted.append(response.json()['ack'])
+            # Hold the reply while a new response is recorded on the same origin.
+        context.route('**/api/progress*', lose_ack)
+        page.locator('#topbar .stark-sync').click()
+        page.get_by_role('button', name='Sincronizar ahora').click()
+        for _ in range(40):
+            if intercepted:
+                break
+            page.wait_for_timeout(100)
+        assert intercepted
+        other = open_page(context, base, '/#/matematicas/tabla-8/practice')
+        answer(other, 0)
+        other.wait_for_function(f'async () => (await ({COLLECT})("queue")).length === 2')
+        identifiers = {op['data']['entries'][0]['id'] for op in queue(other)}
+        assert first in identifiers
+        crash = context.new_cdp_session(other)
+        try:
+            crash.send('Browser.crash')
+        except Error:
+            pass
+        try:
+            context.close()
+        except Error:
+            pass
+
+        context = playwright.chromium.launch_persistent_context(home, **options)
+        page = open_page(context, base, '/')
+        assert {op['data']['entries'][0]['id'] for op in queue(page)} == identifiers
+        page.locator('#topbar .stark-sync').click()
+        page.get_by_role('button', name='Sincronizar ahora').click()
+        page.wait_for_function(f'async () => (await ({COLLECT})("queue")).length === 0', timeout=15000)
+        entries = page.request.get(base + '/api/progress?sync=1').json()['entries']
+        assert len(entries) == 2 and {entry['id'] for entry in entries} == identifiers
+        context.close()
+
+
+def test_medal(playwright, base, _artifacts):
+    browser = playwright.chromium.launch(executable_path=os.environ.get('CHROMIUM', '/usr/bin/chromium'), args=['--no-sandbox'])
+    context = browser.new_context()
+    context.route('**/api/progress*', lambda route: route.fulfill(status=503, json={'error': 'Simulado'}))
+    page = open_page(context, base, '/#/matematicas/tabla-3/practice')
+    for round_index in range(2):
+        for question in range(10):
+            expect(page.locator('#stark-question')).to_have_text(f'{question + 1} de 10')
+            expression = page.locator('#equation').inner_text()
+            left, right = map(int, expression.split('×'))
+            answer(page, left * right)
+        if round_index == 0:
+            page.locator('[data-action="restart"]').click()
+    expect(page.locator('#view')).to_contain_text('Medalla')
+    operations = queue(page)
+    assert sum(len(op['data'].get('entries', [])) for op in operations) == 20
+    assert sum(op['priority'] for op in operations) >= 2
+    browser.close()
+
+
+if __name__ == '__main__':
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('--base', default='http://localhost:3200')
+    cli.add_argument('--case', choices=['tabs', 'outage', 'inflight', 'medal'], required=True)
+    cli.add_argument('--artifacts', type=Path)
+    args = cli.parse_args()
+    assert urlparse(args.base).hostname in ['localhost', '127.0.0.1'], 'Use the isolated development server.'
+    if args.artifacts:
+        args.artifacts.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as pw:
+        {'tabs': test_future_write, 'outage': test_outage_and_restart, 'inflight': test_inflight, 'medal': test_medal}[args.case](pw, args.base, args.artifacts)
+    print(f'{args.case}: OK')

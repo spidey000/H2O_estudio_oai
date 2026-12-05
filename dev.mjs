@@ -1,7 +1,24 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
-import progress from './api/progress.js';
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { createProgressHandler } from './api/progress.js';
+import { SimulatedBlob } from './lib/progress-storage.js';
+
+const started = Date.now();
+const clockRate = Number(process.env.H2O_DEV_CLOCK_RATE ?? 1);
+const progress = createProgressHandler({
+  storage: new SimulatedBlob(), code: 'local-fixture',
+  limits: { target: 20, preventive: 30, critical: 40, limit: 50 },
+  now: () => started + Math.round((Date.now() - started) * clockRate)
+});
+const worker = await mkdtemp(resolve(tmpdir(), 'h2o-dev-'));
+const workerPath = resolve(worker, 'sw.js');
+execFileSync(process.execPath, ['scripts/build-offline.mjs', workerPath]);
+const workerSource = await readFile(workerPath);
+await rm(worker, { recursive: true });
 
 const root = resolve('public');
 const types = {
@@ -11,6 +28,11 @@ const types = {
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  if (url.pathname === '/sw.js') {
+    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+    res.end(workerSource);
+    return;
+  }
   if (url.pathname === '/api/progress') {
     req.query = Object.fromEntries(url.searchParams);
     if (req.method === 'POST') {

@@ -1,5 +1,8 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
-import { get, put, BlobError, BlobPreconditionFailedError } from '@vercel/blob';
+import { BlobError, BlobPreconditionFailedError } from '@vercel/blob';
+import { blobStorage, SimulatedBlob } from '../lib/progress-storage.js';
+import { sameProgress, newerRound } from '../public/sync-conflicts.js';
+import { budgetPolicy, DAY, DEFAULT_BUDGET, estimate, recentDays } from '../public/sync-budget.js';
 import { cleanAttempt, validAttempt, exerciseKey, TABLES, DEFAULT_MATH_SECONDS, validMathSeconds } from '../public/model.js';
 import { RUNNER_KEY, RUNNER_VERSION, cleanRunner, continuousSteering, runnerCourse, runnerAttempts, validRunnerTimes, validRunnerSpeed, DEFAULT_RUNNER_SPEED } from '../public/runner-model.js';
 import { validRunnerCamera } from '../public/runner-formation.js';
@@ -15,13 +18,56 @@ const cookieName = 'h2o_session';
 const sessionAge = 60 * 60 * 24 * 90;
 const emptyState = () => ({ entries: [], rounds: {}, settings: {} });
 
-async function readProfile(pathname) {
-  const result = await get(pathname, {
-    access: 'private', useCache: false, headers: { 'accept-encoding': 'identity' }
+export const HUGO_PATH = 'progress/v2/hugo.json';
+const simulationPath = 'progress/test/fixture.json';
+const uuid = /^[a-f0-9-]{36}$/;
+
+function responseError(status, code, message, retry = 0) {
+  return Object.assign(new Error(message), { status, code, retry });
+}
+
+async function readProfile(storage, pathname, meter, required = false) {
+  meter.simple++;
+  const result = await storage.get(pathname, {
+    access: 'private', useCache: false, abortSignal: AbortSignal.timeout(7000), headers: { 'accept-encoding': 'identity' }
   });
+  if (!result && required) throw responseError(503, 'unavailable', 'El historial original todavía no está disponible.', 3600);
   if (!result) return { state: emptyState(), etag: null };
-  const data = await new Response(result.stream).json();
-  return { state: Array.isArray(data) ? { ...emptyState(), entries: data } : data, etag: result.blob.etag.replace(/^W\//, '') };
+  let data;
+  try {
+    const text = await new Response(result.stream).text();
+    meter.bytes += Buffer.byteLength(text);
+    data = JSON.parse(text);
+  } catch {
+    throw responseError(503, 'unavailable', 'No se pudo validar el historial original.', 3600);
+  }
+  const state = Array.isArray(data) ? { ...emptyState(), entries: data } : data;
+  const isMap = value => value && typeof value === 'object' && !Array.isArray(value);
+  if (!Array.isArray(state?.entries) || !state.entries.every(entry => entry && typeof entry.id === 'string') ||
+      !isMap(state.rounds) || !isMap(state.settings) || state.runnerRecords && !Array.isArray(state.runnerRecords) ||
+      state.runnerFinishes && !isMap(state.runnerFinishes) || state.runnerCheckpoints && !isMap(state.runnerCheckpoints)) {
+    throw responseError(503, 'unavailable', 'No se pudo validar el historial original.', 3600);
+  }
+  return { state, etag: result.blob.etag.replace(/^W\//, '') };
+}
+
+function limitsFromEnv() {
+  const values = Object.fromEntries(Object.entries(DEFAULT_BUDGET).map(([key, fallback]) => [
+    key, Number(process.env['H2O_BLOB_' + key.toUpperCase()] ?? fallback)
+  ]));
+  const { target, preventive, critical, limit } = values;
+  if (![target, preventive, critical, limit].every(Number.isSafeInteger) ||
+      !(target > 0 && target <= preventive && preventive <= critical && critical <= limit && limit <= 1500)) return DEFAULT_BUDGET;
+  return values;
+}
+
+function sharedBudget(state, limits, now) {
+  return { advanced: estimate(state.syncBudget?.days, now).advanced, limits };
+}
+
+function consolidated(state, limits, now) {
+  return { entries: state.entries, rounds: state.rounds, settings: state.settings,
+    runnerRecords: state.runnerRecords ?? [], budget: sharedBudget(state, limits, now) };
 }
 
 function reply(res, status, value) {
@@ -126,14 +172,6 @@ function patches(input, field) {
   return result;
 }
 
-function newerRound(previous, next) {
-  if (previous?.id === next.id) {
-    const position = round => round.index * 2 + Number(['correct', 'wrong'].includes(round.status));
-    if (position(previous) !== position(next)) return position(next) > position(previous);
-  }
-  return !previous || next.updated > previous.updated;
-}
-
 function newerRunner(previous, next) {
   if (previous?.id !== next.id) return !previous || next.updated > previous.updated;
   if (previous.version !== next.version || previous.limit !== next.limit || previous.learning !== next.learning || previous.inverse !== next.inverse ||
@@ -152,145 +190,187 @@ function newerRunner(previous, next) {
   return (next.position!==previous.position || next.draft!==previous.draft) && next.updated>previous.updated;
 }
 
-async function saveProfile(pathname, updates) {
-  for (let retry = 0; retry < 6; retry++) {
-    const { state, etag } = await readProfile(pathname);
-    const entries = new Map(state.entries.map(entry => [entry.id, entry]));
-    let changed = false;
-    const proposedRun = updates.rounds[RUNNER_KEY];
-    const previousRun = state.rounds[RUNNER_KEY];
-    if (proposedRun && newerRunner(previousRun, proposedRun)) {
-      state.rounds[RUNNER_KEY] = proposedRun;
+function mergeProfile(state, updates) {
+  const entries = new Map(state.entries.map(entry => [entry.id, entry]));
+  let changed = false;
+  const finishes = state.runnerFinishes ??= {};
+  const checkpoints = state.runnerCheckpoints ??= {};
+  const records = [];
+  const runnerChoices = new Map();
+  const previous = state.rounds[RUNNER_KEY];
+  const runs = [previous, ...updates.runnerCheckpoints, updates.rounds[RUNNER_KEY], ...updates.runnerResults].filter(Boolean);
+  for (const run of runs) {
+    const prior = checkpoints[run.id];
+    const accepted = (!prior || newerRunner(prior, run)) ? run : prior;
+    const record = runnerRecord(accepted);
+    for (const attempt of runnerAttempts(accepted, runnerCourse(accepted), accepted.updated)) runnerChoices.set(attempt.id, attempt);
+    if (run.version === RUNNER_VERSION || record) {
+      for (const attempt of runnerChoices.values()) {
+        if (entries.has(attempt.id) || !validAttempt(attempt)) continue;
+        entries.set(attempt.id, attempt);
+        changed = true;
+      }
+    }
+    if (!record && !finishes[run.id] && accepted === run && run !== previous && !sameProgress(prior, run)) {
+      checkpoints[run.id] = run;
       changed = true;
     }
-    const acceptedRun = state.rounds[RUNNER_KEY];
-    const acceptedChoices = acceptedRun && new Map(runnerAttempts(acceptedRun, runnerCourse(acceptedRun), 0).map(entry => [entry.id, entry]));
-    const insertRunnerAttempts=attempts=>{
-      for (const attempt of attempts) if (validAttempt(attempt) && !entries.has(attempt.id)) {
-        entries.set(attempt.id,attempt);
-        changed=true;
-      }
-    };
-    if (acceptedRun?.version===RUNNER_VERSION) insertRunnerAttempts(acceptedChoices.values());
-    const finishes=state.runnerFinishes ??= {};
-    const records=[];
-    const activeRecord=acceptedRun && runnerRecord(acceptedRun);
-    const completions=activeRecord ? [{run:acceptedRun,record:activeRecord},...updates.runnerResults] : updates.runnerResults;
-    for (const completion of completions) {
-      const {run,record}=completion;
-      if (finishes[run.id]) continue;
-      if (acceptedRun?.id===run.id && JSON.stringify(acceptedRun.events)!==JSON.stringify(run.events)) continue;
-      finishes[run.id]=true;
+    if (record && !finishes[run.id]) {
+      finishes[run.id] = true;
+      delete checkpoints[run.id];
       records.push(record);
-      insertRunnerAttempts(runnerAttempts(run,runnerCourse(run),0));
-      changed=true;
-    }
-    if (records.length) state.runnerRecords=mergeRunnerRecords(state.runnerRecords ?? [],records);
-    for (const entry of updates.entries) {
-      if (entries.has(entry.id)) continue;
-      if (entry.mode === 'runner') {
-        const accepted = acceptedChoices?.get(entry.id);
-        if (!accepted || accepted.answer !== entry.answer) continue;
-        entries.set(entry.id, { ...accepted, at: entry.at });
-      } else {
-        entries.set(entry.id, cleanAttempt(entry));
-      }
       changed = true;
     }
-    for (const [key, round] of Object.entries(updates.rounds)) {
-      if (key === RUNNER_KEY) continue;
-      if (!newerRound(state.rounds[key], round)) continue;
-      round.attempts = round.attempts.map(entry => entries.get(entry.id) ?? entry);
-      if (round.status === 'correct' || round.status === 'wrong') {
-        const accepted = entries.get(`${round.id}:${round.index}`);
-        if (accepted) {
-          round.status = accepted.correct ? 'correct' : 'wrong';
-          round.draft = typeof round.draft === 'string' ? String(accepted.answer ?? '') : accepted.answer;
-          if (accepted.correct && typeof round.draft === 'string') round.advanceAt = accepted.at + 1000;
-          else delete round.advanceAt;
-        }
-      }
-      state.rounds[key] = round;
+    if (run !== previous && newerRunner(state.rounds[RUNNER_KEY], accepted) && !sameProgress(state.rounds[RUNNER_KEY], accepted)) {
+      state.rounds[RUNNER_KEY] = accepted;
       changed = true;
-    }
-    for (const [key, value] of Object.entries(updates.settings)) {
-      if (state.settings[key]?.updated >= value.updated) continue;
-      state.settings[key] = value;
-      changed = true;
-    }
-    if (!changed) return state;
-    state.entries = [...entries.values()];
-    try {
-      await put(pathname, JSON.stringify(state), {
-        access: 'private', contentType: 'application/json', addRandomSuffix: false,
-        allowOverwrite: Boolean(etag), ...(etag ? { ifMatch: etag } : {})
-      });
-      return state;
-    } catch (error) {
-      if (!(error instanceof BlobPreconditionFailedError || (error instanceof BlobError && /already exists|overwrite/i.test(error.message)))) throw error;
     }
   }
-  return null;
+  if (records.length) state.runnerRecords = mergeRunnerRecords(state.runnerRecords ?? [], records);
+  for (const entry of updates.entries) {
+    if (entries.has(entry.id)) continue;
+    if (entry.mode === 'runner') {
+      const accepted = runnerChoices.get(entry.id);
+      if (!accepted || accepted.answer !== entry.answer) {
+        if (updates.requireAcknowledgment) throw responseError(409, 'conflict', 'La respuesta necesita su punto de partida de la carrera.');
+        continue;
+      }
+      entries.set(entry.id, { ...accepted, at: entry.at });
+    } else {
+      entries.set(entry.id, cleanAttempt(entry));
+    }
+    changed = true;
+  }
+  for (const [key, round] of Object.entries(updates.rounds)) {
+    if (key === RUNNER_KEY) continue;
+    if (!newerRound(state.rounds[key], round) || sameProgress(state.rounds[key], round)) continue;
+    round.attempts = round.attempts.map(entry => entries.get(entry.id) ?? entry);
+    if (round.status === 'correct' || round.status === 'wrong') {
+      const accepted = entries.get(`${round.id}:${round.index}`);
+      if (accepted) {
+        round.status = accepted.correct ? 'correct' : 'wrong';
+        round.draft = typeof round.draft === 'string' ? String(accepted.answer ?? '') : accepted.answer;
+        if (accepted.correct && typeof round.draft === 'string') round.advanceAt = accepted.at + 1000;
+        else delete round.advanceAt;
+      }
+    }
+    state.rounds[key] = round;
+    changed = true;
+  }
+  for (const [key, value] of Object.entries(updates.settings)) {
+    if (state.settings[key]?.updated >= value.updated || sameProgress(state.settings[key], value)) continue;
+    state.settings[key] = value;
+    changed = true;
+  }
+  if (changed) state.entries = [...entries.values()];
+  return changed;
 }
 
-export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 'no-store');
+async function saveProfile(storage, pathname, updates, meter, required, limits, now) {
+  const { state, etag } = await readProfile(storage, pathname, meter, required);
+  if (!mergeProfile(state, updates)) return state;
+  const { advanced } = sharedBudget(state, limits, now);
+  const policy = budgetPolicy(advanced, limits);
+  if (policy.blocked) throw responseError(429, 'budget', 'Presupuesto compartido alcanzado.', Math.ceil((DAY - now % DAY) / 1000));
+  const sinceWrite = now - (state.syncBudget?.lastWrite ?? 0);
+  if (sinceWrite < policy.priority) throw responseError(429, 'cooldown', 'Agrupando cambios de varios dispositivos.', Math.ceil((policy.priority - sinceWrite) / 1000));
+  const days = recentDays(state.syncBudget?.days, now);
+  const day = Math.floor(now / DAY);
+  days[day] = { advanced: (days[day]?.advanced ?? 0) + 1 };
+  state.syncBudget = { lastWrite: now, days };
+  try {
+    meter.advanced++;
+    await storage.put(pathname, JSON.stringify(state), {
+      access: 'private', contentType: 'application/json', addRandomSuffix: false, abortSignal: AbortSignal.timeout(8000),
+      allowOverwrite: Boolean(etag), ...(etag ? { ifMatch: etag } : {})
+    });
+    return state;
+  } catch (error) {
+    if (error.code === 'ETAG_CONFLICT' || error instanceof BlobPreconditionFailedError ||
+        (error instanceof BlobError && /already exists|overwrite/i.test(error.message))) {
+      throw responseError(409, 'conflict', 'El perfil ha cambiado. Se volverá a fusionar.', 30);
+    }
+    throw error;
+  }
+}
+
+export function createProgressHandler({ storage, code, production = false, limits = DEFAULT_BUDGET, now = Date.now }) {
+  const session = createHmac('sha256', code).update('h2o:profile:session:v1').digest('hex');
+  const pathname = production ? HUGO_PATH : simulationPath;
+  return async function handler(req, res) {
+    const meter = { simple: 0, advanced: 0, bytes: 0 };
+    const respond = (status, data) => {
+      res.setHeader('X-H2O-Blob-Simple', meter.simple);
+      res.setHeader('X-H2O-Blob-Advanced', meter.advanced);
+      res.setHeader('X-H2O-Blob-Bytes', meter.bytes);
+      return reply(res, status, data);
+    };
+    res.setHeader('Cache-Control', 'no-store');
+    const sync = req.query?.sync === '1';
+    const cookie = (req.headers.cookie ?? '').split(';').map(value => value.trim()).find(value => value.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1);
+    try {
+      if (req.method === 'GET') {
+        const after = String(req.query?.after ?? '');
+        if (after && !/^[a-f0-9-]{36}:\d{1,9}$/.test(after)) return respond(400, { error: 'Cursor inválido.' });
+        if (!req.query?.page) setCookie(req, res, session, sessionAge);
+        const { state } = await readProfile(storage, pathname, meter, production);
+        if (sync) return respond(200, consolidated(state, limits, now()));
+        const start = after ? state.entries.findIndex(entry => entry.id === after) + 1 : 0;
+        const entries = state.entries.slice(start, start + pageSize);
+        const next = start + entries.length < state.entries.length ? entries.at(-1).id : null;
+        return respond(200, { entries, next, ...(!req.query?.page ? { rounds: state.rounds, settings: state.settings, runnerRecords:state.runnerRecords ?? [] } : {}) });
+      }
+      if (req.method !== 'POST') {
+        res.setHeader('Allow', 'GET, POST');
+        return respond(405, { error: 'Método no admitido.' });
+      }
+      if (!cookie || !equalSecret(cookie, session)) return respond(401, { error: 'Abre el perfil de Hugo.' });
+      if (production && !sync) return respond(409, { error: 'Actualiza H2O Studio para sincronizar.' });
+      const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body ?? {};
+      const { entries = [], legacyCode, runnerResults = [], runnerCheckpoints = [], batch, schema } = body;
+      const rounds = patches(body.rounds ?? {}, 'rounds');
+      const settings = patches(body.settings ?? {}, 'settings');
+      if (sync && (schema !== 1 || typeof batch !== 'string' || !uuid.test(batch)) ||
+          !Array.isArray(entries) || entries.length > 500 || !entries.every(validAttempt) || !rounds || !settings ||
+          !Array.isArray(runnerResults) || runnerResults.length > 20 || !Array.isArray(runnerCheckpoints) || runnerCheckpoints.length > 20 ||
+          legacyCode !== undefined && (typeof legacyCode !== 'string' || !legacyPattern.test(legacyCode))) {
+        return respond(400, { error: 'Progreso inválido.' });
+      }
+      const cleanRuns = field => field.map(value => {
+        if (!Number.isSafeInteger(value?.updated) || value.updated < 0 || value.updated > now() + 300000) return null;
+        return cleanRunner(value);
+      });
+      const results = cleanRuns(runnerResults);
+      const checkpoints = cleanRuns(runnerCheckpoints);
+      if (results.some(run => !run || !runnerRecord(run)) || checkpoints.some(run => !run)) return respond(400, { error: 'Partida inválida.' });
+      const legacy = legacyCode && production
+        ? (await readProfile(storage, `progress/v1/${digest(legacyCode)}.json`, meter)).state.entries.filter(validAttempt) : [];
+      const result = await saveProfile(storage, pathname, { entries: [...legacy, ...entries], rounds, settings,
+        runnerResults: results, runnerCheckpoints: checkpoints, requireAcknowledgment: sync }, meter, production, limits, now());
+      if (sync) return respond(200, { ...consolidated(result, limits, now()), ack: batch });
+      return respond(200, { saved: true, rounds: result.rounds, settings: result.settings, runnerRecords: result.runnerRecords ?? [] });
+    } catch (error) {
+      if (error instanceof SyntaxError) return respond(400, { error: 'Formato inválido.' });
+      const suspended = /store suspended|limits.exceeded|suspension|failed to fetch blob: 403/i.test(error.message) || error.status === 403;
+      const retry = Math.max(error.retry ?? error.retryAfter ?? 0, suspended ? 21600 : 0);
+      if (retry) res.setHeader('Retry-After', retry);
+      if (suspended || typeof error.code === 'string') res.setHeader('X-H2O-Sync', suspended ? 'suspended' : error.code);
+      if (!error.status && production) console.error('Progress storage request failed:', error.constructor.name);
+      return respond(suspended ? 503 : error.status ?? (error.retryAfter !== undefined ? 429 : 503),
+        { error: error.status ? error.message : 'Guardado en la nube temporalmente no disponible.' });
+    }
+  };
+}
+
+const simulation = createProgressHandler({ storage: new SimulatedBlob(), code: 'local-fixture', limits: { target: 20, preventive: 30, critical: 40, limit: 50 } });
+
+export default function handler(req, res) {
+  if (process.env.VERCEL_ENV !== 'production') return simulation(req, res);
   const code = process.env.HUGO_ACCESS_CODE;
   if (!code || (!process.env.BLOB_STORE_ID && !process.env.BLOB_READ_WRITE_TOKEN)) {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Retry-After', '3600');
     return reply(res, 503, { error: 'El perfil en la nube está pendiente de configuración.' });
   }
-  const session = createHmac('sha256', code).update('h2o:profile:session:v1').digest('hex');
-  const cookie = (req.headers.cookie ?? '').split(';').map(value => value.trim()).find(value => value.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1);
-  const pathname = 'progress/v2/hugo.json';
-  try {
-    const body = req.method === 'POST' ? (typeof req.body === 'string' ? JSON.parse(req.body) : req.body ?? {}) : {};
-    if (req.method !== 'GET' && (!cookie || !equalSecret(cookie, session))) {
-      return reply(res, 401, { error: 'Abre el perfil de Hugo.' });
-    }
-    if (req.method === 'GET') {
-      const after = String(req.query?.after ?? '');
-      if (after && !/^[a-f0-9-]{36}:\d{1,9}$/.test(after)) return reply(res, 400, { error: 'Cursor inválido.' });
-      const { state } = await readProfile(pathname);
-      if (!req.query?.page) setCookie(req, res, session, sessionAge);
-      const start = after ? state.entries.findIndex(entry => entry.id === after) + 1 : 0;
-      const entries = state.entries.slice(start, start + pageSize);
-      const next = start + entries.length < state.entries.length ? entries.at(-1).id : null;
-      return reply(res, 200, { entries, next, ...(!req.query?.page ? { rounds: state.rounds, settings: state.settings, runnerRecords:state.runnerRecords ?? [] } : {}) });
-    }
-    if (req.method !== 'POST') {
-      res.setHeader('Allow', 'GET, POST');
-      return reply(res, 405, { error: 'Método no admitido.' });
-    }
-    const { entries = [], legacyCode, runnerResults=[] } = body;
-    const rounds = patches(body.rounds ?? {}, 'rounds');
-    const settings = patches(body.settings ?? {}, 'settings');
-    if (!Array.isArray(entries) || entries.length > 100 || !entries.every(validAttempt) || !rounds || !settings ||
-      !Array.isArray(runnerResults) || runnerResults.length>20 ||
-      (legacyCode !== undefined && (typeof legacyCode !== 'string' || !legacyPattern.test(legacyCode)))) {
-      return reply(res, 400, { error: 'Progreso inválido.' });
-    }
-    const completions=[];
-    for (const value of runnerResults) {
-      const run=cleanRunner(value);
-      const record=run && runnerRecord(run);
-      if (!record) return reply(res,400,{error:'Resultado de carrera inválido.'});
-      completions.push({run,record});
-    }
-    const legacy = legacyCode ? (await readProfile(`progress/v1/${digest(legacyCode)}.json`)).state.entries.filter(validAttempt) : [];
-    const result = await saveProfile(pathname, { entries: [...legacy, ...entries], rounds, settings, runnerResults:completions });
-    if (!result) return reply(res, 409, { error: 'Guardado ocupado. Se volverá a intentar.' });
-    return reply(res, 200, { saved: true, rounds: result.rounds, settings: result.settings, runnerRecords:result.runnerRecords ?? [] });
-  } catch (error) {
-    if (error instanceof SyntaxError) return reply(res, 400, { error: 'Formato inválido.' });
-    const blobStatus = error instanceof BlobError ? /Failed to fetch blob: (\d{3})/.exec(error.message)?.[1] : undefined;
-    const cause = error.cause?.code;
-    console.error('Progress storage request failed:', {
-      error: error.constructor.name,
-      blobStatus,
-      cause: typeof cause === 'string' && /^[A-Z_0-9]{1,48}$/.test(cause) ? cause : undefined,
-      blobStoreConfigured: Boolean(process.env.BLOB_STORE_ID),
-      blobTokenConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN)
-    });
-    return reply(res, 503, { error: 'Guardado en la nube temporalmente no disponible.' });
-  }
+  return createProgressHandler({ storage: blobStorage, code, production: true, limits: limitsFromEnv() })(req, res);
 }

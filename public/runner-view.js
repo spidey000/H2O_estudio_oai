@@ -131,13 +131,22 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   const battleHistory = root.querySelector('.runner-battle-log');
   const battles = [];
   let battleLogChanged = true;
-  let run = saved;
-  let course = run && runnerCourse(run);
-  let track = newTrack();
-  let state = run && restoreRunner(run, course, (previous, gate, event, next) => {
-    track = recordTravel(track, previous, gate, event, previous.index === course.length - 1,next);
-    recordRunnerBattle(battles,previous,gate,event,next,gate.boss ?? previous.index===course.length-1);
-  });
+  let run;
+  let course;
+  let state;
+  let track;
+  function restoreCheckpoint(checkpoint) {
+    run = checkpoint;
+    course = run && runnerCourse(run);
+    track = newTrack();
+    battles.length = 0;
+    battleLogChanged = true;
+    state = run && restoreRunner(run, course, (previous, gate, event, next) => {
+      track = recordTravel(track, previous, gate, event, previous.index === course.length - 1, next);
+      recordRunnerBattle(battles, previous, gate, event, next, gate.boss ?? previous.index === course.length - 1);
+    });
+  }
+  restoreCheckpoint(saved);
   let lobby = true;
   let visibleRecords=[];
   let targetRecord;
@@ -669,11 +678,11 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
       const travel = Math.floor(phaseTime);
       if (forceSave || run.position !== position || run.travel !== travel || deciding() && elapsed > run.elapsed) {
         run = { ...run, position, travel, elapsed: deciding() ? elapsed : run.elapsed };
-        save(run);
+        save(run, undefined, undefined, false);
       }
     } else if (deciding() && elapsed > run.elapsed) {
       run = { ...run, elapsed };
-      save(run);
+      save(run, undefined, undefined, false);
     }
   }
 
@@ -744,6 +753,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
       frame=requestAnimationFrame(tick);
       return;
     }
+    // The animation loop may freeze a local checkpoint on pause. Logical events use commit().
     if (blocked && !wasPaused) {
       audio.stop();
       flush();
@@ -981,6 +991,11 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   frame = requestAnimationFrame(tick);
   return {
     refreshRecords,
+    acceptCheckpoint(checkpoint) {
+      if (!lobby || !checkpoint || run && run.updated >= checkpoint.updated) return;
+      restoreCheckpoint(checkpoint);
+      render();
+    },
     unlockAudio() {
       audio.unlock();
       if (lobby) {showLevelDescription();refreshRecords();}

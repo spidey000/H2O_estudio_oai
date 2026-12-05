@@ -144,3 +144,12 @@ body.review-mode::after {
   .review-indicator { padding-inline: .33rem; }
   .review-indicator svg { display: none; }
 }
+
+.stark-sync:is([data-sync="syncing"], [data-sync="local"], [data-sync="budget"]) { color: var(--stark-gold-light); }
+.stark-sync:is([data-sync="offline"], [data-sync="suspended"], [data-sync="storage-error"]) { color: var(--stark-muted); }
+
+.cloud-details { padding: .8rem; font-size: .875rem; }
+.cloud-details div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; }
+.cloud-details div + div { margin-top: .5rem; }
+.cloud-details dt { color: var(--stark-muted); }
+.cloud-details dd { margin: 0; color: var(--stark-text); }
