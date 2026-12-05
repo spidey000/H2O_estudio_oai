@@ -112,3 +112,5 @@ Las capturas originales tienen 390 px CSS de anchura, DPR 2, y altura completa c
 [Vehículos de Kenney oxidados](captures/deploy-75362d4/18-vehiculos-oxidados.jpg) · [Cofres Sci-Fi y refuerzos](captures/deploy-75362d4/18-pods-scifi.jpg) · [Armaduras y drones en la patrulla](captures/deploy-75362d4/18-patrulla-mixta.jpg).
 
 [Control reactor y vehículos](captures/deploy-321a1f5/18-control-reactor.jpg) · [Fabricación Stark](captures/deploy-321a1f5/18-fabricacion-stark.jpg) · [Factor desaparecido](captures/deploy-321a1f5/18-factor-desaparecido.jpg) · [Superioridad numérica](captures/deploy-321a1f5/18-superioridad-numerica.jpg) · [Escudo de Ultrón](captures/deploy-321a1f5/18-escudo-ultron.jpg).
+
+[Seis carriles con ocho soldados](captures/deploy-5832aea/18-escuadron-pequeno.jpg) · [Cámara más alejada tras los refuerzos](captures/deploy-5832aea/18-refuerzos.jpg) · [Inicio del combate con aviso de voz](captures/deploy-5832aea/18-batalla-voz.jpg) · [Ajustes de audio](captures/deploy-5832aea/18-ajustes-audio.jpg).

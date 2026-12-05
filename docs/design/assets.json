@@ -231,6 +231,38 @@
       "sha256": "b2fcadb278be8459073f44cd40467505b3d5b8ead3b4caeb4fe569af9bb49e9e"
     },
     {
+      "path": "captures/deploy-5832aea/18-ajustes-audio.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 59379,
+      "sha256": "0e192e63c361e566810ecbc751ac960b39a6418a5f133da8a5ef1af76741ebf2",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/deploy-5832aea/18-batalla-voz.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 98496,
+      "sha256": "7a5403c489457592730b2b18f4c29fd2e8f5c0fe2bf8331f70dc37df9fe86a76",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/deploy-5832aea/18-escuadron-pequeno.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 93926,
+      "sha256": "8fccaa33c091b4a0349161a8af01093aa32110f2f6b2702a0a5f3903acd405af",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/deploy-5832aea/18-refuerzos.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 97842,
+      "sha256": "0394131e1d73bd9a9fc05aa991557610b681163ca7578585e2dc3d4583806e2c",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/deploy-5b962fb/18-combate-marcadores.jpg",
       "role": "verified-deployment-capture",
       "bytes": 95506,
