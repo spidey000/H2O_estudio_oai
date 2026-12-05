@@ -465,6 +465,22 @@
       "height": 844
     },
     {
+      "path": "captures/deploy-340b1fb/18-registro-combates-320.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 47868,
+      "sha256": "56ac5d2de27822faeaf36a78b4fe24b0ed52c363612dc6ce9dc4e7666257172e",
+      "width": 320,
+      "height": 620
+    },
+    {
+      "path": "captures/deploy-340b1fb/18-registro-combates-390.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 74695,
+      "sha256": "1cb57180e0ff0b75b00347c5744a277b282631c7ce4ae066fc27cd1e1fe8f3e4",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/deploy-38c4f3e/18-clasificacion-familiar.jpg",
       "role": "isolated-local-capture",
       "bytes": 79156,

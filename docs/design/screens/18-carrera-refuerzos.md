@@ -182,3 +182,5 @@ Aviso rojo de 55 drones y aparición de la formación al entrar en combate. [Avi
 ## Registro de combates
 
 La sección desplegable «Registro de combates» aparece bajo los controles tras el primer encuentro y se abre al llegar al resumen. Ordena los encuentros del más reciente al más antiguo. Muestra entrada, escudo, mínimo de aliados al contacto, bajas por disparos, bajas en el choque y supervivientes. Durante el combate solo muestra las bajas de disparos ya confirmadas. La sección recupera sus datos al reanudar la misma partida.
+
+Registro de una partida de prueba con victoria ante la patrulla y derrota ante Ultrón con escudo y bajas por disparos. [390 px](../captures/deploy-340b1fb/18-registro-combates-390.jpg) · [320 px](../captures/deploy-340b1fb/18-registro-combates-320.jpg)
