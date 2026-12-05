@@ -8,6 +8,7 @@ import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial.js';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture.js';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
 import { formationSlot, podOpening, UNIT_SCALE } from './runner-formation.js';
 import { ROAD_HALF, LANE_WIDTH, GAP_NEAR, GAP_FAR, flightHeight, potholeRim } from './runner-road.js';
@@ -124,20 +125,25 @@ function facade(scene,seed) {
   return texture;
 }
 
-function asphalt(scene) {
-  const surface=metal(scene,'#303D50',.05,.82);
-  const texture=new DynamicTexture('Grano del asfalto',128,scene,true);
-  const paint=texture.getContext(), random=randomMaker(84);
-  paint.fillStyle='#e2e2e2';
-  paint.fillRect(0,0,128,128);
-  for (let grain=0;grain<4500;grain++) {
-    paint.fillStyle=random()>.55 ? '#fff5' : '#36384230';
-    paint.fillRect(random()*128,random()*128,.5+random()*2,.5+random()*2);
-  }
-  texture.uScale=5;
-  texture.vScale=7;
-  texture.update(false);
-  surface.albedoTexture=texture;
+export function streetSurface(scene, name, tint, {normal,u,v,reflection}) {
+  const surface=metal(scene,tint,1,1);
+  const texture=(map,gammaSpace)=>{
+    const tex=new Texture(`/assets/runner/surfaces/${name}-${map}.webp`,scene);
+    tex.gammaSpace=gammaSpace;
+    tex.uScale=u;
+    tex.vScale=v;
+    return tex;
+  };
+  surface.albedoTexture=texture('color',true);
+  surface.bumpTexture=texture('normal',false);
+  surface.bumpTexture.level=normal;
+  surface.invertNormalMapY=scene.useRightHandedSystem;
+  surface.metallicTexture=texture('orm',false);
+  surface.useAmbientOcclusionFromMetallicTextureRed=true;
+  surface.useRoughnessFromMetallicTextureGreen=true;
+  surface.useRoughnessFromMetallicTextureAlpha=false;
+  surface.useMetallnessFromMetallicTextureBlue=true;
+  surface.environmentIntensity=reflection;
   return surface;
 }
 
@@ -148,10 +154,9 @@ function combine(scene, anchor, list) {
   return mesh;
 }
 
-export function city(scene, wrecks, lamps) {
+export function city(scene, wrecks, lamps, surfaces) {
   const random = randomMaker(11784);
-  const base=asphalt(scene);
-  const pavement=material(scene,'#687483');
+  const {asphalt:base, concrete:pavement, damaged}=surfaces;
   const steel=material(scene,'#414857');
   const fracture=material(scene,'#141e2e');
   const lane=material(scene,'#dee2de',{ glow:.12 });
@@ -245,6 +250,8 @@ export function city(scene, wrecks, lamps) {
       markings?.setEnabled(!cuts.length);
       let from=-half;
       surface.forEach((mesh,index)=>{
+        const finish=cuts.length ? damaged : base;
+        if (mesh.material!==finish) mesh.material=finish;
         const to=cuts[index] ?? (index===cuts.length ? half : from);
         stretch(mesh,from,Math.min(half,to));
         from=Math.max(from,to+GAP_NEAR-GAP_FAR);
@@ -283,7 +290,7 @@ export function sinkhole(scene,palette) {
   for (const edge of [GAP_FAR,GAP_NEAR]) {
     fragments.push(block(scene,root,earth,0,-2.61,edge,ROAD_HALF*2,4.7,.28));
     for (let i=-6;i<=6;i++) {
-      const slab=block(scene,root,i%2 ? palette.steel : palette.gravel,i*.96,-.24-(i%3)*.10,edge,1.2,.7,.84+Math.abs(i%4)*.31);
+      const slab=block(scene,root,i%2 ? palette.surfaces.damaged : palette.surfaces.concrete,i*.96,-.24-(i%3)*.10,edge,1.2,.7,.84+Math.abs(i%4)*.31);
       slab.rotation.set(i*.27,i*.47,i*.08);
       fragments.push(slab);
     }
@@ -449,7 +456,7 @@ function lanePothole(scene,root,rim,shadow,floor) {
 }
 
 function laneWorksite(scene,root,palette,orange,white) {
-  const {steel}=palette;
+  const steel=palette.surfaces.rusted;
   const meshes=[];
   const plate=(mat,...dimensions)=>meshes.push(block(scene,root,mat,...dimensions));
   for (const x of podPositions) {
@@ -499,7 +506,7 @@ export function propSet(scene,palette,wrecks,pods) {
     palette.contact(worksite,0,.009,.38,2.9,1.90);
     const rubble=node(scene,'Escombros',root);
     for (let i=0;i<9;i++) {
-      const rock=block(scene,rubble,i%2?palette.gravel:palette.steel,(random()-.5)*1.6,.18+(i%3)*.10,(random()-.5)*1.16,.22+random()*.69,.22+random()*.31,.35+random()*.52);
+      const rock=block(scene,rubble,i%2?palette.surfaces.concrete:palette.surfaces.rusted,(random()-.5)*1.6,.18+(i%3)*.10,(random()-.5)*1.16,.22+random()*.69,.22+random()*.31,.35+random()*.52);
       rock.rotation.set(random(),random()*3,random()*.4);
     }
     const trap=node(scene,'Barrera móvil',root);

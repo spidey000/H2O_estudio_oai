@@ -13,7 +13,7 @@ import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem.js';
 import { BoundingBox } from '@babylonjs/core/Culling/boundingBox.js';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import '@babylonjs/loaders/glTF/glTFFileLoader.js';
-import { block, city, color, gates, groundStamps, hoop, material, metal, pod, propSet, roadFork, sinkhole, squad } from './runner-world.js';
+import { block, city, color, gates, groundStamps, hoop, material, metal, pod, propSet, roadFork, sinkhole, squad, streetSurface } from './runner-world.js';
 import { podOpening, UNIT_SCALE, followCamera } from './runner-formation.js';
 import { ROAD_HALF, LANE_WIDTH, laneX, roadBounds, flightHeight } from './runner-road.js';
 import { runnerAsset } from './runner-assets.js';
@@ -97,9 +97,9 @@ export function runnerScene(canvas) {
   scene.fogStart=27;
   scene.fogEnd=126;
   scene.fogColor=color(sky);
-  scene.environmentTexture=CubeTexture.CreateFromPrefilteredData('/assets/runner/stark-twilight.env',scene);
+  scene.environmentTexture=CubeTexture.CreateFromPrefilteredData('/assets/runner/stark-studio.env',scene);
   scene.environmentTexture.onLoadObservable.addOnce(texture=>{canvas.dataset.reflections=String(texture.isReady());});
-  scene.environmentIntensity=1.14;
+  scene.environmentIntensity=.67;
   const camera=new FreeCamera('Cámara de persecución',new Vector3(0,cameraHeight,cameraBack),scene);
   camera.minZ=.08; camera.maxZ=175;
   camera.setTarget(new Vector3(0,cameraAimHeight,cameraLookAhead));
@@ -124,7 +124,14 @@ export function runnerScene(canvas) {
     if (scale && emission) result.set(emission.r*scale,emission.g*scale,emission.b*scale,mat.alpha);
     else result.set(0,0,0,0);
   };
+  const surfaces={
+    asphalt:streetSurface(scene,'asphalt-010','#8597AF',{normal:.32,u:4,v:6,reflection:.24}),
+    damaged:streetSurface(scene,'asphalt-012','#8795A8',{normal:.44,u:3,v:4,reflection:.19}),
+    concrete:streetSurface(scene,'concrete-034','#ADB8C7',{normal:.30,u:1,v:3,reflection:.22}),
+    rusted:streetSurface(scene,'metal-plate-02','#ADA49A',{normal:.36,u:1,v:1,reflection:.4})
+  };
   const palette={
+    surfaces,
     cyan:material(scene,'#1ad9f5',{glow:.95,halo:1,unlit:true}),
     energyCore:material(scene,'#c7fcff',{glow:1.02,unlit:true}),
     glass:material(scene,'#2294b1',{glow:.26,alpha:.14}),
@@ -137,7 +144,7 @@ export function runnerScene(canvas) {
   };
   const wrecks=runnerAsset(scene,'wrecks');
   const supplyAsset=runnerAsset(scene,'sci-pod');
-  const floor=city(scene,wrecks,lamps);
+  const floor=city(scene,wrecks,lamps,surfaces);
   const entrance=gates(scene,palette);
   const nextEntrance=gates(scene,palette);
   const forkSigns=roadFork(scene,palette);

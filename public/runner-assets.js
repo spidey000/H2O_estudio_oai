@@ -8,7 +8,12 @@ export function runnerAsset(scene, file) {
   let disposed = false;
   LoadAssetContainerAsync(`${root}${file}.glb`, scene).then(asset => {
     if (disposed) asset.dispose();
-    else container = asset;
+    else {
+      if (file==='wrecks') {
+        for (const material of asset.materials) material.environmentIntensity=.26;
+      }
+      container = asset;
+    }
   }).catch(() => {
     // Keep the playable geometry when a device fails to load a model.
   });

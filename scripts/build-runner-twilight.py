@@ -79,7 +79,7 @@ class Model:
                          struct.pack('<I4s', len(self.payload), b'BIN\0') + self.payload)
 
 
-def armor(path, hostile=False):
+def armor(path, hostile=False, gold=(255,216,145)):
     model = Model(path)
     finish, arc = model.definition['materials']
     attributes = model.definition['meshes'][0]['primitives'][0]['attributes']
@@ -93,8 +93,8 @@ def armor(path, hostile=False):
         finishes = [(0,52,237), (0,40,248), (0,170,76)]
     else:
         original = np.array([[.418,.019,.048], [.753,.397,.056], [.038,.030,.041], [.133,.004,.024]])
-        palette = [[168,23,41], [207,162,79], [54,59,68], [113,21,35]]
-        finishes = [(224,54,184), (0,59,245), (0,184,20), (158,64,151)]
+        palette = [[168,23,41], gold, [47,52,61], [113,21,35]]
+        finishes = [(128,74,148), (0,76,245), (0,184,20), (0,89,145)]
     index = np.argmin(((colors[:,None] - original)**2).sum(axis=2), axis=1)
     srgb = np.array(palette) / 255
     colors[:] = np.where(srgb > .04045, ((srgb+.055)/1.055)**2.4, srgb/12.92)[index]
@@ -107,7 +107,7 @@ def armor(path, hostile=False):
     texture = model.add_image(swatches, 'Laca, dorado y juntas', 0)
     finish['pbrMetallicRoughness'] = {'metallicFactor': 1, 'roughnessFactor': 1, 'metallicRoughnessTexture': texture}
     if not hostile:
-        finish['extensions'] = {'KHR_materials_clearcoat': {'clearcoatFactor': 1, 'clearcoatTexture': texture, 'clearcoatRoughnessFactor': .12}}
+        finish['extensions'] = {'KHR_materials_clearcoat': {'clearcoatFactor': 1, 'clearcoatTexture': texture, 'clearcoatRoughnessFactor': .15}}
         model.definition['extensionsUsed'].append('KHR_materials_clearcoat')
         arc['emissiveFactor'] = [.44,.89,1]
         arc['extensions']['KHR_materials_emissive_strength']['emissiveStrength'] = 1.28
@@ -133,7 +133,13 @@ def pod(path):
     joints = np.array([164,242,255])*signal[:,:,None]
     finish = model.definition['materials'][0]
     model.replace_atlas(Image.fromarray(painted.astype('uint8')))
-    finish['pbrMetallicRoughness'].update(metallicFactor=.61, roughnessFactor=.40)
+    # Bright edges in the original atlas are the raised trim; keep the same gray
+    # steel on the faces and trim and vary the sharpness of the reflection.
+    trim = np.clip((neutral-137)/53,0,1)*(1-signal)
+    roughness = .46 - trim*.20
+    arm = np.stack((np.full_like(neutral,255),roughness*255,np.full_like(neutral,191)),axis=-1)
+    finish['pbrMetallicRoughness'].update(metallicFactor=1,roughnessFactor=1,
+        metallicRoughnessTexture=model.add_image(Image.fromarray(arm.astype('uint8')), 'Acero satinado y cantos', 0))
     finish['emissiveFactor'] = [1,1,1]
     mask = Image.fromarray(joints.astype('uint8')).quantize(colors=48, dither=Image.Dither.NONE)
     finish['emissiveTexture'] = model.add_image(mask, 'Juntas del pod', 0)
