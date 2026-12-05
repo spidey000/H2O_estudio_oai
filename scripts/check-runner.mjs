@@ -528,6 +528,10 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
   for (const level of [1,2,3]) {
     const newCourse=runnerCourse({...updated,level});
     assert.deepEqual(newCourse,runnerCourse({...updated,level}));
+    assert(newCourse.every(gate=>!gate.attacks));
+    const savedCourse=runnerCourse({...updated,level,layout:'jumps'});
+    assert(savedCourse.at(-1).attacks.length>0);
+    assert.deepEqual(savedCourse.map(gate=>gate.road),newCourse.map(gate=>gate.road));
     const legacyCourse=runnerCourse({...fixture,level});
     const members=course=>course.flatMap(gate=>[...gate.road,...(gate.routes ?? []).flatMap(route=>route.road)]).flatMap(roadMembers);
     const objects=members(newCourse);
@@ -573,7 +577,7 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
   assert.equal(endless.state.phase,'ended');
   assert.equal(endless.state.stage,3);
   assert(endless.checkpoints[0].troops>0 && endless.state.points>0);
-  console.log('Rutas +3/+10, respuestas inmediatas, ataques de Ultrón, duelo familiar, dos jefes de Sin fin y cierre único.');
+  console.log('Rutas +3/+10, respuestas inmediatas, combate directo, duelo familiar, dos jefes de Sin fin y cierre único.');
 }
 
 {
@@ -643,5 +647,19 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
     assert.deepEqual(log,[{index:0,stage:1,boss:true,allies,drones:10,protection,contactCost:cost,
       attackLosses,outcome,alliesRemaining:survivors,dronesRemaining}]);
   }
-  console.log('Registro de victoria y derrotas por escudo o disparos, con superioridad numérica inicial.');
+  const gate={boss:true,modern:true,gradual:true,stage:1,attacks:[[2],[2]]};
+  const course=[gate];
+  const start={phase:'rally',index:0,stage:1,troops:15,drones:10,protection:0,lost:0,points:0};
+  const run={version:RUNNER_VERSION,events:[]};
+  const fight={type:'fight'}, evade={type:'evade',value:steerCm(laneX(2))}, contact={type:'contact'}, finish={type:'continue'};
+  const started=runnerEvent(run,course,start,fight);
+  const saved=runnerEvent(started.run,course,started.state,evade);
+  const resumed=runnerEvent(saved.run,course,saved.state,contact);
+  assert.equal(resumed.state.before,11);
+  assert.equal(resumed.state.troops,1);
+  assert.equal(runnerEvent(resumed.run,course,resumed.state,evade),null);
+  assert.equal(runnerEvent(resumed.run,course,resumed.state,finish).state.phase,'complete');
+  const direct=runnerEvent(run,course,start,contact);
+  assert.equal(runnerEvent(direct.run,course,direct.state,finish).state.troops,5);
+  console.log('Registro histórico y conversión a combate directo sin aplicar más bajas a distancia.');
 }

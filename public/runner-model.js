@@ -5,7 +5,8 @@ export const RUNNER_NAME = 'Carrera de refuerzos';
 export const RUNNER_PATH = '#/matematicas/escudron';
 export const RUNNER_KEY = 'mixed:runner';
 export const RUNNER_VERSION = 8;
-export const RUNNER_LAYOUT = 'jumps';
+export const RUNNER_LAYOUT = 'jumps-contact';
+const previousJumpLayout = 'jumps';
 export const DEFAULT_RUNNER_SPEED = 100;
 export const RUNNER_SPEED_RANGE = Object.freeze({ min: 75, max: 125 });
 export const validRunnerSpeed = percent => Number.isInteger(percent) &&
@@ -65,7 +66,7 @@ function missionCourse(run, random, stage=1) {
   const timed = timedRunner(version);
   const expanded = version>=7;
   const modern = version===RUNNER_VERSION;
-  const jumping = modern && run.layout===RUNNER_LAYOUT;
+  const jumping = modern && [RUNNER_LAYOUT,previousJumpLayout].includes(run.layout);
   const works = jumping || modern && run.layout==='works';
   const rule = runnerDifficulty[level-1];
   const templates = runnerChallengeTemplates(run,random,timed ? (run.limit ?? DEFAULT_RUNNER_SECONDS)*1000 : undefined);
@@ -109,7 +110,7 @@ function missionCourse(run, random, stage=1) {
     const drones = rule.patrols.includes(index) || last ? Math.max(1,troops-reserve) : 0;
     if (drones) troops -= drones;
     const lane = drones ? random(LANES) : 0;
-    const attacks=modern && last ? Array.from({length:Math.min(4,1+Math.ceil(stage/2))},(_,wave)=>{
+    const attacks=modern && last && run.layout!==RUNNER_LAYOUT ? Array.from({length:Math.min(4,1+Math.ceil(stage/2))},(_,wave)=>{
       const first=(index+stage+wave*3)%LANES;
       return Array.from({length:stage>=4 ? 3 : 2},(_,offset)=>(first+offset)%LANES);
     }) : null;
@@ -208,7 +209,8 @@ function gateAt(course,index) {
 export function runnerGate(course,state,index=state.index) {
   const gate=gateAt(course,index);
   if (gate?.routes && index===state.index && state.branch!==undefined) return {...gate,...gate.routes[state.branch].challenge};
-  return gate?.template ? {...gate,...materializeChallenge(gate.template,state)} : gate;
+  const challenge=gate?.template ? {...gate,...materializeChallenge(gate.template,state)} : gate;
+  return index===state.index && state.contactOnly ? {...challenge,attacks:null} : challenge;
 }
 
 export const rightChoice = (gate,value) => value === (gate.correct ?? gate.product);
@@ -237,7 +239,7 @@ function scheduleReview(state,gate,course) {
   return offset ? {...state.reviews,[state.index+offset]:{table:gate.table,factor:gate.factor,type:gate.type}} : state.reviews;
 }
 
-function advance({contactStart,...state}, course) {
+function advance({contactStart,contactOnly,...state}, course) {
   const index = state.index + 1;
   const gate=gateAt(course,index);
   return { ...state, index, road: 0, branch:undefined, phase: gate ? 'road' : 'complete', detour: false, drones: null,
@@ -301,11 +303,15 @@ function transition(state, event, course, { limit, version },gate=runnerGate(cou
   if (state.phase === 'rally' && type === 'detour' && !state.detour && state.troops <= battlePower(state)) {
     return { ...state, phase: 'detour', road: 0, detour: true, rescueAmount: neededReinforcements(state.troops,battlePower(state)) };
   }
-  if (state.phase === 'rally' && type === 'fight') {
-    if (gate.attacks) return {...state,phase:'battle',wave:0,before:state.troops,dronesBeaten:0};
+  // Saved rounds can still contain the original fight and evade events.
+  const legacyContact=type==='contact' && gate?.attacks &&
+    (state.phase==='rally' || state.phase==='battle' && state.wave<gate.attacks.length);
+  if (legacyContact || state.phase==='rally' && type==='fight') {
+    if (!legacyContact && gate.attacks) return {...state,phase:'battle',wave:0,before:state.troops,dronesBeaten:0};
     const loss=Math.min(state.troops,battlePower(state));
     const dronesBeaten=Math.min(state.drones,Math.floor(loss*(100-state.protection)/100));
     return { ...state, phase: 'battle', before: state.troops, troops:state.troops-loss, dronesBeaten,
+      ...(legacyContact ? {contactOnly:true} : {}),
       lost:state.lost+loss };
   }
   if (state.phase==='battle' && gate.attacks && type==='evade') {
@@ -370,7 +376,7 @@ export function cleanRunner(value) {
     value.mode!==undefined || value.guest!==undefined || value.seed!==undefined || goal!==undefined) return null;
   if (goal!=null && (!isInteger(goal.points,0,Number.MAX_SAFE_INTEGER) || !isInteger(goal.stage,1,1000000000))) return null;
   if (speedPercent!==undefined && (!modern || !validRunnerSpeed(speedPercent))) return null;
-  if (layout!==undefined && (!modern || !['works',RUNNER_LAYOUT].includes(layout))) return null;
+  if (layout!==undefined && (!modern || !['works',previousJumpLayout,RUNNER_LAYOUT].includes(layout))) return null;
   const continuous = continuousSteering(version);
   if (version !== undefined && !continuous || continuous &&
       (!isInteger(position ?? 0, -MAX_STEER, MAX_STEER) || !isInteger(travel ?? 0, 0, timedRunner(version) ? MAX_RUNNER_SECONDS*1000 : 15000))) return null;

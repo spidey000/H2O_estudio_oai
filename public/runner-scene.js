@@ -185,7 +185,7 @@ export function runnerScene(canvas) {
   };
   const portalLabels = z => [-1,1].map(side=>viewPoint(side*ROAD_HALF/2,1.47,z+.50));
 
-  function draw({ cameraSettings=defaultRunnerCamera, phase, choosing, distance, teamX, moving, troops, teamSize=troops, drones, objects, supply, portal, upcoming, fork, gap, gaps=[], recruitment, battleTime, enemyZ, enemyX=0, impacts, core, attack, dt=16 }) {
+  function draw({ cameraSettings=defaultRunnerCamera, phase, choosing, distance, teamX, moving, troops, teamSize=troops, drones, objects, supply, portal, upcoming, fork, gap, gaps=[], recruitment, battleTime, enemyZ, enemyX=0, impacts, core, dt=16 }) {
     if (!canvas.clientWidth || !canvas.clientHeight || context.isContextLost()) return {portals:[], previews:[]};
     const dense=troops+drones >= (crowded ? 34 : 48);
     if (crowded!==dense || canvas.clientWidth!==width || canvas.clientHeight!==height)
@@ -235,7 +235,7 @@ export function runnerScene(canvas) {
     if (previewVisible) nextEntrance.root.position.z=upcoming.z;
     const threat=objects.find(item=>item.z<=0 && canHit(item,teamX,troops));
     props.draw(objects,distance,threat);
-    const marked=attack ? attack.map(lane=>({lane,z:-5,length:24})) : objects.filter(item=>item.z<2 && item.z>-48 && (item.kind==='trap' || item.from!==undefined))
+    const marked=objects.filter(item=>item.z<2 && item.z>-48 && (item.kind==='trap' || item.from!==undefined))
       .map(item=>({lane:item.lane,z:item.z,length:item.from===undefined ? 4.8 : 6.5}));
     warnings.forEach((warning,index)=>{
       const mark=marked[index];

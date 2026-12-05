@@ -95,7 +95,7 @@ export function runnerFallback(canvas) {
   const avenue = asset('avenue');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let cameraScale=1;
-  return ({ cameraSettings=defaultRunnerCamera, distance, teamX, moving, troops, teamSize=troops, drones, objects, supply, recruitment, enemyZ, enemyX=0, impacts, core, portal, fork, gap, gaps=[], attack, dt=16 }) => {
+  return ({ cameraSettings=defaultRunnerCamera, distance, teamX, moving, troops, teamSize=troops, drones, objects, supply, recruitment, enemyZ, enemyX=0, impacts, core, portal, fork, gap, gaps=[], dt=16 }) => {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width || !height) return { portals: [] };
@@ -168,7 +168,7 @@ export function runnerFallback(canvas) {
       }
     }
     const depth = z => Math.max(.04,.79+z*.037);
-    const marked=attack ? attack.map(lane=>({lane,z:-6,length:24})) : objects.filter(item=>item.z<2 && item.z>-35 && (item.kind==='trap' || item.from!==undefined))
+    const marked=objects.filter(item=>item.z<2 && item.z>-35 && (item.kind==='trap' || item.from!==undefined))
       .map(item=>({lane:item.lane,z:item.z,length:5}));
     for (const {lane,z,length} of marked) {
       const left=(laneX(lane)-LANE_WIDTH*.46)/ROAD_HALF,right=(laneX(lane)+LANE_WIDTH*.46)/ROAD_HALF;

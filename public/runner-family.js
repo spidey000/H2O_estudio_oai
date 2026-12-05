@@ -7,7 +7,7 @@ export const compareRecords = (a,b) => b.points-a.points || b.stage-a.stage;
 const recordKey = record => JSON.stringify([runnerRules(record),record.guest.toLocaleLowerCase('es')]);
 
 export function recordRunnerBattle(log, previous, gate, event, next, boss) {
-  if (event.type==='fight') {
+  if (event.type==='fight' || event.type==='contact' && previous.phase==='rally') {
     log.push({
       index:previous.index, stage:previous.stage ?? 1, boss,
       allies:previous.troops, drones:previous.drones, protection:previous.protection ?? 0,

@@ -41,7 +41,7 @@ export function runnerTransitionAudio(before, after, event, gate, boss) {
     effects.push('rescue');
     voice = 'rescue';
     priority = 2;
-  } else if (event.type === 'fight') {
+  } else if (event.type === 'fight' || event.type==='contact' && before.phase==='rally') {
     voice = boss ? 'boss' : 'fight';
     effects.push(voice);
     priority = 2;

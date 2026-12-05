@@ -48,7 +48,8 @@ export function recordTravel(track, state, gate, event, final = false, nextState
   const phase = state.phase;
   const object=event.type==='drive' ? runnerRoad(gate,state)[state.road] : null;
   if (event.type==='end') return track;
-  const length = event.type === 'answer' ? answerTravel(gate,event) : phaseTravel(phase,gate,object,state.wave);
+  const length = event.type === 'answer' ? answerTravel(gate,event) :
+    event.type==='contact' && phase==='battle' ? 0 : phaseTravel(phase,gate,object,state.wave);
   const distance = track.distance + length;
   const passed = track.passed.filter(prop => distance - prop.at <= BEHIND_CAMERA);
   const batches = track.batches.filter(batch => distance - batch.at < RECRUIT_DISTANCE);
@@ -81,8 +82,9 @@ export function recordTravel(track, state, gate, event, final = false, nextState
       const rescue = reinforced <= enemy ? gate.detour.length * TRAVEL.detour + TRAVEL.rally : 0;
       coreAt = distance + phaseTravel('feedback',gate) + TRAVEL.rally + rescue + TRAVEL.battle + CORE_FINISH_GAP;
     }
-  } else if (final && event.type === 'fight') {
-    coreAt = distance + (gate.attacks ? gate.attacks.length*phaseTravel('battle',gate,null,0)+phaseTravel('battle',gate,null,gate.attacks.length) : TRAVEL.battle)+CORE_FINISH_GAP;
+  } else if (final && ['fight','contact'].includes(event.type)) {
+    const waves=event.type==='fight' ? gate.attacks : null;
+    coreAt = distance + (waves ? waves.length*phaseTravel('battle',gate,null,0)+phaseTravel('battle',gate,null,waves.length) : TRAVEL.battle)+CORE_FINISH_GAP;
   }
   return { distance, passed, batches, portal, coreAt };
 }
