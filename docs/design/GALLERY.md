@@ -100,3 +100,5 @@ Las capturas originales tienen 390 px CSS de anchura, DPR 2, y altura completa c
 [Portales tras un gesto vertical en móvil](captures/deploy-e106caf/18-portales-tras-desplazar.jpg) · [Desplazamiento en pantalla baja](captures/deploy-e106caf/18-portales-pantalla-baja.jpg) · [Resultado de la carrera de prueba](captures/deploy-e106caf/18-resultado.jpg).
 
 [Combate reanudado con bajas aliadas y enemigas separadas](captures/deploy-992deb2/18-combate-reanudado.jpg) · [Resultado de la carrera reanudada](captures/deploy-992deb2/18-resultado.jpg).
+
+[Temporizador reanudado a 320 px](captures/deploy-a0efa92/18-temporizador-reanudado.jpg) · [Resultado de la prueba a 390 px](captures/deploy-a0efa92/18-resultado.jpg).

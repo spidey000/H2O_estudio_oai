@@ -53,3 +53,5 @@ Verificación del núcleo final en producción a 390 × 844 px, con datos aislad
 Verificación de gestos en producción, con datos aislados en modo Administrador. [Pregunta pendiente tras un gesto vertical a 390 × 844 px](../captures/deploy-e106caf/18-portales-tras-desplazar.jpg) · [Desplazamiento a 320 × 400 px](../captures/deploy-e106caf/18-portales-pantalla-baja.jpg) · [Resultado completo](../captures/deploy-e106caf/18-resultado.jpg)
 
 Verificación de reanudación en producción a 390 × 844 px, con datos aislados en modo Administrador. [Contadores y bajas nuevas tras retomar el combate](../captures/deploy-992deb2/18-combate-reanudado.jpg) · [Resultado completo](../captures/deploy-992deb2/18-resultado.jpg)
+
+Verificación del reloj en producción, con datos aislados en modo Administrador. [Tiempo restante al reanudar a 320 × 620 px](../captures/deploy-a0efa92/18-temporizador-reanudado.jpg) · [Resultado de la carrera completa a 390 × 844 px](../captures/deploy-a0efa92/18-resultado.jpg)

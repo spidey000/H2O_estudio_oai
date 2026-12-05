@@ -275,6 +275,18 @@
       "sha256": "35d31379c7bea1907ea68e591bfbdbc757467af0a750e3a4f23c12dd8cfa6f99"
     },
     {
+      "path": "captures/deploy-a0efa92/18-resultado.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 91424,
+      "sha256": "32d376a07fa2802ce76f5de8ca04946de4a0fa7a6565688b6c20ceebc8fb1a0c"
+    },
+    {
+      "path": "captures/deploy-a0efa92/18-temporizador-reanudado.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 49947,
+      "sha256": "3be001eb3801f142925ee0e1e482dd3f49bdb8dd5268336a282f6c7ca2ccc85b"
+    },
+    {
       "path": "captures/deploy-a77dc22/18-batalla-continua.jpg",
       "role": "verified-deployment-capture",
       "bytes": 95823,
