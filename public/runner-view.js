@@ -1,7 +1,8 @@
-import { RUNNER_NAME, RUNNER_KEY, RUNNER_PATH, RUNNER_VERSION, continuousSteering, runnerCourse, runnerEvent, restoreRunner, runnerAttempts, runnerRoad, neededReinforcements, runnerGate, gateTimeLimit, rightChoice, battlePower } from './runner-model.js';
+import { RUNNER_NAME, RUNNER_KEY, RUNNER_PATH, RUNNER_VERSION, continuousSteering, runnerCourse, runnerEvent, restoreRunner, runnerAttempts, runnerRoad, neededReinforcements, runnerGate, gateTimeLimit, rightChoice, battlePower, defaultRunnerTimes } from './runner-model.js';
 import { challengeLabels, emptyRunnerLearning, runnerDifficulty } from './runner-challenges.js';
 import { runnerFallback } from './runner-fallback.js';
 import { runnerOverlays } from './runner-overlays.js';
+import { renderKeypad } from './practice-view.js';
 import { defaultRunnerAudio, makeRunnerAudio, promptEffect, runnerTransitionAudio } from './runner-audio.js';
 import { recruitmentFrame } from './runner-formation.js';
 import { driveX, LEGACY_LANE_WIDTH, MAX_STEER, ROAD_HALF, steerCm } from './runner-road.js';
@@ -30,7 +31,7 @@ export function runnerLink(icon, table) {
 }
 
 export function mountRunner(root, { tables, learning = () => ({learning:emptyRunnerLearning,inverse:false}), saved, save, paused,
-  audioSettings = () => defaultRunnerAudio }) {
+  audioSettings = () => defaultRunnerAudio, times = () => defaultRunnerTimes, icon }) {
   root.innerHTML = `<section class="runner" aria-labelledby="runner-title">
     <div class="runner-heading"><a href="#/matematicas">‹ Tablas</a><h1 id="runner-title">${RUNNER_NAME}</h1></div>
     <div class="runner-hud" hidden><progress aria-label="Cruces resueltos"></progress><strong data-runner-progress></strong></div>
@@ -98,6 +99,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   const atGate = () => active() && state.phase === 'gate';
   const currentGate = () => runnerGate(course,state);
   const movingGate = () => atGate() && course[state.index].moving;
+  const writtenGate = () => atGate() && course[state.index].written;
   const deciding = () => atGate() && (movingGate() || phaseTime >= approachDuration);
   const steering = () => driving() || atGate() && (movingGate() ? !crossing : !deciding()) ||
     active() && ['feedback','rally','battle'].includes(state.phase);
@@ -164,9 +166,9 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
 
   function showLevelDescription() {
     const level=Number(controls.querySelector('[name="level"]').value);
-    const seconds=runnerDifficulty[level-1].time/1000;
+    const seconds=times()[level-1];
     controls.querySelector('[data-moving-help]').textContent = level===2
-      ? 'Carrera continua · 8 s por cruce, con apoyo adicional al repasar'
+      ? `Carrera continua · ${seconds} s para escribir cada respuesta`
       : `Carrera continua · ${seconds} s por cruce`;
   }
 
@@ -180,16 +182,38 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
       return `<p>${groups}</p>${counters}`;
     }
     if (automaticHint(gate)) return `<p>Cuenta ${gate.table} grupos de ${gate.factor}.</p>`;
-    if (!gate.shieldLayers || run.level===2 && gate.duration===runnerDifficulty[1].time) return '';
+    if (!gate.shieldLayers || run.level===2 && (gate.written || gate.duration===runnerDifficulty[1].time)) return '';
     const factor=gate.missing===0 ? gate.factor : gate.table;
     return run.hint ? `<p>Cuenta de ${factor} en ${factor}.</p>`
       : '<button type="button" class="runner-hint" data-runner="hint">Ver pista</button>';
+  }
+
+  function updateWrittenAnswer() {
+    const locked=run.submitted!==undefined || Boolean(crossing);
+    controls.querySelector('#runner-answer').value=run.draft ?? '';
+    const submit=controls.querySelector('[data-runner="submit-answer"]');
+    submit.disabled=locked || !run.draft;
+    submit.textContent=locked && run.draft ? 'Enviada' : 'Enviar';
+    controls.querySelectorAll('.stark-key').forEach(button=>{ button.disabled=locked; });
+  }
+
+  function writeAnswer(key) {
+    if (!writtenGate() || paused() || document.hidden || crossing || run.submitted!==undefined) return;
+    if (phaseTime+Math.max(0,performance.now()-previous)>=gateTimeLimit(currentGate())) return;
+    const draft=run.draft ?? '';
+    if (key==='Enter' && !draft) return;
+    run=key==='Enter' ? {...run,submitted:Math.floor(phaseTime)} :
+      {...run,draft:key==='Backspace' ? draft.slice(0,-1) : (draft+key).slice(0,3)};
+    flush(false,true);
+    updateWrittenAnswer();
   }
 
   function render(focus = false) {
     hud.hidden = !active();
     view.dataset.phase = lobby ? 'lobby' : defeated(state) ? 'defeat' : atGate() && !deciding() ? 'approach' : state.phase;
     view.toggleAttribute('data-moving-gate', Boolean(movingGate()));
+    view.toggleAttribute('data-written-run', active() && run.version===RUNNER_VERSION && run.level===2 && !finished(state));
+    view.toggleAttribute('data-written-gate', Boolean(writtenGate()));
     if (lobby) {
       panel.innerHTML = heading('Alerta en la torre Stark', 'Reúne tu escuadrón y detén a los drones de Ultrón.');
       controls.innerHTML = `<form class="runner-config">
@@ -229,27 +253,35 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
         announcedGate = state.index;
         audio.effect(promptEffect(gate.type));
       }
+      const writtenComparison=gate.written && gate.expressions;
       panel.innerHTML = `<div class="runner-equation">
         ${gate.template && gate.type!=='result_gate' ? `<span class="runner-challenge-label">${gate.shieldLayers ? shieldStatus(gate) : challengeLabels[gate.type]}</span>` : ''}
-        <h2 tabindex="-1"${gate.expressions || gate.type==='stark_pods' ? ' class="runner-verbal"' : ''}>${gate.prompt ?? `${equation} = ?`}</h2>
+        <h2 tabindex="-1"${gate.expressions || gate.type==='stark_pods' ? ' class="runner-verbal"' : ''}>${writtenComparison
+          ? '¿Cuánto da el mayor refuerzo?' : gate.prompt ?? `${equation} = ?`}</h2>
+        ${writtenComparison ? `<p>${portalLabels(gate).join(' o ')}</p>` : ''}
         ${gate.template ? challengeHint(gate) : run.level===1 && !run.limit ? `<p>${gate.table} pods · ${gate.factor} por pod</p>` : ''}
-        ${run.limit || gate.moving ? `<small class="runner-clock" aria-label="Tiempo restante">${gateClockLabel()}</small>` : ''}</div>
-        <div class="runner-portals${gate.expressions ? ' runner-compare' : ''}" aria-label="Elige el portal correcto">${portalLabels(gate).map((label,index) => `<button type="button" data-answer="${index}"><span>${label}</span></button>`).join('')}</div>`;
-      if (gate.moving) {
+        ${run.limit || gate.moving ? `<small class="runner-clock" role="timer" aria-label="Tiempo restante">${gateClockLabel()}</small>` : ''}</div>
+        ${gate.written ? '' : `<div class="runner-portals${gate.expressions ? ' runner-compare' : ''}" aria-label="Elige el portal correcto">${portalLabels(gate).map((label,index) => `<button type="button" data-answer="${index}"><span>${label}</span></button>`).join('')}</div>`}`;
+      if (gate.moving && !gate.written) {
         equationPanel=panel.querySelector('.runner-equation');
         equationLayout.observe(equationPanel);
         measureEquation();
       }
-      if (gate.moving) renderSteering('Toca un resultado o guía al escuadrón hacia su portal.');
+      if (gate.written) {
+        controls.innerHTML=`<div class="runner-entry"><label for="runner-answer">Tu respuesta</label>
+          <input id="runner-answer" type="text" inputmode="none" readonly autocomplete="off" placeholder="?">
+          ${action('submit-answer','Enviar')}</div>${renderKeypad(icon,'runner')}`;
+        updateWrittenAnswer();
+      } else if (gate.moving) renderSteering('Toca un resultado o guía al escuadrón hacia su portal.');
       else {
         controls.innerHTML = '<p class="runner-instruction">Toca un resultado o desliza de lado.</p>';
         gateSince ??= performance.now();
       }
     } else if (state.phase === 'feedback') {
       const correct = rightChoice(gate,state.choice);
-      const emptyCrossing = gate.moving ? 'Cruce sin portal' : 'Tiempo agotado';
+      const emptyCrossing = gate.moving && !gate.written ? 'Cruce sin portal' : 'Tiempo agotado';
       const title=state.choice===null ? emptyCrossing : gate.shieldLayers ? correct ? 'Capa desactivada' : 'Escudo activo'
-        : correct ? '¡Pods desbloqueados!' : state.reward ? 'Refuerzo menor' : 'El portal no se abrió';
+        : correct ? '¡Pods desbloqueados!' : state.reward ? 'Refuerzo menor' : gate.written ? 'Respuesta incorrecta' : 'El portal no se abrió';
       const change=state.reward ? ` · +${state.reward} soldados` : state.penalty ? ` · −${state.penalty} soldados` : '';
       panel.innerHTML = heading(title,`${gate.solution ?? `${equation} = ${gate.product}`}${change}${gate.shieldLayers ? `<br>${shieldStatus(gate)}` : ''}`);
       renderSteering(state.drones ? `Próxima batalla: ${state.drones} drones.` : 'El escuadrón sigue hacia el próximo cruce.');
@@ -326,24 +358,25 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     const ms = Math.min(3600000, Math.floor(gateTime));
     const timedOut = run.limit && gateTime >= run.limit * 1000;
     setSteering(timedOut ? 0 : (index === 0 ? -1 : 1)*gateSide);
-    crossPortal(timedOut ? null : index, timedOut ? run.limit * 1000 : ms);
+    crossPortal(timedOut ? null : currentGate().answers[index], timedOut ? run.limit * 1000 : ms);
   }
 
-  function crossPortal(index, ms) {
+  function crossPortal(value, ms) {
     const gate = currentGate();
-    if (index !== null) audio.effect('portal-cross');
+    if (value !== null) audio.effect('portal-cross');
     crossing = { event: {
-      type: 'answer', value: index === null ? null : gate.answers[index], ms,
+      type: 'answer', value, ms,
       ...(gate.template && (run.hint || automaticHint(gate)) ? {hint:true} : {})
     }, elapsed: 0, start: gate.moving ? portalDistance(gate) : APPROACH,
     speed:gate.moving ? runnerSpeed(gate) : crossingSpeed, finish:answerTravel(gate) };
     panel.querySelectorAll('[data-answer]').forEach((button,side) => {
       button.disabled = true;
-      button.dataset.entering = String(index === side);
+      button.dataset.entering = String(value === gate.answers[side]);
     });
+    if (gate.written) updateWrittenAnswer();
   }
 
-  function flush(finishCrossing = false) {
+  function flush(finishCrossing = false, forceSave = false) {
     drag = null;
     if (!active()) return;
     if (finishCrossing && crossing) {
@@ -355,7 +388,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     if (continuousSteering(run.version)) {
       const position = steerCm(teamX);
       const travel = Math.floor(phaseTime);
-      if (run.position !== position || run.travel !== travel || deciding() && elapsed > run.elapsed) {
+      if (forceSave || run.position !== position || run.travel !== travel || deciding() && elapsed > run.elapsed) {
         run = { ...run, position, travel, elapsed: deciding() ? elapsed : run.elapsed };
         save(run);
       }
@@ -381,7 +414,9 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
       distance = track.distance+portalDistance(gate)*phaseTime/available;
       if (phaseTime === available) {
         setSteering(teamX);
-        crossPortal(portalAt(teamX),available);
+        const index=portalAt(teamX);
+        const value=gate.written ? run.draft ? Number(run.draft) : null : index===null ? null : gate.answers[index];
+        crossPortal(value,run.submitted ?? available);
       }
       return;
     }
@@ -430,7 +465,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
         if (steering() && !crossing && keys.size) setSteering(targetX + (Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))*lateralSpeed*Math.min(dt,120)/1000);
         const diff = targetX-teamX;
         teamX += Math.sign(diff)*Math.min(Math.abs(diff),lateralSpeed*Math.min(dt,120)/1000);
-        move(Math.min(dt,120));
+        move(movingGate() && !crossing && run.version===RUNNER_VERSION ? dt : Math.min(dt,120));
       }
     }
     const phase = active() ? state.phase : 'lobby';
@@ -499,7 +534,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     const settings = new FormData(event.target);
     const level = Number(settings.get('level'));
     if (!tables.length || ![1,2,3].includes(level)) return;
-    run = { id:crypto.randomUUID(),tables,level,limit:0,elapsed:0,events:[],version:RUNNER_VERSION,position:0,travel:0,...learning() };
+    run = { id:crypto.randomUUID(),tables,level,limit:times()[level-1],elapsed:0,events:[],version:RUNNER_VERSION,position:0,travel:0,...learning() };
     course = runnerCourse(run);
     state = restoreRunner(run, course);
     track = newTrack();
@@ -525,6 +560,9 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     if (!button || paused()) return;
     if (button.hasAttribute('data-answer')) choose(Number(button.dataset.answer));
     const actionId = button.dataset.runner;
+    if (actionId==='submit-answer') writeAnswer('Enter');
+    if (button.dataset.action==='runner-digit') writeAnswer(button.dataset.value);
+    if (button.dataset.action==='runner-delete') writeAnswer('Backspace');
     if (actionId === 'resume' && lobby && run && state) {
       lobby = false;
       const continuous = continuousSteering(run.version);
@@ -594,6 +632,14 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   stage.addEventListener('pointercancel', () => { drag = null; },options);
   stage.addEventListener('lostpointercapture', () => { drag = null; },options);
   document.addEventListener('keydown', event => {
+    if (writtenGate() && !paused() && !event.defaultPrevented && !event.isComposing &&
+        !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+        (controls.contains(event.target) || panel.contains(event.target) || event.target===document.body) &&
+        (/^[0-9]$/.test(event.key) || event.key==='Backspace' || event.key==='Enter' && !event.target.closest('button'))) {
+      event.preventDefault();
+      if (event.key!=='Enter' || !event.repeat) writeAnswer(event.key);
+      return;
+    }
     if (!active() || paused() || crossing || event.altKey || event.ctrlKey || event.metaKey ||
         event.target.closest('a,select,input,textarea') || !['ArrowLeft','ArrowRight'].includes(event.key)) return;
     if ((!steering() && !deciding())) return;
@@ -607,7 +653,10 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   render();
   frame = requestAnimationFrame(tick);
   return {
-    unlockAudio:audio.unlock,
+    unlockAudio() {
+      audio.unlock();
+      if (lobby) showLevelDescription();
+    },
     pause() {
       audio.stop();
       flush();

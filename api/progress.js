@@ -1,7 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { get, put, BlobError, BlobPreconditionFailedError } from '@vercel/blob';
 import { cleanAttempt, validAttempt, exerciseKey, TABLES, DEFAULT_MATH_SECONDS, validMathSeconds } from '../public/model.js';
-import { RUNNER_KEY, cleanRunner, continuousSteering, runnerCourse, runnerAttempts } from '../public/runner-model.js';
+import { RUNNER_KEY, cleanRunner, continuousSteering, runnerCourse, runnerAttempts, validRunnerTimes } from '../public/runner-model.js';
 import { ENGLISH_ACTIVITIES, validEnglishAnswer } from '../public/english.js';
 import { STUDY_ACTIVITIES, studyActivity, textItem } from '../public/curriculum.js';
 
@@ -110,9 +110,9 @@ function patches(input, field) {
         if (!runner) return null;
         result[key] = runner;
       } else {
-        const { effects,voices } = value.config ?? {};
-        if (typeof effects !== 'boolean' || typeof voices !== 'boolean') return null;
-        result[key] = { updated, config:{effects,voices} };
+        const { effects,voices,times } = value.config ?? {};
+        if (typeof effects !== 'boolean' || typeof voices !== 'boolean' || times!==undefined && !validRunnerTimes(times)) return null;
+        result[key] = { updated, config:{effects,voices,...(times ? {times} : {})} };
       }
       continue;
     }
@@ -133,14 +133,16 @@ function newerRound(previous, next) {
 
 function newerRunner(previous, next) {
   if (previous?.id !== next.id) return !previous || next.updated > previous.updated;
-  if (previous.version !== next.version || previous.learning !== next.learning || previous.inverse !== next.inverse ||
+  if (previous.version !== next.version || previous.limit !== next.limit || previous.learning !== next.learning || previous.inverse !== next.inverse ||
     previous.events.length > next.events.length || previous.events.some((event, index) =>
     JSON.stringify(event) !== JSON.stringify(next.events[index]))) return false;
   if (next.events.length > previous.events.length) return true;
   if (!continuousSteering(next.version)) return next.elapsed > previous.elapsed;
+  if (previous.submitted!==undefined && (previous.submitted!==next.submitted || previous.draft!==next.draft)) return false;
+  if (next.submitted!==undefined && previous.submitted===undefined) return next.updated>=previous.updated;
   if (next.elapsed !== previous.elapsed) return next.elapsed > previous.elapsed;
   if (next.travel !== previous.travel) return next.travel > previous.travel;
-  return next.position !== previous.position && next.updated > previous.updated;
+  return (next.position!==previous.position || next.draft!==previous.draft) && next.updated>previous.updated;
 }
 
 async function saveProfile(pathname, updates) {

@@ -7,6 +7,7 @@ import { renderExamCard, renderExamPath, renderSimulationAnswers } from './exam-
 import { renderMathPractice, updateMathProgress, updateMathCard, updateMathEntry } from './practice-view.js';
 import { mountRunner, runnerLink, RUNNER_KEY, RUNNER_NAME, RUNNER_PATH } from './runner-view.js';
 import { defaultRunnerAudio } from './runner-audio.js';
+import { defaultRunnerTimes, MAX_RUNNER_SECONDS, validRunnerTimes } from './runner-model.js';
 import { challengeLabels, runnerLearning, runnerQuestionSolution } from './runner-challenges.js';
 import { reactor, renderStarkHeader } from './stark-ui.js';
 import { activityArtwork, artwork, backLink, bedroomVocabulary, briefing, lessonArtwork, reactorStack, roundSegments, workshopArtwork } from './mission-ui.js';
@@ -1147,6 +1148,8 @@ function renderView() {
       tables, learning: () => runnerLearning(study.attempts,tables,Date.now()),
       saved: study.rounds[RUNNER_KEY], paused: () => menuOpen || selectors.dialog.open,
       audioSettings: () => configFor(null,'runner'),
+      times: () => configFor(null,'runner').times ?? defaultRunnerTimes,
+      icon,
       save(run, attempt) {
         saveRound(run, RUNNER_KEY);
         if (attempt) record(attempt);
@@ -1333,7 +1336,12 @@ function showSettings() {
 function renderExerciseSettings(mode, table) {
   if (mode === 'runner') {
     const config = configFor(null,mode);
+    const times = config.times ?? defaultRunnerTimes;
     return `<form id="settings-form" data-mode="runner">
+      <h3>Segundos por cruce</h3>
+      <div class="runner-time-settings">${LEVELS.map((label,index)=>`<label>${label}<input type="number" name="runner-seconds"
+        value="${times[index]}" min="1" max="${MAX_RUNNER_SECONDS}" step="1" inputmode="numeric" required></label>`).join('')}</div>
+      <p class="runner-time-note">Se aplica al iniciar una nueva partida.</p>
       <h3>Audio de la carrera</h3>
       ${settingsSwitch('effects', 'Efectos de sonido', config.effects, 'Portales, pods, obstáculos y combates.')}
       ${settingsSwitch('voices', 'Voces de la carrera', config.voices, 'Avisos de batalla y celebraciones de los aciertos.')}
@@ -1609,7 +1617,9 @@ document.addEventListener('submit', event => {
   const { mode } = form.dataset;
   if (mode === 'runner') {
     const values = new FormData(form);
-    saveSettings(null,mode,{ effects:values.has('effects'), voices:values.has('voices') });
+    const times = values.getAll('runner-seconds').map(Number);
+    if (!validRunnerTimes(times)) return;
+    saveSettings(null,mode,{ effects:values.has('effects'), voices:values.has('voices'), times });
     runner?.unlockAudio();
     selectors.dialog.close();
     showToast(isReview() ? 'Ajustes de prueba aplicados' : 'Ajustes guardados');

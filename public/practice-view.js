@@ -26,11 +26,11 @@ function renderPracticeCard() {
   </div>`;
 }
 
-function renderKeypad(icon) {
+export function renderKeypad(icon, action = 'math') {
   const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
   return `<div class="stark-keypad" role="group" aria-label="Teclado numérico">
-    ${digits.map(digit => `<button class="stark-key${digit === '0' ? ' stark-zero' : ''}" type="button" data-action="math-digit" data-value="${digit}">${digit}</button>`).join('')}
-    <button class="stark-key" type="button" data-action="math-delete" aria-label="Borrar última cifra">${icon('backspace', 25)}</button>
+    ${digits.map(digit => `<button class="stark-key${digit === '0' ? ' stark-zero' : ''}" type="button" data-action="${action}-digit" data-value="${digit}">${digit}</button>`).join('')}
+    <button class="stark-key" type="button" data-action="${action}-delete" aria-label="Borrar última cifra">${icon('backspace', 25)}</button>
   </div>`;
 }
 

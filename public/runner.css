@@ -80,6 +80,21 @@
 }
 .runner[data-renderer="3d"] .runner-stage { height: clamp(310px, 66svh, 620px); }
 .runner[data-renderer="3d"][data-phase="lobby"] .runner-stage { height: clamp(230px, 43svh, 400px); }
+.runner[data-written-run][data-renderer] .runner-stage { height: clamp(150px, calc(100svh - 440px), 510px); }
+.runner[data-written-gate] .runner-equation { margin-top: .5rem; }
+.runner[data-written-gate] .runner-clock { font-size: .9rem; font-variant-numeric: tabular-nums; }
+.runner-entry { display: grid; grid-template-columns: auto minmax(0,1fr) max-content; gap: .45rem; align-items: center; }
+.runner-entry label { font-size: .86rem; font-weight: 750; }
+.runner-entry input { width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 0 .35rem; text-align: center;
+  border: 1px solid var(--stark-cyan); border-radius: .6rem; color: var(--stark-text); background: var(--stark-panel);
+  font: 800 1.65rem/1 var(--heading); }
+.runner-entry .button { min-width: 5.2rem; padding-inline: .55rem; }
+.runner[data-written-gate] .stark-keypad { gap: .32rem; }
+.runner[data-written-gate] .stark-key { min-height: 48px; }
+.runner-time-settings { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .55rem; }
+.runner-time-settings label { display: grid; gap: .22rem; font-weight: 650; font-size: .83rem; }
+.runner-time-settings input { min-width: 0; padding: 0 .45rem; border-radius: .45rem; }
+.runner-time-note { margin: .45rem 0 0; color: var(--stark-muted); font-size: .76rem; }
 .runner:is([data-renderer="3d"],[data-moving-gate]) .runner-portals { inset: 0; display: block; }
 .runner:is([data-renderer="3d"],[data-moving-gate]) .runner-portals button {
   position: absolute; left: var(--gate-x,34%); top: var(--gate-y,44%); transform: translate(-50%, -50%);

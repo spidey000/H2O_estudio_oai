@@ -43,11 +43,26 @@ def verify(browser, base, captures, width, height, webgl, *, table=6, seed=SEED,
         expect(runner).to_have_attribute('data-models','ready',timeout=24000)
     page.get_by_label('Nivel').select_option(str(level))
     expect(page.get_by_text('Carrera continua',exact=False)).to_be_visible()
-    gates=page.evaluate('''async ([id, table, level]) => {
+    limit=5
+    if level==2:
+        page.locator('#topbar').get_by_role('button',name='Ajustes',exact=True).click()
+        for label in ('Inicial','Avanzado','Experto'):
+            expect(page.get_by_role('spinbutton',name=label,exact=True)).to_have_value('5')
+        page.get_by_role('spinbutton',name='Inicial',exact=True).fill('4')
+        page.get_by_role('spinbutton',name='Avanzado',exact=True).fill('8')
+        page.get_by_role('spinbutton',name='Experto',exact=True).fill('6')
+        page.screenshot(path=captures/f'{width}-ajustes-tiempos.png')
+        page.get_by_role('button',name='Guardar ajustes').click()
+        expect(page.get_by_text('8 s para escribir',exact=False)).to_be_visible()
+        for difficulty,seconds in [(1,4),(3,6),(2,8)]:
+            page.get_by_label('Nivel').select_option(str(difficulty))
+            expect(page.locator('[data-moving-help]')).to_contain_text(f'{seconds} s')
+        limit=8
+    gates=page.evaluate('''async ([id, table, level, limit]) => {
       const {runnerCourse,runnerGate,RUNNER_VERSION}=await import('/runner-model.js');
       const {portalLabels}=await import('/runner-track.js');
       const {propX,steerCm}=await import('/runner-road.js');
-      const course=runnerCourse({id,tables:[table],level,version:RUNNER_VERSION});
+      const course=runnerCourse({id,tables:[table],level,limit,version:RUNNER_VERSION});
       let resultWins=0;
       return course.map((entry,index) => {
         const gate=runnerGate(course,{index,resultWins});
@@ -55,7 +70,7 @@ def verify(browser, base, captures, width, height, webgl, *, table=6, seed=SEED,
         return {...gate, labels:portalLabels(gate).map(String), centers:gate.road.map(item=>steerCm(propX(item))),
           rescue:gate.detour ? steerCm(propX(gate.detour[0])) : null};
       });
-    }''',[seed,table,level])
+    }''',[seed,table,level,limit])
     troops=page.locator('[data-runner-troops]')
     slider=page.get_by_role('slider',name='Posición del escuadrón')
     answers=page.locator('.runner-portals button')
@@ -120,9 +135,31 @@ def verify(browser, base, captures, width, height, webgl, *, table=6, seed=SEED,
                 expect(page.locator('.runner-delta[data-kind=gain]').first).to_have_text('+'+str(item['amount']),timeout=13000)
         expect(runner).to_have_attribute('data-phase','gate',timeout=22000)
         expect(runner).to_have_attribute('data-moving-gate','')
-        expect(slider).to_be_visible()
-        assert answers.all_inner_texts()==gate['labels']
-        if index==0:
+        if gate['written']:
+            expect(answers).to_have_count(0)
+            expect(page.locator('.runner-forecasts span:visible')).to_have_count(0)
+            expect(page.locator('.runner-clock')).to_have_text('8 s')
+            field=page.get_by_role('textbox',name='Tu respuesta')
+            keypad=page.get_by_role('group',name='Teclado numérico')
+            keypad.get_by_role('button',name='9',exact=True).tap()
+            expect(field).to_have_value('9')
+            keypad.get_by_role('button',name='Borrar última cifra').tap()
+            expect(field).to_have_value('')
+            solution=str(gate['correct'])
+            keypad.get_by_role('button',name=solution[0],exact=True).tap()
+            if len(solution)>1:
+                page.keyboard.type(solution[1:])
+            expect(field).to_have_value(solution)
+            capture('respuesta-escrita')
+            page.get_by_role('button',name='Enviar',exact=True).tap()
+            expect(page.get_by_role('button',name='Enviada',exact=True)).to_be_disabled()
+            reopen_runner()
+            expect(field).to_have_value(solution)
+            expect(page.get_by_role('button',name='Enviada',exact=True)).to_be_disabled()
+        else:
+            expect(slider).to_be_visible()
+            assert answers.all_inner_texts()==gate['labels']
+        if index==0 and not gate['written']:
             first_y=answers.first.bounding_box()['y']
             first_clock=page.locator('.runner-clock').inner_text()
             expect(page.locator('.runner-clock')).not_to_have_text(first_clock,timeout=6500)
@@ -146,7 +183,8 @@ def verify(browser, base, captures, width, height, webgl, *, table=6, seed=SEED,
         if gate['shieldLayers']:
             expect(page.locator('.runner-challenge-label')).to_contain_text('Escudo')
             capture('escudo-ultron')
-        touch_portal(gate['answers'].index(gate['correct']))
+        if not gate['written']:
+            touch_portal(gate['answers'].index(gate['correct']))
         expect(progress).to_have_attribute('value',str(index))
         expect(runner).to_have_attribute('data-phase','feedback',timeout=26000)
         expect(progress).to_have_attribute('value',str(index+1))
@@ -238,6 +276,59 @@ def verify_portal_clock(browser, base):
     page.close()
 
 
+def verify_written_clock(browser, base):
+    page=browser.new_page()
+    page.route('**/api/progress*',lambda route: route.abort())
+    page.goto(base+'/runner-road.js')
+    outcome=page.evaluate('''async () => {
+      const {runnerCourse,runnerEvent,restoreRunner,RUNNER_VERSION}=await import('/runner-model.js');
+      const {emptyRunnerLearning}=await import('/runner-challenges.js');
+      const {mountRunner}=await import('/runner-view.js');
+      let run={id:'12345678-1234-1234-1234-123456789012',tables:[6],level:2,limit:5,elapsed:0,
+        version:RUNNER_VERSION,position:0,travel:0,events:[],learning:emptyRunnerLearning,inverse:false};
+      const course=runnerCourse(run);
+      let state=restoreRunner(run,course);
+      while (state.phase==='road') ({run,state}=runnerEvent(run,course,state,{type:'drive',value:0}));
+      let now=100,draw,view;
+      Object.defineProperty(performance,'now',{value:()=>now});
+      window.requestAnimationFrame=callback=>{draw=callback;return 1;};
+      window.cancelAnimationFrame=()=>{draw=null;};
+      const frame=delay=>{now+=delay;draw(now);};
+      const game=document.createElement('main');
+      document.body.replaceChildren(game);
+      const play=({digit,late=false,withPause=false}={})=>{
+        view?.destroy();
+        let last,paused=false;
+        view=mountRunner(game,{tables:[6],saved:run,save:round=>{last=round;},paused:()=>paused,icon:()=>''});
+        game.querySelector('[data-runner="resume"]').click();
+        frame(0);
+        frame(4800);
+        const remaining=game.querySelector('.runner-clock').textContent;
+        if (withPause) {
+          paused=true;
+          view.pause();
+          frame(9000);
+          paused=false;
+          frame(0);
+        }
+        const type=()=>game.querySelector(`[data-action="runner-digit"][data-value="${digit}"]`).click();
+        if (digit!==undefined && !late) type();
+        if (late) { now+=201;type();frame(0); }
+        else frame(200);
+        for(let i=0;i<4;i++) frame(120);
+        return {answer:last.events.at(-1),remaining};
+      };
+      return {typed:play({digit:0,withPause:true}),late:play({digit:8,late:true}),empty:play()};
+    }''')
+    assert outcome == {
+        'typed': {'answer': {'type': 'answer', 'value': 0, 'ms': 5000}, 'remaining': '1 s'},
+        'late': {'answer': {'type': 'answer', 'value': None, 'ms': 5000}, 'remaining': '1 s'},
+        'empty': {'answer': {'type': 'answer', 'value': None, 'ms': 5000}, 'remaining': '1 s'},
+    }, outcome
+    print('Respuesta escrita verificada con 0, envío al llegar, límite real y pausa.',flush=True)
+    page.close()
+
+
 def main():
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('base')
@@ -257,6 +348,7 @@ def main():
         verify(browser,args.base.rstrip('/'),args.captures,390,844,True,seed=FACTOR_SEED,level=2)
         verify(browser,args.base.rstrip('/'),args.captures,390,844,True,seed=TYPE_SEED,level=3)
         verify_portal_clock(browser,args.base.rstrip('/'))
+        verify_written_clock(browser,args.base.rstrip('/'))
         browser.close()
         if not args.mobile_only:
             browser=pw.chromium.launch(executable_path=chromium,args=browser_args+['--disable-webgl'])

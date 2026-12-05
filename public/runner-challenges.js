@@ -75,7 +75,7 @@ function challengeFrom(template, question, type) {
     solution: expressions ? expressions.map(equation).join(' · ') : equation(question), other };
 }
 
-export function runnerChallengeTemplates({ id, tables, level, learning = emptyRunnerLearning, inverse }, random) {
+export function runnerChallengeTemplates({ id, tables, level, learning = emptyRunnerLearning, inverse }, random, questionTime) {
   const rule = runnerDifficulty[level-1];
   const pool = tables.flatMap(table => Array.from({length:10},(_,i) => ({table,factor:i+1})));
   const seen = new Set();
@@ -88,7 +88,7 @@ export function runnerChallengeTemplates({ id, tables, level, learning = emptyRu
     const question = choice[random(choice.length)];
     seen.add(key(question.table,question.factor));
     const selected = ordinaryTypes[weighted(rule.weights,random)];
-    const duration = rule.time + (level === 2 && learning[key(question.table,question.factor)] === '0' ? 2000 : 0);
+    const duration = questionTime ?? rule.time + (level === 2 && learning[key(question.table,question.factor)] === '0' ? 2000 : 0);
     const template = { id:`${id}:${index}`, type:shield ? 'ultron_shield' : selected, question, pool, level, index, duration,
       direction:random(2) ? 1 : -1, reverse:Boolean(random(2)), nearRank:random(10),
       missingLeft:level === 3 && Boolean(random(2)), shieldMissing:level > 1 && index % 2 === rule.count % 2,

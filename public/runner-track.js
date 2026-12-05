@@ -29,7 +29,8 @@ export const portalDistance = gate => gate?.template
 export const answerTravel = gate => portalDistance(gate)+WAIT_AT_CROSSING;
 
 export const portalLabels = gate => gate.expressions?.map(({table,factor})=>`${table} × ${factor}`) ?? gate.answers;
-const crossingAt = (at, gate) => ({ at, pods:gate.shieldLayers ? 0 : gate.table, answers:portalLabels(gate), unlockedAt:null });
+const crossingAt = (at, gate) => ({ at, pods:gate.shieldLayers ? 0 : gate.table,
+  answers:gate.written ? null : portalLabels(gate), unlockedAt:null });
 const roadAhead = (road, at, step) => road.map((prop, index) => ({ ...prop, at: at + (index + 1) * step }));
 
 export function newTrack() {

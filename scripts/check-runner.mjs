@@ -264,7 +264,7 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
 }
 
 {
-  const { battlePower, gateTimeLimit, portalResult, rightChoice, runnerGate }=await import('../public/runner-model.js');
+  const { battlePower, defaultRunnerTimes, gateTimeLimit, portalResult, rightChoice, runnerGate, validRunnerTimes }=await import('../public/runner-model.js');
   const { emptyRunnerLearning, runnerDifficulty, runnerLearning }=await import('../public/runner-challenges.js');
   const { validAttempt, cleanAttempt }=await import('../public/model.js');
   const { portalDistance, runnerSpeed }=await import('../public/runner-track.js');
@@ -275,12 +275,13 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
     const tables=[[1],[10],[7],[2,5,7,9]][seed%4];
     const learning=seed%2 ? emptyRunnerLearning : '0'.repeat(100);
     let run={ id:`99887766-5432-1234-9877-${String(seed).padStart(12,'0')}`,
-      tables, level, limit:0, elapsed:0, version:RUNNER_VERSION, learning, inverse:seed%3===0, events:[], travel:0, position:0 };
+      tables, level, limit:defaultRunnerTimes[level-1], elapsed:0, version:RUNNER_VERSION, learning, inverse:seed%3===0, events:[], travel:0, position:0 };
     const course=runnerCourse(run);
     const rule=runnerDifficulty[level-1];
     assert.equal(course.length,rule.count);
     assert.equal(course.filter(gate=>gate.drones).length,rule.patrols.length+1);
     assert.equal(course.filter(gate=>gate.shieldLayers).length,rule.layers);
+    assert(course.every(gate=>gateTimeLimit(gate)===5000 && gate.written===(level===2)));
     assert(course.every(gate=>gate.moving && gate.road.some(item=>item.kind==='car')));
     assert(course.flatMap(gate=>gate.road).filter(prop=>prop.kind==='car').length>course.length);
     let state=restoreRunner(run,course);
@@ -328,12 +329,14 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
       const before=state.troops;
       const resolution=portalResult(gate,before,value);
       const ms=gateTimeLimit(gate);
-      assert.equal(runnerEvent(run,course,state,{type:'answer',value,ms:ms-1}),null);
-      act({type:'answer',value,ms,...(seed%2 ? {hint:true} : {})});
+      const written=level===2 && !miss;
+      const inputTime=written ? 1700 : ms;
+      if (!written) assert.equal(runnerEvent(run,course,state,{type:'answer',value,ms:ms-1}),null);
+      act({type:'answer',value,ms:inputTime,...(seed%2 ? {hint:true} : {})});
       assert.equal(runnerEvent(run,course,state,{type:'answer',value,ms}),null);
       assert.equal(state.troops,before+resolution.reward-resolution.loss);
       assert(state.troops>=0);
-      if (miss) { misses++; assert.equal(state.missed,1); assert.equal(resolution.loss,0); }
+      if (miss) { misses++; assert.equal(level===2 ? state.expired : state.missed,1); assert.equal(resolution.loss,0); }
       if (fail) {
         wrong++;
         if (gate.expressions) assert.equal(resolution.reward,value);
@@ -381,6 +384,26 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
   assert.equal(runnerLearning(history,[7],now).inverse,false);
   assert.equal(runnerLearning([...history,...history],[7],now).inverse,true);
   assert.equal(runnerLearning(history,[7],now+5*86400000).learning[60],'0');
+  const fixture = {id:'12345678-1234-1234-1234-000000000022',tables:[6],level:2,limit:19,elapsed:0,
+    version:RUNNER_VERSION,learning:emptyRunnerLearning,inverse:false,events:[],travel:0,position:0};
+  const written=runnerCourse(fixture);
+  const run={...fixture,events:written[0].road.map(()=>({type:'drive',value:0})),draft:'0',submitted:1300,travel:16000};
+  const onGate=restoreRunner(run,written);
+  assert.equal(gateTimeLimit(written[0]),19000);
+  assert.deepEqual(cleanRunner(run),{...run,updated:undefined});
+  assert.equal(cleanRunner({...run,submitted:17000}),null);
+  assert.equal(runnerEvent(run,written,onGate,{type:'answer',value:1000,ms:1400}),null);
+  const attempt=runnerEvent(run,written,onGate,{type:'answer',value:0,ms:1300});
+  assert.equal(attempt.state.choice,0);
+  assert.equal(attempt.state.reward,0);
+  assert.equal(attempt.run.draft,undefined);
+  assert.equal(runnerAttempts(attempt.run,written,now)[0].ms,1300);
+  assert.equal(portalResult({type:'numerical_superiority',template:{},answers:[30,36],correct:36,product:36,penalty:10},22,999).reward,0);
+  const legacy={...fixture,limit:0,version:5};
+  assert.equal(gateTimeLimit(runnerCourse(legacy)[0]),8000);
+  assert(cleanRunner(legacy));
+  assert(validRunnerTimes([1,5,30]));
+  assert(!validRunnerTimes([1,0,30]));
   console.log(`${runs} misiones continuas con los cinco retos, repaso, penalizaciones, escudo y sincronización.`);
 }
 
