@@ -12,7 +12,7 @@ import { BoundingBox } from '@babylonjs/core/Culling/boundingBox.js';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import '@babylonjs/loaders/glTF/glTFFileLoader.js';
 import { block, city, color, gates, hoop, material, pod, propSet, squad } from './runner-world.js';
-import { podOpening, UNIT_SCALE } from './runner-formation.js';
+import { podOpening, UNIT_SCALE, followCamera } from './runner-formation.js';
 import { ROAD_HALF, roadBounds } from './runner-road.js';
 import { runnerAsset } from './runner-assets.js';
 
@@ -21,6 +21,9 @@ const sky='#6296eb';
 const cameraHeight=17.8;
 const cameraBack=18.6;
 const cameraLookAhead=-15.6;
+const cameraAimHeight=.37;
+const viewAngle=Math.atan2(cameraHeight-cameraAimHeight,cameraBack-cameraLookAhead);
+const cameraDepth=cameraHeight*Math.sin(viewAngle)+cameraBack*Math.cos(viewAngle);
 const portalDepthLimit=-123;
 
 function sparkTexture(scene) {
@@ -93,7 +96,7 @@ export function runnerScene(canvas) {
   scene.fogColor=color(sky);
   const camera=new FreeCamera('Cámara de persecución',new Vector3(0,cameraHeight,cameraBack),scene);
   camera.minZ=.08; camera.maxZ=175;
-  camera.setTarget(new Vector3(0,.37,cameraLookAhead));
+  camera.setTarget(new Vector3(0,cameraAimHeight,cameraLookAhead));
   scene.activeCamera=camera;
   const skyLight=new HemisphericLight('Cielo de la ciudad',Vector3.Up(),scene);
   skyLight.intensity=1.06; skyLight.diffuse=color('#e1f3ff'); skyLight.groundColor=color('#7973bf');
@@ -132,6 +135,9 @@ export function runnerScene(canvas) {
   const canHit=collisionProbe();
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let width=0,height=0;
+  let cameraScale=1;
+  let nearScale=.8;
+  let farScale=1.095;
   const framePosition=new Vector3();
   const viewPoint = (x,y,z) => {
     framePosition.set(x,y,z);
@@ -140,7 +146,7 @@ export function runnerScene(canvas) {
   };
   const portalLabels = z => [-1,1].map(side=>viewPoint(side*ROAD_HALF/2,1.47,z+.50));
 
-  function draw({ phase, choosing, distance, teamX, moving, troops, drones, objects, supply, portal, upcoming, recruitment, battleTime, enemyZ, impacts, core }) {
+  function draw({ phase, choosing, distance, teamX, moving, troops, teamSize=troops, drones, objects, supply, portal, upcoming, recruitment, battleTime, enemyZ, impacts, core, dt=16 }) {
     if (!canvas.clientWidth || !canvas.clientHeight || context.isContextLost()) return {portals:[], previews:[]};
     if (canvas.clientWidth!==width || canvas.clientHeight!==height) {
       width=canvas.clientWidth; height=canvas.clientHeight;
@@ -148,10 +154,17 @@ export function runnerScene(canvas) {
       engine.resize();
       const aspect=width/height;
       camera.fov=clamp(2*Math.atan(.335/aspect),.87,1.48);
+      const horizontalTangent=Math.tan(camera.fov/2)*aspect;
+      // Frame the road at the rear row of a small squad, where it looks widest.
+      nearScale=((ROAD_HALF+.1)/horizontalTangent+.7*Math.cos(viewAngle))/cameraDepth;
+      farScale=Math.max(1.095,nearScale+.14);
     }
-    camera.position.x=teamX*.29;
-    camera.position.y=cameraHeight + (reduce.matches?0:Math.sin(distance*.44)*.065);
-    camera.setTarget(new Vector3(teamX*.24,.37,cameraLookAhead));
+    cameraScale=followCamera(cameraScale,teamSize,dt,reduce.matches,nearScale,farScale);
+    const sideFollow=clamp((cameraScale-nearScale)/(farScale-nearScale),0,1);
+    camera.position.set(teamX*.29*sideFollow,
+      cameraHeight*cameraScale+(reduce.matches?0:Math.sin(distance*.44)*.065),
+      cameraBack*cameraScale);
+    camera.setTarget(new Vector3(teamX*.24*sideFollow,cameraAimHeight*cameraScale,cameraLookAhead*cameraScale));
     floor(distance);
     const visible=Boolean(portal && portal.z>portalDepthLimit);
     entrance.root.setEnabled(visible);

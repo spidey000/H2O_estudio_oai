@@ -12,6 +12,8 @@ La cabecera común y el progreso de los cruces preceden a la ciudad. Se dirige e
 
 En pantallas bajas, los botones se separan hacia los lados para que las respuestas de hasta tres cifras y sus áreas táctiles queden diferenciadas.
 
+Con hasta nueve soldados, la cámara centra la calzada y encuadra sus seis carriles a la altura de la formación. Se aleja a medida que llegan refuerzos y deja de cambiar a partir de 42 soldados. La transición se suaviza y el acercamiento se adapta al ancho de cada pantalla.
+
 El gesto vertical sobre la escena desplaza la página antes de iniciar la carrera y al terminarla. Esto permite alcanzar la configuración, el inicio y el resumen desde la propia escena. La derrota usa el mismo panel de resultado con el encabezado rojo «Misión fallida», el cruce donde cayó el escuadrón, el recuento final y el botón «Reintentar misión».
 
 Las partidas nuevas tienen 5, 8 y 11 cruces. Los cinco retos combinan resultado directo, factor desaparecido, fabricación, comparación de productos y escudo de Ultrón. Inicial ofrece fichas para contar las armaduras por cápsula. Avanzado amplía la aproximación en operaciones de repaso. Experto mantiene su velocidad al cruzar. El fallo matemático resta armaduras según el nivel y la comparación entrega el producto de cualquiera de sus puertas.
@@ -31,6 +33,8 @@ La semilla y las decisiones guardadas permiten reconstruir la partida en otro di
 Al reanudar un combate, los dos contadores parten del instante guardado y las cifras flotantes avisan de las bajas que ocurren desde ese momento. Las bajas aliadas y enemigas se muestran a lados opuestos cuando las formaciones se encuentran.
 
 La calzada alterna cinco carrocerías de Kenney con óxido y daños. Las pilas de vehículos y piezas sueltas están junto a la acera, fuera del recorrido de colisión. Los pods usan el cofre animado de Sci-Fi Essentials Kit. Iron Man usa la armadura articulada aportada al proyecto y su variante gris aparece en las patrullas junto a EyeDrone, QuadShell y Trilobite. Las armaduras usan animaciones de la Universal Animation Library y los tres drones usan sus clips del kit Sci-Fi. En dispositivos sin WebGL 2, el juego ofrece una vista simplificada y la identifica en pantalla. [Créditos de recursos](../../../public/assets/runner/CREDITS.md)
+
+Los efectos distinguen avisos de la calzada, colisiones, apertura de pods, incorporación de refuerzos, cruces, respuestas, impactos de combate y resultados. J.A.R.V.I.S. celebra cada tipo de acierto y el piloto anuncia el combate. Los efectos bajan de volumen durante la voz y el audio se detiene al abrir Ajustes, cambiar de pestaña o salir de la carrera. En Ajustes → Carrera de refuerzos se controlan las dos pistas por separado. [Créditos de audio](../../../public/assets/runner/CREDITS.md#audio)
 
 [Captura histórica de la primera versión](../captures/deploy-545f9d7/18-carrera-refuerzos.jpg) a 390 px con datos de prueba.
 

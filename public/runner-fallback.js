@@ -1,5 +1,5 @@
 import { ROAD_HALF } from './runner-road.js';
-import { formationSlot, MAX_ALLIES, podOpening, UNIT_SCALE } from './runner-formation.js';
+import { formationSlot, MAX_ALLIES, podOpening, UNIT_SCALE, followCamera } from './runner-formation.js';
 
 const asset = name => Object.assign(new Image(), { src: `/assets/runner/${name}.webp` });
 
@@ -94,7 +94,8 @@ export function runnerFallback(canvas) {
   const images = ['tower-a', 'tower-b'].map(asset);
   const avenue = asset('avenue');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  return ({ distance, teamX, moving, troops, drones, objects, supply, recruitment, enemyZ, impacts, core, portal }) => {
+  let cameraScale=1;
+  return ({ distance, teamX, moving, troops, teamSize=troops, drones, objects, supply, recruitment, enemyZ, impacts, core, portal, dt=16 }) => {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width || !height) return { portals: [] };
@@ -104,13 +105,17 @@ export function runnerFallback(canvas) {
       canvas.height = Math.round(height * dpr);
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const roadFit=.92;
+    cameraScale=followCamera(cameraScale,teamSize,dt,reduce.matches,roadFit);
+    const magnification=1/cameraScale;
+    const follow=(teamX/ROAD_HALF)*Math.max(0,cameraScale-roadFit)*.62;
     const center = width / 2;
     const horizon = height * .32;
-    const point = (side, depth) => [center + side * width * (.065 + depth * .49), horizon + depth * (height * .8)];
+    const point = (side, depth) => [center+(side-follow)*width*(.065+depth*.49)*magnification, horizon+depth*(height*.8)];
     if (avenue.complete && avenue.naturalWidth) {
       const shift = reduce.matches ? 0 : Math.sin(distance*.06)*.012;
-      const sourceLeft = avenue.width*(.08+shift);
-      const sourceWidth = avenue.width*.84;
+      const sourceWidth = avenue.width*Math.min(1,.84*cameraScale);
+      const sourceLeft = (avenue.width-sourceWidth)/2+avenue.width*(shift+follow*.2);
       const split = Math.round(avenue.height*.46);
       ctx.drawImage(avenue,sourceLeft,0,sourceWidth,split,0,0,width,horizon+1);
       ctx.drawImage(avenue,sourceLeft,split,sourceWidth,avenue.height-split,0,horizon,width,height-horizon);
@@ -206,7 +211,7 @@ export function runnerFallback(canvas) {
         const d=depth(pose.z);
         const [px,py]=point(pose.x/ROAD_HALF,d);
         const step = reduce.matches ? 0 : Math.sin(distance*1.6+i*2)*2.1;
-        armor(ctx,px,py,Math.min(width/330,1.55)*(.42+d*.83),true,step);
+        armor(ctx,px,py,Math.min(width/330,1.55)*(.42+d*.83)*magnification,true,step);
       }
     }
     for (let i = supply.length - 1; i >= 0; i--) {
@@ -226,14 +231,14 @@ export function runnerFallback(canvas) {
       const depth = Math.max(.04,.79+z*.037);
       const [px,py] = point(x / ROAD_HALF,depth);
       const step = reduce.matches || !moving ? 0 : Math.sin(distance*1.8+index*2)*2.1;
-      armor(ctx,px,py+step*.36,Math.min(width/330,1.55)*(.42 + depth*.83)*scale,false,step);
+      armor(ctx,px,py+step*.36,Math.min(width/330,1.55)*(.42+depth*.83)*scale*magnification,false,step);
     });
     const vignette = ctx.createRadialGradient(center, height*.48, width*.21, center, height*.48, Math.max(height,width)*.68);
     vignette.addColorStop(0,'#0000'); vignette.addColorStop(1,'#060a12c3');
     bar(ctx,vignette,0,0,width,height);
     const label=(side,z) => {
       const [px,py]=point(side,depth(z));
-      return { x:px/width*100, y:(py-40*UNIT_SCALE)/height*100 };
+      return { x:px/width*100, y:(py-40*UNIT_SCALE*magnification)/height*100 };
     };
     const portals=portal && portal.z>-70 ? [-.5,.5].map(side=>label(side,Math.min(-3,portal.z))) : [];
     return { portals, team: label(teamX/ROAD_HALF,0), enemy: drones ? label(0,enemyZ) : null };

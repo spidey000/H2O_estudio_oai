@@ -9,3 +9,10 @@
 - `avenue.webp` es un fondo original para dispositivos sin WebGL 2. La ciudad 3D, los portales, los pods y los efectos del juego usan geometría propia.
 
 La escena usa Babylon.js 9.38.1 y su cargador glTF. [Licencia Apache 2.0](../../vendor/babylon-LICENSE.md) · [Código original](https://github.com/BabylonJS/Babylon.js)
+
+## Audio
+
+- `audio/effects.mp3` reúne 34 efectos recortados y nivelados de los paquetes **Sci-Fi Sounds** e **Interface Sounds** de Kenney. [Sci-Fi Sounds](https://opengameart.org/content/sci-fi-sounds) · [Interface Sounds](https://opengameart.org/content/interface-sounds) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
+- `audio/radio.mp3` contiene 13 frases originales en español sintetizadas con Piper. J.A.R.V.I.S. usa **davefx** con un filtro de radio y el piloto usa la voz femenina del modelo **sharvard**. El corpus *Sharvard_IJA*, de Vincent Aubanel, María Luisa García Lecumberri y Martin Cooke, se distribuye con CC BY 3.0. [Modelo davefx](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_ES/davefx/medium/MODEL_CARD) · [Modelo sharvard](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_ES/sharvard/medium/MODEL_CARD) · [Corpus de Edimburgo](https://datashare.ed.ac.uk/handle/10283/574) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
+
+El script de construcción incluye las transcripciones, los clips de origen y el procesamiento. Con Piper 1.5 o superior y FFmpeg, ejecutar `python scripts/build-runner-audio.py <directorio-de-fuentes>`. El directorio recibe los ZIP de Kenney como `sci.zip` e `interface.zip`, junto con `davefx.onnx`, `sharvard.onnx` y los dos archivos `.onnx.json` de los modelos. [Script de construcción](../../../scripts/build-runner-audio.py)

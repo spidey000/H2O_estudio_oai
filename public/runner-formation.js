@@ -10,6 +10,13 @@ const mix = (start, end, t) => start + (end - start) * t;
 const fileOrder = [0,-1,1,-2,2,-3,3];
 const enemyOrder = [-.5,.5,-1.5,1.5,-2.5,2.5];
 
+export function followCamera(current,troops,dt,reducedMotion,near=.8,far=1.095) {
+  if (!troops) return current;
+  const spread=ease(clamp((troops-9)/(MAX_ALLIES-9)));
+  const target=mix(near,far,spread);
+  return reducedMotion ? target : mix(current,target,1-Math.exp(-dt/240));
+}
+
 export function formationSlot(index, x, z = 0, enemy = false) {
   const order = enemy ? enemyOrder : fileOrder;
   const row = Math.floor(index / order.length);

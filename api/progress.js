@@ -105,9 +105,15 @@ function patches(input, field) {
     const updated = value?.updated;
     if (!Number.isSafeInteger(updated) || updated < 0 || updated > Date.now() + 300000) return null;
     if (key === RUNNER_KEY) {
-      const runner = field === 'rounds' ? cleanRunner(value) : null;
-      if (!runner) return null;
-      result[key] = runner;
+      if (field === 'rounds') {
+        const runner = cleanRunner(value);
+        if (!runner) return null;
+        result[key] = runner;
+      } else {
+        const { effects,voices } = value.config ?? {};
+        if (typeof effects !== 'boolean' || typeof voices !== 'boolean') return null;
+        result[key] = { updated, config:{effects,voices} };
+      }
       continue;
     }
     const clean = field === 'rounds' ? cleanRound(value, exercise, key) : cleanConfig(value?.config, exercise);

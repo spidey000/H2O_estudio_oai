@@ -6,6 +6,7 @@ import { EXAMS, examPath, examProgress } from './exams.js';
 import { renderExamCard, renderExamPath, renderSimulationAnswers } from './exam-view.js';
 import { renderMathPractice, updateMathProgress, updateMathCard, updateMathEntry } from './practice-view.js';
 import { mountRunner, runnerLink, RUNNER_KEY, RUNNER_NAME, RUNNER_PATH } from './runner-view.js';
+import { defaultRunnerAudio } from './runner-audio.js';
 import { challengeLabels, runnerLearning, runnerQuestionSolution } from './runner-challenges.js';
 import { reactor, renderStarkHeader } from './stark-ui.js';
 import { activityArtwork, artwork, backLink, bedroomVocabulary, briefing, lessonArtwork, reactorStack, roundSegments, workshopArtwork } from './mission-ui.js';
@@ -136,6 +137,7 @@ const maxAnswerDigits = String(TABLES.at(-1) ** 2).length;
 const configFor = (table, mode) => {
   const saved = study.settings[exerciseKey(table, mode)]?.config;
   if (saved) return saved;
+  if (mode === 'runner') return defaultRunnerAudio;
   const activity = studyActivity(mode);
   if (activity?.exam) return { ...STUDY_DEFAULTS, count: activity.count, hints: activity.kind !== 'simulation' };
   return isCoreEnglishMode(mode) ? { ...STUDY_DEFAULTS, ...ENGLISH_DEFAULTS } : activity ? STUDY_DEFAULTS : EXERCISES[mode].defaults;
@@ -1144,6 +1146,7 @@ function renderView() {
     runner = mountRunner(selectors.view, {
       tables, learning: () => runnerLearning(study.attempts,tables,Date.now()),
       saved: study.rounds[RUNNER_KEY], paused: () => menuOpen || selectors.dialog.open,
+      audioSettings: () => configFor(null,'runner'),
       save(run, attempt) {
         saveRound(run, RUNNER_KEY);
         if (attempt) record(attempt);
@@ -1302,15 +1305,15 @@ function settingsSwitch(name, label, checked, description = '') {
 function showSettings() {
   const subject = subjectFor(route.subject);
   const exam = route.exam ?? (route.page === 'exams' ? EXAMS[0] : null);
-  const mode = route.page === 'exercise' ? route.mode : exam?.stages[0]?.mode
+  const mode = route.page === 'runner' ? 'runner' : route.page === 'exercise' ? route.mode : exam?.stages[0]?.mode
     ?? route.lesson?.modes[0] ?? (route.page === 'math' ? 'mixed' : subject?.lessons[0]?.modes[0]) ?? 'mixed';
-  const table = isTextMode(mode) || mode === 'mixed' ? null : route.table ?? route.lesson?.table ?? 1;
+  const table = isTextMode(mode) || ['mixed','runner'].includes(mode) ? null : route.table ?? route.lesson?.table ?? 1;
   const selected = `${table ?? ''}:${mode}`;
   const option = (value, label) => `<option value="${value}" ${value === selected ? 'selected' : ''}>${label}</option>`;
   const groups = SUBJECTS.map(({ id, label, lessons }) => {
     const options = lessons.flatMap(lesson => lesson.modes.map(mode =>
       option(`${lesson.table ?? ''}:${mode}`, `${lesson.label} · ${activityFor(mode).label}`)));
-    if (id === MATH_SUBJECT.id) options.unshift(option(':mixed', 'Práctica combinada'));
+    if (id === MATH_SUBJECT.id) options.unshift(option(':mixed', 'Práctica combinada'),option(':runner', RUNNER_NAME));
     return `<optgroup label="${label}">${options.join('')}</optgroup>`;
   });
   for (const entry of EXAMS) {
@@ -1328,6 +1331,15 @@ function showSettings() {
 }
 
 function renderExerciseSettings(mode, table) {
+  if (mode === 'runner') {
+    const config = configFor(null,mode);
+    return `<form id="settings-form" data-mode="runner">
+      <h3>Audio de la carrera</h3>
+      ${settingsSwitch('effects', 'Efectos de sonido', config.effects, 'Portales, pods, obstáculos y combates.')}
+      ${settingsSwitch('voices', 'Voces de la carrera', config.voices, 'Avisos de batalla y celebraciones de los aciertos.')}
+      <div class="dialog-actions"><button class="button primary" type="submit">${icon('check',22)} Guardar ajustes</button></div>
+    </form>`;
+  }
   const mixed = mode === 'mixed';
   const english = isTextMode(mode);
   const config = configFor(table, mode);
@@ -1595,6 +1607,14 @@ document.addEventListener('submit', event => {
   }
   if (form.id !== 'settings-form') return;
   const { mode } = form.dataset;
+  if (mode === 'runner') {
+    const values = new FormData(form);
+    saveSettings(null,mode,{ effects:values.has('effects'), voices:values.has('voices') });
+    runner?.unlockAudio();
+    selectors.dialog.close();
+    showToast(isReview() ? 'Ajustes de prueba aplicados' : 'Ajustes guardados');
+    return;
+  }
   const english = isTextMode(mode);
   const table = mode === 'mixed' || english ? null : Number(form.dataset.table);
   const values = new FormData(form);

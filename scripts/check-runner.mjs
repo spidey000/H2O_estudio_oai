@@ -383,3 +383,41 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
   assert.equal(runnerLearning(history,[7],now+5*86400000).learning[60],'0');
   console.log(`${runs} misiones continuas con los cinco retos, repaso, penalizaciones, escudo y sincronización.`);
 }
+
+{
+  const { followCamera } = await import('../public/runner-formation.js');
+  const { promptEffect,runnerTransitionAudio } = await import('../public/runner-audio.js');
+  const { effectClips,radioClips } = await import('../public/runner-audio-clips.js');
+  const phases = [1,8,10,16,42];
+  assert.deepEqual(phases.map(size => followCamera(1,size,16,true)).sort((a,b)=>a-b),
+    phases.map(size => followCamera(1,size,16,true)));
+  assert(followCamera(1,8,16,true)<.85);
+  assert.equal(followCamera(1,1,16,true),followCamera(1,9,16,true));
+  assert(followCamera(1,16,16,true)>followCamera(1,9,16,true));
+  assert.equal(followCamera(1,42,16,true),followCamera(1,100,16,true));
+  assert.equal(followCamera(.8,0,66,false),.8);
+  assert(followCamera(1,1,16,false)>.92);
+  assert(followCamera(1,1,700,false)<.82);
+  const gate={ product:36, correct:6, type:'missing_factor' };
+  for (const [type,voice] of [['result_gate','result'],['missing_factor','factor'],['stark_pods','pods'],
+      ['numerical_superiority','compare'],['ultron_shield','shield']]) {
+    assert(effectClips[promptEffect(type)]);
+    const audio=runnerTransitionAudio({}, {reward:type==='ultron_shield' ? 0 : 36}, {type:'answer',value:6},
+      {...gate,type,shieldLayers:type==='ultron_shield' ? 2 : 0},false);
+    assert.equal(audio.voice,voice);
+    assert(radioClips[voice]);
+    assert(audio.effects.every(name=>effectClips[name]));
+  }
+  assert.deepEqual(runnerTransitionAudio({}, {}, {type:'answer',value:null},gate,false).effects,['portal-missed']);
+  for (const kind of ['car','rubble','trap','pod']) {
+    const road=[{kind}];
+    const hits=runnerTransitionAudio({phase:'road',road:0},{delta:kind==='pod' ? 3 : -2},{type:'drive'},{...gate,road},false);
+    const passes=runnerTransitionAudio({phase:'road',road:0},{delta:0},{type:'drive'},{...gate,road},false);
+    assert(effectClips[hits.effects[0]] && effectClips[passes.effects[0]] && effectClips[`${kind}-ahead`]);
+    assert.notEqual(hits.effects[0],passes.effects[0]);
+  }
+  assert.equal(runnerTransitionAudio({phase:'rally'},{phase:'battle'},{type:'fight'},gate,true).voice,'boss');
+  assert.equal(runnerTransitionAudio({phase:'battle'},{phase:'defeat'},{type:'continue'},gate,false).voice,'mission-loss');
+  assert.equal(runnerTransitionAudio({phase:'battle'},{phase:'complete'},{type:'continue'},gate,true).voice,'mission-win');
+  console.log('Efectos y voces de los cinco retos, batalla y cámara adaptativa verificados.');
+}
