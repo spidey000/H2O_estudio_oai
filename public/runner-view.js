@@ -646,7 +646,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     const farCrossing=[world.fork,world.portal,world.upcoming].find(crossing=>crossing?.z < -9 && crossing.z > -81);
     // This sighting is only a visual preview of the same patrol announced in the HUD.
     const patrolPreview=farCrossing && nextPatrol && phase==='road' ?
-      {count:nextPatrol.drones,z:Math.min(-24,farCrossing.z+8)} : null;
+      {count:nextPatrol.drones,z:Math.min(-22,farCrossing.z+(canvas.clientWidth<350 ? 19 : 8))} : null;
     const points = paint({ phase, choosing: deciding(), distance, teamX, moving, ...world,
       troops, teamSize:formed, recruitment, drones, patrolPreview, battleTime, enemyZ, dt:blocked ? 0 : Math.min(dt,66),
       attack:phase==='battle' ? gate.attacks?.[state.wave] : null,
