@@ -16,11 +16,11 @@ La referencia de ritmo y controles es *Count Control Legends*, de Jungle Tavern.
 
 J.A.R.V.I.S. guía a un escuadrón de Iron Man por una ciudad dañada por los drones de Ultrón. El objetivo es cruzar las avenidas entre rascacielos, rescatar refuerzos de los pods y llegar con suficientes soldados para desactivar un núcleo de Ultrón.
 
-- **Cuatro cruces matemáticos por nivel estándar y cinco en niveles largos.** Cada cruce tiene **dos portales físicos**, uno a cada lado. Hugo elige uno por cruce y resuelve cuatro o cinco multiplicaciones por partida completa.
-- Cuatro cruces permiten intercalar una patrulla tras el segundo y una batalla final tras el cuarto. La versión de cinco añade una avenida de recuperación y, si el ritmo lo permite en pruebas, una patrulla adicional.
+- **Seis cruces en Inicial, siete en Avanzado y ocho en Experto.** Cada cruce tiene **dos portales físicos**, uno a cada lado. Hugo elige uno por cruce y resuelve una multiplicación.
+- Una patrulla espera tras el segundo cruce y el núcleo de Ultrón, tras el último. Las partidas guardadas conservan su recorrido al reanudarse.
 - El grupo avanza solo. Arrastrar en horizontal mueve el escuadrón. En escritorio se puede usar el puntero o las flechas. Un control de dos botones grandes permite elegir el portal sin arrastrar. Todos los métodos aplican las mismas reglas.
 - La cámara se coloca detrás y por encima del grupo. El contador visible muestra los soldados activos. **Próximo combate** anticipa el número de drones al salir del cruce anterior.
-- Objetivo de ritmo para probar: unos dos minutos en un nivel de cuatro cruces, según el tiempo que Hugo dedique a responder. Entre cruces hay decisiones de conducción y recogidas.
+- El recorrido acorta la distancia entre obstáculos para mantener el ritmo con más cruces. Entre cruces hay decisiones de conducción y recogidas.
 
 ## 2. Dos portales, una multiplicación
 
@@ -78,9 +78,9 @@ Si Hugo falla el cruce 2, con 15 soldados la patrulla de 18 lo superaría. J.A.R
 
 | Nivel | Matemáticas | Ciudad |
 | --- | --- | --- |
-| Inicial | Tablas elegidas, grupos iguales visibles y pausa hasta elegir. | Cuatro cruces, carril seguro amplio, patrulla y núcleo final. |
-| Avanzado | Mezcla de tablas habilitadas, distractores cercanos y ayudas opcionales en Aprendizaje. | Cuatro cruces, bifurcación de rescate y trampas con aviso. |
-| Experto | Factores en ambos órdenes, cinco cruces y límite opcional. | Cinco cruces, recorridos más estrechos y pod previo al combate como opción táctica. |
+| Inicial | Tablas elegidas, grupos iguales visibles y pausa hasta elegir. | Seis cruces y una trampa en cada tramo. |
+| Avanzado | Mezcla de tablas habilitadas, distractores cercanos y ayudas opcionales en Aprendizaje. | Siete cruces y dos trampas por tramo a partir del segundo. |
+| Experto | Factores en ambos órdenes y límite opcional. | Ocho cruces y dos trampas por tramo desde la salida. |
 
 El nivel del juego usa el progreso existente y respeta las tablas habilitadas. Invertir los factores conserva la tabla asociada al reto. Mezclar operaciones nuevas y de repaso ayuda a variar las rondas. Repetir un recorrido para depurar usa una semilla fija. Las repeticiones normales alternan disposiciones y operaciones.
 
@@ -150,12 +150,12 @@ La asociación de una operación con su resultado se guarda como evidencia de em
 1. **Probar el ciclo en gris.** Construir un cruce doble y una patrulla para comprobar lectura, elección, pods, pérdidas y recuperación. Completar un nivel de cuatro cruces y dos batallas antes de ampliar el catálogo.
 2. **Vestir el nivel urbano.** Integrar rascacielos, coches, escombros, pods y siluetas diferenciadas. Revisar a 320, 360 y 390 px en vertical, con toque, teclado y movimiento reducido. Comprobar que la calle se puede leer y que los dos portales se ven con tiempo.
 3. **Probar con Hugo.** Pedirle que explique qué multiplicó, por qué su escuadrón creció y qué haría si llega con pocos soldados. Observar si puede escoger un portal con comodidad, reconocer una trampa y remontar un fallo. Ajustar si pierde el control al mismo tiempo que lee o si el paso directo funciona igual aunque falle un portal.
-4. **Abrir los niveles de cinco cruces.** Repetir las pruebas de equilibrio con una sola tabla, incluida la del 1, con tablas mezcladas y con varias semillas. Mantener el ritmo y la ventaja de acertar.
+4. **Ampliar los recorridos a seis, siete y ocho cruces.** Repetir las pruebas de equilibrio con una sola tabla, incluida la del 1, con tablas mezcladas y con varias semillas. Mantener el ritmo y la ventaja de acertar.
 5. **Revisar cada entrega y semanalmente tras la primera versión jugable.** Repetir la matriz de abajo en una copia de prueba o en modo Administrador. Registrar versión, dispositivo, semilla, pasos y resultado. Ante un fallo, reproducirlo, corregirlo y repetir la prueba afectada antes de dar la entrega por revisada.
 
 | Prueba | Criterio de aceptación |
 | --- | --- |
-| Cruces | Cuatro o cinco según el nivel. Dos portales legibles por cruce y exactamente una opción correcta. Pasar por el centro, tocar dos veces o tocar en el último instante nunca duplica refuerzos. |
+| Cruces | Seis, siete u ocho según el nivel de una partida nueva. Dos portales legibles por cruce y exactamente una opción correcta. Se puede anticipar el siguiente cruce en tramos sin combate. Pasar por el centro, tocar dos veces o tocar en el último instante nunca duplica refuerzos. |
 | Tiempo y ayudas | El reloj se pausa con la app. Cada corrección muestra la cuenta real. Un tiempo agotado conserva las tropas y queda identificado por separado. |
 | Conducción | El indicador de peligro coincide con la colisión, los escombros y coches se pueden esquivar y cada impacto se aplica una sola vez. |
 | Batalla | Con semilla fija, una patrulla conserva su fuerza. El ejemplo de avenida produce 11 supervivientes en el paso directo tras acertar y 4 tras fallar y recuperar el pod. Probar también igualdad, derrota y reinicio. |

@@ -17,6 +17,9 @@ import { ROAD_HALF, roadBounds } from './runner-road.js';
 
 const clamp = (x,lo,hi) => Math.min(hi,Math.max(lo,x));
 const sky='#9b737d';
+const cameraHeight=17.8;
+const cameraBack=18.6;
+const cameraLookAhead=-15.6;
 
 function sparkTexture(scene) {
   const texture=new DynamicTexture('Partícula Stark',32,scene,false);
@@ -84,11 +87,11 @@ export function runnerScene(canvas) {
   scene.skipPointerMovePicking=true;
   scene.clearColor=Color4.FromHexString(`${sky}ff`);
   scene.fogMode=Scene.FOGMODE_EXP2;
-  scene.fogDensity=.018;
+  scene.fogDensity=.013;
   scene.fogColor=color(sky);
-  const camera=new FreeCamera('Cámara de persecución',new Vector3(0,11.3,12.4),scene);
-  camera.minZ=.08; camera.maxZ=151;
-  camera.setTarget(new Vector3(0,.6,-12));
+  const camera=new FreeCamera('Cámara de persecución',new Vector3(0,cameraHeight,cameraBack),scene);
+  camera.minZ=.08; camera.maxZ=175;
+  camera.setTarget(new Vector3(0,.37,cameraLookAhead));
   scene.activeCamera=camera;
   const skyLight=new HemisphericLight('Cielo de la ciudad',Vector3.Up(),scene);
   skyLight.intensity=1.15; skyLight.diffuse=color('#fff2dc'); skyLight.groundColor=color('#a094af');
@@ -127,18 +130,18 @@ export function runnerScene(canvas) {
   };
   const portalLabels = z => [-1,1].map(side=>viewPoint(side*ROAD_HALF/2,1.47,z+.50));
 
-  function draw({ phase, distance, teamX, moving, troops, drones, objects, supply, portal, upcoming, recruitment, battleTime, enemyZ, impacts, final }) {
+  function draw({ phase, choosing, distance, teamX, moving, troops, drones, objects, supply, portal, upcoming, recruitment, battleTime, enemyZ, impacts, final }) {
     if (!canvas.clientWidth || !canvas.clientHeight || context.isContextLost()) return {portals:[], previews:[]};
     if (canvas.clientWidth!==width || canvas.clientHeight!==height) {
       width=canvas.clientWidth; height=canvas.clientHeight;
       engine.setHardwareScalingLevel(1/Math.min(window.devicePixelRatio || 1,1.45));
       engine.resize();
       const aspect=width/height;
-      camera.fov=clamp(2*Math.atan(.365/aspect),.90,1.55);
+      camera.fov=clamp(2*Math.atan(.335/aspect),.87,1.48);
     }
     camera.position.x=teamX*.29;
-    camera.position.y=11.3 + (reduce.matches?0:Math.sin(distance*.44)*.065);
-    camera.setTarget(new Vector3(teamX*.24,.37,-10.25));
+    camera.position.y=cameraHeight + (reduce.matches?0:Math.sin(distance*.44)*.065);
+    camera.setTarget(new Vector3(teamX*.24,.37,cameraLookAhead));
     floor(distance);
     const visible=Boolean(portal && portal.z>-123);
     entrance.root.setEnabled(visible);
@@ -168,8 +171,9 @@ export function runnerScene(canvas) {
     scene.render();
     const previews=[];
     for (const candidate of [portal,upcoming]) {
-      if (!candidate?.answers || candidate.z < -108 || candidate.z > -5 || candidate===portal && phase==='gate') continue;
-      portalLabels(candidate.z).forEach((at,index)=>previews.push({at,value:candidate.answers[index]}));
+      if (!candidate?.answers || candidate.z < -108 || candidate.z > -5 || choosing) continue;
+      const scale=clamp(48/(30-candidate.z),.43,1);
+      portalLabels(candidate.z).forEach((at,index)=>previews.push({at,value:candidate.answers[index],scale}));
     }
     return {portals:visible && phase==='gate' && portal.z < 5 ? portalLabels(portal.z) : [], previews,
       team:viewPoint(teamX,2.24,0), enemy:drones?viewPoint(enemyX,2.24,enemyZ):null, threat:threat?.kind,

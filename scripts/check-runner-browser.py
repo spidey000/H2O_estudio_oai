@@ -41,7 +41,10 @@ def verify(browser, base, captures, width, height, webgl, private_model=None):
         expect(runner).to_have_attribute('data-engine', 'babylon')
         expect(runner).to_have_attribute('data-models', 'ready', timeout=24000)
     page.get_by_label('Nivel').select_option('1')
-    gates = page.evaluate('''async id => (await import('/runner-model.js')).runnerCourse({id,tables:[6],level:1,version:2})''', SEED)
+    gates = page.evaluate('''async id => {
+      const {runnerCourse,RUNNER_VERSION}=await import('/runner-model.js');
+      return runnerCourse({id,tables:[6],level:1,version:RUNNER_VERSION});
+    }''', SEED)
     positions = page.evaluate('''async road => { const {propX,steerCm}=await import('/runner-road.js');
       return road.map(gate => gate.map(object => Math.abs(propX(object))<.1 ? 0 : steerCm(propX(object)))); }''', [gate['road'] for gate in gates])
     page.get_by_role('button', name='Iniciar nueva partida').click()
@@ -71,9 +74,9 @@ def verify(browser, base, captures, width, height, webgl, private_model=None):
 
     rounds = len(gates) if width == 390 else 1
     for index, gate in enumerate(gates[:rounds]):
-        for item, x in zip(gate['road'],positions[index]):
+        for road_index, (item, x) in enumerate(zip(gate['road'],positions[index])):
             object_name = {'car':'Coche atravesado','pod':'Pod de refuerzos','rubble':'Escombros','trap':'Trampa de Ultrón'}[item['kind']]
-            expect(page.locator('.runner-road-alert')).to_contain_text(object_name,timeout=14000)
+            expect(page.locator(f'.runner-road-alert[data-road-index="{road_index}"]')).to_contain_text(object_name,timeout=14000)
             if index == 0 and item['kind'] == 'car' and width == 390:
                 steer(x)
                 expect(troops).to_have_text(str(12-item['amount']),timeout=10000)
@@ -83,6 +86,9 @@ def verify(browser, base, captures, width, height, webgl, private_model=None):
                 steer(x if item['kind']=='pod' else 565 if x<0 else -565)
             if index == 0 and item['kind'] == 'pod' and width == 390:
                 expect(page.locator('.runner-delta[data-kind=gain]').first).to_have_text('+'+str(item['amount']),timeout=10000)
+        if index == 0 and webgl and width == 390:
+            expect(page.locator('.runner-forecasts span:visible')).to_have_count(4,timeout=14000)
+            capture('avenida')
         expect(runner).to_have_attribute('data-phase','gate',timeout=20000)
         left=page.locator('.runner-portals button').first
         right=page.locator('.runner-portals button').last

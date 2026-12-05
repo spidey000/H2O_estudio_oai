@@ -135,6 +135,7 @@ export function runnerFallback(canvas) {
     }
     for (let i = objects.length - 1; i >= 0; i--) {
       const { kind, x: position, amount, z, collected } = objects[i];
+      if (z < -25) continue;
       const dep = Math.max(.02, .79 + z*.031);
       const [x,y] = point(position/ROAD_HALF, dep);
       const size = (.3 + dep*.88)*Math.min(1.5,width/370);
@@ -179,7 +180,7 @@ export function runnerFallback(canvas) {
     }
     for (let i = supply.length - 1; i >= 0; i--) {
       const capsule = supply[i];
-      if (capsule.z >= 18) continue;
+      if (capsule.z < -25 || capsule.z >= 18) continue;
       const depth = Math.max(.02,.79+capsule.z*.031);
       const [x,y] = point(capsule.x / ROAD_HALF,depth);
       pod(ctx,x,y,(.3 + depth*.72)*Math.min(1.35,width/345),podOpening(capsule.age,i));

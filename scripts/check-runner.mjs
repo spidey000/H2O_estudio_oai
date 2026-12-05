@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { runnerCourse, runnerRoad, runnerEvent, restoreRunner, runnerAttempts, cleanRunner } from '../public/runner-model.js';
+import { RUNNER_VERSION, runnerCourse, runnerRoad, runnerEvent, restoreRunner, runnerAttempts, cleanRunner } from '../public/runner-model.js';
 import { formationSlot, recruitmentFrame, RECRUIT_DISTANCE, podOpening } from '../public/runner-formation.js';
-import { newTrack, recordTravel, roadFrame, ROAD_STEP, APPROACH, TRAVEL } from '../public/runner-track.js';
+import { newTrack, recordTravel, roadFrame, phaseTravel, ROAD_STEP, APPROACH, TRAVEL } from '../public/runner-track.js';
 let seeds = 0;
 for (const tables of [[1], [10], [2,3,4,5], [6,7,8], [1,2,3,4,5,6,7,8,9,10]]) {
   for (const level of [1,2,3]) {
@@ -71,7 +71,7 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
     assert.equal(objectAfter.kind, object.kind);
     assert.equal(objectAfter.z, 5);
     assert.equal(objectAfter.collected, object.kind === 'pod');
-    const offscreen = roadFrame(track, state, gate, position + 25);
+    const offscreen = roadFrame(track, state, gate, position + 30);
     assert(!offscreen.objects.some(prop => prop.at === position));
   }
   assert.equal(roadFrame(track, state, gate, track.distance + APPROACH).portal.z, -8);
@@ -89,6 +89,36 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
   });
   assert.deepEqual(replayed, track);
   console.log('Continuidad de obstáculos, cápsulas y portales en la carretera y al reanudar.');
+}
+
+{
+  const run = { id: '12345678-1234-1234-1234-123456789012', tables: [6], level: 1, limit: 0,
+    version: RUNNER_VERSION, events: [] };
+  const course = runnerCourse(run);
+  const [gate, nextGate] = course;
+  const future = frame => frame.upcoming;
+  let state = restoreRunner(run, course);
+  let track = newTrack();
+  const frame = () => roadFrame(track, state, course[state.index], track.distance, course[state.index + 1]);
+  const first = frame();
+  assert.deepEqual(first.portal.answers, gate.answers);
+  assert.deepEqual(future(first).answers, nextGate.answers);
+  assert.equal(first.objects.filter(prop => prop.kind === 'trap').length, 2);
+  const act = event => {
+    const next = runnerEvent(run, course, state, event);
+    track = recordTravel(track, state, course[state.index], event);
+    state = next.state;
+  };
+  while (state.phase === 'road') act({ type: 'drive', value: 0 });
+  assert.equal(future(frame()).z - track.distance, future(first).z);
+  act({ type: 'answer', value: gate.product, ms: 1200 });
+  assert.equal(future(frame()).z - track.distance, future(first).z);
+  act({ type: 'continue' });
+  assert.equal(future(frame()).z - track.distance, future(first).z);
+  const after = roadFrame(track, state, nextGate, track.distance + 12, course[2]);
+  assert.equal(after.portal.z - track.distance - 12, future(first).z);
+  assert(phaseTravel('road', gate) < ROAD_STEP);
+  console.log('El cruce siguiente y sus obstáculos mantienen su posición al avanzar.');
 }
 
 {
@@ -123,10 +153,14 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
   const { MAX_STEER, hitsProp, propX, steerCm } = await import('../public/runner-road.js');
   const occupied = new Set();
   let races = 0;
-  for (const level of [1,2,3]) for (let seed=1;seed<=105;seed++) {
+  for (const version of [2,RUNNER_VERSION]) for (const level of [1,2,3]) for (let seed=1;seed<=105;seed++) {
     let run={ id:`99887766-5432-1234-9876-${String(seed).padStart(12,'0')}`,
-      tables:[6,7,8], level, elapsed:0, limit:10, version:2, position:0, travel:0, events:[] };
+      tables:[[1],[10],[6],[6,7,8]][seed%4], level, elapsed:0, limit:10, version, position:0, travel:0, events:[] };
     const course=runnerCourse(run);
+    assert.equal(course.length, version === 2 ? (level === 3 ? 5 : 4) : 5 + level);
+    assert.equal(new Set(course.map(gate => gate.table*11 + gate.factor)).size,course.length);
+    if (version === RUNNER_VERSION) assert.equal(course.flatMap(gate => gate.road)
+      .filter(prop => prop.kind === 'trap').length, [6,13,16][level-1]);
     let state=restoreRunner(run,course);
     let track=newTrack();
     const action = event => {

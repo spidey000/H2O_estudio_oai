@@ -1,9 +1,9 @@
-import { RUNNER_NAME, RUNNER_KEY, RUNNER_PATH, runnerCourse, runnerEvent, restoreRunner, runnerAttempts, runnerRoad, neededReinforcements } from './runner-model.js';
+import { RUNNER_NAME, RUNNER_KEY, RUNNER_PATH, RUNNER_VERSION, continuousSteering, runnerCourse, runnerEvent, restoreRunner, runnerAttempts, runnerRoad, neededReinforcements } from './runner-model.js';
 import { runnerFallback } from './runner-fallback.js';
 import { runnerOverlays } from './runner-overlays.js';
 import { recruitmentFrame } from './runner-formation.js';
 import { driveX, LEGACY_LANE_WIDTH, MAX_STEER, ROAD_HALF, steerCm } from './runner-road.js';
-import { APPROACH, SPEED, TRAVEL, newTrack, recordTravel, roadFrame } from './runner-track.js';
+import { APPROACH, SPEED, TRAVEL, phaseTravel, newTrack, recordTravel, roadFrame } from './runner-track.js';
 
 const difficulty = ['Inicial', 'Avanzado', 'Experto'];
 const numberList = new Intl.ListFormat('es', { type: 'conjunction' });
@@ -119,7 +119,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     controls.querySelector('.runner-instruction').textContent = note;
   }
 
-  const limitX = () => run?.version === 2 ? MAX_STEER/100 : LEGACY_LANE_WIDTH;
+  const limitX = () => continuousSteering(run?.version) ? MAX_STEER/100 : LEGACY_LANE_WIDTH;
   const setSteering = value => {
     targetX = Math.max(-limitX(),Math.min(limitX(),value));
     const slider = controls.querySelector('.runner-steering input');
@@ -152,7 +152,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
       const road = runnerRoad(gate, state);
       const object = road[state.road];
       const delta = state.delta ? ` · ${state.delta > 0 ? '+' : '−'}${Math.abs(state.delta)} soldados` : '';
-      panel.innerHTML = `<p class="runner-road-alert" role="status">${roadNames[object.kind]} · ${object.continuous ? `carril ${object.lane+1} de 6` : laneNames[object.lane]}${delta}</p>`;
+      panel.innerHTML = `<p class="runner-road-alert" data-road-index="${state.road}" role="status">${roadNames[object.kind]} · ${object.continuous ? `carril ${object.lane+1} de 6` : laneNames[object.lane]}${delta}</p>`;
       renderSteering(driveInstruction);
     } else if (atGate() && !deciding()) {
       panel.innerHTML = '<p class="runner-road-alert" role="status">Portales a la vista</p>';
@@ -207,7 +207,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     if (event.type === 'drive' || event.type === 'answer') overlays.change(delta,distance,teamX);
     if (state.phase === 'battle') battleLosses(Math.min(state.before,gate.drones),true);
     ({ run, state } = next);
-    if (run.version === 2) run = { ...run, position: steerCm(teamX) };
+    if (continuousSteering(run.version)) run = { ...run, position: steerCm(teamX) };
     phaseTime = 0;
     if (phaseChanged) {
       gateTime = 0;
@@ -247,7 +247,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
       return;
     }
     const elapsed = Math.min(3600000, Math.floor(gateTime));
-    if (run.version === 2) {
+    if (continuousSteering(run.version)) {
       const position = steerCm(teamX);
       const travel = Math.floor(phaseTime);
       if (run.position !== position || run.travel !== travel || deciding() && elapsed > run.elapsed) {
@@ -274,14 +274,14 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
       return;
     }
     const phase = state.phase;
-    const length = TRAVEL[phase];
+    const gate = course[state.index];
+    const length = phaseTravel(phase, gate);
     if (!length || phase === 'retreat' && state.detour) return;
     phaseTime = Math.min(phaseTime + step, length / SPEED);
     distance = track.distance + Math.min(length, phaseTime * SPEED);
     if (phaseTime < length / SPEED) return;
-    const gate = course[state.index];
     if (phase === 'gate') render(true);
-    else if (driving()) commit({ type: 'drive', value: run.version === 2 ? steerCm(teamX) : Math.round(teamX/LEGACY_LANE_WIDTH)+1 });
+    else if (driving()) commit({ type: 'drive', value: continuousSteering(run.version) ? steerCm(teamX) : Math.round(teamX/LEGACY_LANE_WIDTH)+1 });
     else if (phase === 'rally') commit({ type: needsRescue(gate) ? 'detour' : 'fight' });
     else if (phase === 'retreat') commit({ type: 'rescue' });
     else commit({ type: 'continue' });
@@ -344,7 +344,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     const enemyZ = phase === 'battle' ? -10.6 + 10.1*Math.min(1,battleTime/.6) :
       -20.6 + phaseTime*SPEED - (phase === 'feedback' ? TRAVEL.feedback : 0);
     const drones = enemyVisible ? gate.drones - lost : 0;
-    const points = paint({ phase, distance, teamX, moving, ...world,
+    const points = paint({ phase, choosing: deciding(), distance, teamX, moving, ...world,
       troops, recruitment, drones, battleTime, enemyZ, dt: Math.min(dt,66),
       impacts: overlays.impacts(distance), final: state?.index === course?.length-1 });
     overlays.render(points,formed,drones,recruitment.incoming,active());
@@ -363,7 +363,7 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     event.preventDefault();
     const settings = new FormData(event.target);
     if (!tables.length || ![1,2,3].includes(Number(settings.get('level'))) || Number(settings.get('level')) > maxLevel) return;
-    run = { id: crypto.randomUUID(), tables, level: Number(settings.get('level')), limit: Number(settings.get('limit')), elapsed: 0, events: [], version: 2, position: 0, travel: 0 };
+    run = { id: crypto.randomUUID(), tables, level: Number(settings.get('level')), limit: Number(settings.get('limit')), elapsed: 0, events: [], version: RUNNER_VERSION, position: 0, travel: 0 };
     course = runnerCourse(run);
     state = restoreRunner(run, course);
     track = newTrack();
@@ -382,11 +382,13 @@ export function mountRunner(root, { tables, maxLevel, saved, save, paused }) {
     const actionId = button.dataset.runner;
     if (actionId === 'resume' && lobby && run && state) {
       lobby = false;
-      phaseTime = run.version === 2 ? Math.min(run.travel ?? 0,(TRAVEL[state.phase] ?? 0)/SPEED) : state.phase === 'gate' ? approachDuration : 0;
+      const continuous = continuousSteering(run.version);
+      const length = phaseTravel(state.phase, course[state.index]) ?? 0;
+      phaseTime = continuous ? Math.min(run.travel ?? 0,length/SPEED) : state.phase === 'gate' ? approachDuration : 0;
       if (state.phase === 'gate' && (run.elapsed || phaseTime >= approachDuration-1)) phaseTime = approachDuration;
       gateTime = run.elapsed;
       distance = track.distance + phaseTime*SPEED;
-      targetX = teamX = run.version === 2 ? driveX(run.position ?? 0,true) : driveX(run.events.findLast(event => event.type === 'drive')?.value ?? 1,false);
+      targetX = teamX = continuous ? driveX(run.position ?? 0,true) : driveX(run.events.findLast(event => event.type === 'drive')?.value ?? 1,false);
       render(true);
     } else if (actionId === 'lobby') {
       lobby = true;

@@ -1,7 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { get, put, BlobError, BlobPreconditionFailedError } from '@vercel/blob';
 import { cleanAttempt, validAttempt, exerciseKey, TABLES, DEFAULT_MATH_SECONDS, validMathSeconds } from '../public/model.js';
-import { RUNNER_KEY, cleanRunner, runnerCourse, runnerAttempts } from '../public/runner-model.js';
+import { RUNNER_KEY, cleanRunner, continuousSteering, runnerCourse, runnerAttempts } from '../public/runner-model.js';
 import { ENGLISH_ACTIVITIES, validEnglishAnswer } from '../public/english.js';
 import { STUDY_ACTIVITIES, studyActivity, textItem } from '../public/curriculum.js';
 
@@ -130,7 +130,7 @@ function newerRunner(previous, next) {
   if (previous.version !== next.version || previous.events.length > next.events.length || previous.events.some((event, index) =>
     JSON.stringify(event) !== JSON.stringify(next.events[index]))) return false;
   if (next.events.length > previous.events.length) return true;
-  if (next.version !== 2) return next.elapsed > previous.elapsed;
+  if (!continuousSteering(next.version)) return next.elapsed > previous.elapsed;
   if (next.elapsed !== previous.elapsed) return next.elapsed > previous.elapsed;
   if (next.travel !== previous.travel) return next.travel > previous.travel;
   return next.position !== previous.position && next.updated > previous.updated;

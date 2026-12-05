@@ -58,6 +58,7 @@ export function runnerOverlays(layer) {
         if (element.hidden) return;
         const name=String(sign.value);
         if (element.textContent!==name) element.textContent=name;
+        element.style.setProperty('--forecast-scale',sign.scale);
         pin(element,sign.at);
       });
       const total = String(troops);

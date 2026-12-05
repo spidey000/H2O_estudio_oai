@@ -3,6 +3,8 @@ import { hitsProp, LANES, MAX_STEER } from './runner-road.js';
 export const RUNNER_NAME = 'Carrera de refuerzos';
 export const RUNNER_PATH = '#/matematicas/escudron';
 export const RUNNER_KEY = 'mixed:runner';
+export const RUNNER_VERSION = 3;
+export const continuousSteering = version => version === 2 || version === RUNNER_VERSION;
 
 const tableNumbers = Array.from({ length: 10 }, (_, index) => index + 1);
 const startTroops = 12;
@@ -21,10 +23,11 @@ function randomFor(seed) {
 
 export function runnerCourse({ id, tables, level, version }) {
   const random = randomFor(id);
-  const continuous = version === 2;
+  const continuous = continuousSteering(version);
+  const compact = version === RUNNER_VERSION;
   const lanes = continuous ? LANES : 3;
   const gates = [];
-  const count = level === 3 ? 5 : 4;
+  const count = compact ? 5 + level : level === 3 ? 5 : 4;
   const pool = tables.flatMap(table => tableNumbers.map(factor => ({ table, factor })));
   const firstTable = tables[random(tables.length)];
   for (let index = 0; index < count; index++) {
@@ -39,9 +42,14 @@ export function runnerCourse({ id, tables, level, version }) {
     const road = [
       { kind: index % 2 ? 'rubble' : 'car', lane: random(lanes), amount: 2 + Number(level > 1) },
       { kind: 'pod', lane: random(lanes), amount: 2 + random(3) },
-      ...(level > 1 || continuous && index > 0 ? [{ kind: 'trap', lane: random(lanes), amount: level + 1 }] : [])
+      ...(compact || level > 1 || continuous && index > 0 ? [{ kind: 'trap', lane: random(lanes), amount: level + 1 }] : [])
     ];
-    gates.push({ ...question, product, answers, road: continuous ? road.map(prop => ({ ...prop, continuous })) : road, flipped: level === 3 && random(2) === 1, drones: 0 });
+    if (compact && (level === 3 || level === 2 && index > 0)) {
+      const lane = (road.at(-1).lane + 1 + random(lanes - 1)) % lanes;
+      road.push({ kind: 'trap', lane, amount: level + 1 });
+    }
+    gates.push({ ...question, product, answers, road: continuous ? road.map(prop => ({ ...prop, continuous })) : road,
+      ...(compact ? { compact } : {}), flipped: level === 3 && random(2) === 1, drones: 0 });
   }
   gates[1].drones = startTroops + gates[0].product + Math.floor((gates[1].product - 1) / 2);
   const remaining = gates.reduce((total, gate) => total + gate.product, startTroops - gates[1].drones);
@@ -126,7 +134,8 @@ export function runnerEvent(run, course, state, event) {
   if (run.events.length >= maxEvents) return null;
   const next = transition(state, event, course, run.limit);
   if (!next) return null;
-  return { state: next, run: { ...run, events: [...run.events, event], elapsed: 0, ...(run.version === 2 ? { travel: 0 } : {}) } };
+  return { state: next, run: { ...run, events: [...run.events, event], elapsed: 0,
+    ...(continuousSteering(run.version) ? { travel: 0 } : {}) } };
 }
 
 export function cleanRunner(value) {
@@ -137,13 +146,14 @@ export function cleanRunner(value) {
       !Array.isArray(value.events) || value.events.length > maxEvents ||
       !value.events.every(event => event && typeof event.type === 'string')) return null;
   const { id, tables, level, limit, elapsed, updated, version, position, travel } = value;
-  if (version !== undefined && version !== 2 || version === 2 &&
+  const continuous = continuousSteering(version);
+  if (version !== undefined && !continuous || continuous &&
       (!isInteger(position ?? 0, -MAX_STEER, MAX_STEER) || !isInteger(travel ?? 0, 0, 10000))) return null;
   const events = value.events.map(({ type, value, ms }) => ({
     type, ...(['drive', 'answer'].includes(type) ? { value } : {}), ...(type === 'answer' ? { ms } : {})
   }));
   const run = { id, tables, level, limit, elapsed, events, updated,
-    ...(version === 2 ? { version, position: position ?? 0, travel: travel ?? 0 } : {}) };
+    ...(continuous ? { version, position: position ?? 0, travel: travel ?? 0 } : {}) };
   return restoreRunner(run, runnerCourse(run)) ? run : null;
 }
 
