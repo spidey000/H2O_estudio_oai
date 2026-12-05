@@ -6,6 +6,7 @@ import { EXAMS, examPath, examProgress } from './exams.js';
 import { renderExamCard, renderExamPath, renderSimulationAnswers } from './exam-view.js';
 import { renderMathPractice, updateMathProgress, updateMathCard, updateMathEntry } from './practice-view.js';
 import { mountRunner, runnerLink, RUNNER_KEY, RUNNER_NAME, RUNNER_PATH } from './runner-view.js';
+import { challengeLabels, runnerLearning, runnerQuestionSolution } from './runner-challenges.js';
 import { reactor, renderStarkHeader } from './stark-ui.js';
 import { activityArtwork, artwork, backLink, bedroomVocabulary, briefing, lessonArtwork, reactorStack, roundSegments, workshopArtwork } from './mission-ui.js';
 
@@ -697,12 +698,12 @@ function renderHistory(entries) {
     const english = entry.subject === 'ingles';
     const item = entry.item ? textItem(entry.mode, entry.item) : null;
     const [left, right] = entry.flipped ? [entry.factor, entry.table] : [entry.table, entry.factor];
-    const solution = item ? item.solution : `${left} × ${right} = ${entry.table * entry.factor}`;
+    const solution = item ? item.solution : entry.challenge ? runnerQuestionSolution(entry) : `${left} × ${right} = ${entry.table * entry.factor}`;
     const lesson = LESSONS[entry.lesson]?.label ?? (english ? ENGLISH_LESSON.label : `Tabla del ${entry.table}`);
     const answer = item ? describeEnglishAnswer(item, entry.answer) : entry.answer;
     return `<article class="history-row${english ? ' language-history' : ''}">
       <span class="result-icon ${entry.correct ? 'correct' : 'wrong'}" aria-label="${entry.correct ? 'Acierto' : 'Error'}">${icon(entry.correct ? 'check' : 'cross', 17)}</span>
-      <div class="history-equation"><strong${english ? ' lang="en"' : ''}>${solution}</strong><small>${lesson} · ${LEVELS[(entry.level ?? 1) - 1]} · ${activityFor(entry.mode).label}${entry.mode === 'runner' ? ' · Selección' : ''}</small></div>
+      <div class="history-equation"><strong${english ? ' lang="en"' : ''}>${solution}</strong><small>${lesson} · ${LEVELS[(entry.level ?? 1) - 1]} · ${activityFor(entry.mode).label}${entry.challenge ? ` · ${challengeLabels[entry.challenge.type]}` : entry.mode === 'runner' ? ' · Selección' : ''}</small></div>
       <span class="history-answer ${entry.correct ? 'correct' : 'wrong'}">${entry.correct ? 'Acierto' : entry.answer === null ? 'Tiempo agotado' : `Respuesta: ${answer}`}</span>
       <span class="history-time">${icon('clock', 15)} ${seconds(entry.ms)} · +${earnedPoints(entry)} pts</span>
       <time datetime="${new Date(entry.at).toISOString()}">${fullDate.format(entry.at)}</time>
@@ -1140,9 +1141,9 @@ function renderView() {
     document.body.classList.remove('math-training');
     selectors.view.dataset.page = route.page;
     const tables = route.table ? [route.table] : configFor(null, 'mixed').tables;
-    const maxLevel = isReview() || !tables.length ? 3 : Math.min(...tables.map(table => lessonProgress(study.attempts, table).level));
     runner = mountRunner(selectors.view, {
-      tables, maxLevel, saved: study.rounds[RUNNER_KEY], paused: () => menuOpen || selectors.dialog.open,
+      tables, learning: () => runnerLearning(study.attempts,tables,Date.now()),
+      saved: study.rounds[RUNNER_KEY], paused: () => menuOpen || selectors.dialog.open,
       save(run, attempt) {
         saveRound(run, RUNNER_KEY);
         if (attempt) record(attempt);

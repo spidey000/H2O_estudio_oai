@@ -1,4 +1,4 @@
-import { battleStrength, runnerRoad } from './runner-model.js';
+import { battlePower, battleStrength, gateTimeLimit, portalResult, runnerRoad } from './runner-model.js';
 import { gatePod, RECRUIT_DISTANCE } from './runner-formation.js';
 import { hitsProp, propX } from './runner-road.js';
 
@@ -18,18 +18,27 @@ export const TRAVEL = {
   road: ROAD_STEP, detour: ROAD_STEP, gate: APPROACH, crossing: CROSSING_LENGTH,
   feedback: 15, rally: 10, battle: 24, retreat: 8
 };
-export const phaseTravel = (phase, gate) => phase === 'road' && gate?.compact ? 14 : TRAVEL[phase];
+export function phaseTravel(phase,gate) {
+  if (phase==='road' && gate?.compact) return 14;
+  if (phase==='feedback' && gate?.template) return 26;
+  return TRAVEL[phase];
+}
+export const runnerSpeed = gate => SPEED * (gate?.speed ?? 1);
+export const portalDistance = gate => gate?.template
+  ? gateTimeLimit(gate)*runnerSpeed(gate)*gate.approachRate : MOVING_APPROACH;
+export const answerTravel = gate => portalDistance(gate)+WAIT_AT_CROSSING;
 
-const crossingAt = (at, gate) => ({ at, pods: gate.table, answers: gate.answers, unlockedAt: null });
+export const portalLabels = gate => gate.expressions?.map(({table,factor})=>`${table} × ${factor}`) ?? gate.answers;
+const crossingAt = (at, gate) => ({ at, pods:gate.shieldLayers ? 0 : gate.table, answers:portalLabels(gate), unlockedAt:null });
 const roadAhead = (road, at, step) => road.map((prop, index) => ({ ...prop, at: at + (index + 1) * step }));
 
 export function newTrack() {
   return { distance: 0, passed: [], batches: [], portal: null, coreAt: null };
 }
 
-export function recordTravel(track, state, gate, event, final = false) {
+export function recordTravel(track, state, gate, event, final = false, nextState) {
   const phase = state.phase;
-  const length = event.type === 'answer' ? APPROACH + CROSSING_LENGTH : phaseTravel(phase, gate);
+  const length = event.type === 'answer' ? answerTravel(gate) : phaseTravel(phase, gate);
   const distance = track.distance + length;
   const passed = track.passed.filter(prop => distance - prop.at <= BEHIND_CAMERA);
   const batches = track.batches.filter(batch => distance - batch.at < RECRUIT_DISTANCE);
@@ -45,18 +54,21 @@ export function recordTravel(track, state, gate, event, final = false) {
         pods: [{ at: distance, x: propX(object) }] });
     }
     if (phase === 'road' && state.road === road.length - 1) {
-      portal = crossingAt(distance + APPROACH + GATE_GAP, gate);
+      portal = crossingAt(distance + portalDistance(gate), gate);
     }
   } else if (event.type === 'answer') {
-    if (event.value === gate.product) {
-      portal = { ...portal, unlockedAt: distance };
-      batches.push({ at: distance, before: state.troops, amount: gate.product,
+    const {reward,loss}=portalResult(gate,state.troops,event.value);
+    if (reward) {
+      const groups=gate.expressions?.find(({table,factor})=>table*factor===event.value)?.table;
+      portal = { ...portal, pods: groups ?? portal.pods, unlockedAt: distance };
+      batches.push({ at: distance, before: state.troops, amount:reward,
         pods: Array.from({ length: portal.pods }, (_, index) => gatePod(index, portal.pods, portal.at)) });
     }
     if (final) {
-      const reinforced = state.troops + (event.value === gate.product ? gate.product : 0);
-      const rescue = reinforced <= battleStrength(gate,reinforced) ? gate.detour.length * TRAVEL.detour + TRAVEL.rally : 0;
-      coreAt = distance + TRAVEL.feedback + TRAVEL.rally + rescue + TRAVEL.battle + CORE_FINISH_GAP;
+      const reinforced = state.troops+reward-loss;
+      const enemy = nextState ? battlePower(nextState) : battleStrength(gate,reinforced);
+      const rescue = reinforced <= enemy ? gate.detour.length * TRAVEL.detour + TRAVEL.rally : 0;
+      coreAt = distance + phaseTravel('feedback',gate) + TRAVEL.rally + rescue + TRAVEL.battle + CORE_FINISH_GAP;
     }
   } else if (final && event.type === 'fight') {
     coreAt = distance + TRAVEL.battle + CORE_FINISH_GAP;
@@ -70,18 +82,18 @@ export function roadFrame(track, state, gate, distance, nextGate) {
   const next = isRoad ? runnerRoad(gate, state).slice(state.road) : [];
   const step = phaseTravel(phase, gate);
   const ahead = phase === 'road'
-    ? crossingAt(track.distance + next.length * step + APPROACH + GATE_GAP, gate)
+    ? crossingAt(track.distance + next.length * step + portalDistance(gate), gate)
     : null;
   const current = ahead ?? track.portal;
   let nextStart;
   if (nextGate && (phase === 'feedback' && !gate.drones || phase === 'battle' && state.troops > 0)) {
     nextStart = track.distance + step;
   } else if (nextGate?.compact && !gate.drones && (phase === 'road' || phase === 'gate')) {
-    nextStart = current.at + WAIT_AT_CROSSING + TRAVEL.feedback;
+    nextStart = current.at+WAIT_AT_CROSSING+phaseTravel('feedback',gate);
   }
   const nextStep = phaseTravel('road', nextGate);
   const following = nextStart !== undefined && nextGate.compact
-    ? crossingAt(nextStart + nextGate.road.length * nextStep + APPROACH + GATE_GAP, nextGate)
+    ? crossingAt(nextStart + nextGate.road.length * nextStep + portalDistance(nextGate), nextGate)
     : null;
   const props = [
     ...track.passed,
@@ -98,6 +110,7 @@ export function roadFrame(track, state, gate, distance, nextGate) {
     return { x: pod.x, z: distance - pod.at, age: supplyPortal.unlockedAt === null ? -1 : distance - supplyPortal.unlockedAt };
   }) : [];
   const visibleCrossing = crossing => crossing && { z: distance - crossing.at, pods: crossing.pods, answers: crossing.answers };
-  const core = track.coreAt === null ? null : { z: distance - track.coreAt, shutDown: phase === 'complete' };
+  const core = track.coreAt === null ? null : { z: distance - track.coreAt, shutDown: phase === 'complete',
+    ...(state?.protection ? {shield:state.shield} : {}) };
   return { objects: props, supply, portal: visibleCrossing(portal), upcoming: visibleCrossing(upcoming), core };
 }

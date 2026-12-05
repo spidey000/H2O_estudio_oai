@@ -1,10 +1,10 @@
 # H2O Studio · Juegos de multiplicaciones
 
-**Versión 3.0 · 3 de diciembre de 2026**
+**Versión 4.0 · 5 de diciembre de 2026**
 
 **Público:** Hugo, 8 años, con las tablas del 1 al 10 que seleccione en Matemáticas.
 
-**Estado:** plan de diseño. Carrera de refuerzos está implementada en 3D en H2O. [Abrir el juego](https://h2oestudiooai.vercel.app/#/matematicas/escudron)
+**Estado:** Carrera de refuerzos implementada en Babylon.js con cinco tipos de reto. [Abrir el juego](https://h2oestudiooai.vercel.app/#/matematicas/escudron)
 
 ## Alcance
 
@@ -16,22 +16,37 @@ La referencia de ritmo y controles es *Count Control Legends*, de Jungle Tavern.
 
 J.A.R.V.I.S. guía a un escuadrón de Iron Man por una ciudad dañada por los drones de Ultrón. El objetivo es cruzar las avenidas entre rascacielos, rescatar refuerzos de los pods y llegar con suficientes soldados para desactivar un núcleo de Ultrón.
 
-- **Siete cruces en Inicial, ocho en Avanzado y nueve en Experto.** Cada cruce tiene **dos portales físicos**, uno a cada lado. Hugo elige uno por cruce y resuelve una multiplicación.
-- Inicial tiene tres batallas y Avanzado y Experto tienen cuatro. Las patrullas aparecen cada dos cruces en la primera parte del recorrido y el núcleo de Ultrón espera al final. Las partidas guardadas conservan su recorrido al reanudarse.
+- **Cinco cruces en Inicial, ocho en Avanzado y once en Experto.** Cada cruce tiene **dos portales físicos**, uno a cada lado. Hugo elige uno por cruce y resuelve una multiplicación.
+- Inicial tiene una patrulla, Avanzado dos y Experto tres. Cada misión termina contra el núcleo de Ultrón. El reactor luminoso del control inferior dirige la formación.
 - El grupo avanza solo. Arrastrar en horizontal mueve el escuadrón. En escritorio se puede usar el puntero o las flechas. Un control de dos botones grandes permite elegir el portal sin arrastrar. Todos los métodos aplican las mismas reglas.
 - La cámara se coloca detrás y por encima del grupo. El contador visible muestra los soldados activos. **Próximo combate** anticipa el número de drones al salir del cruce anterior.
 - El recorrido acorta la distancia entre obstáculos para mantener el ritmo con más cruces. Entre cruces hay decisiones de conducción y recogidas.
 
-## 2. Dos portales, una multiplicación
+## 2. Retos matemáticos en marcha
 
-1. **Ver.** La misma operación aparece en una franja legible sobre ambos carriles. Cada portal muestra un resultado distinto en el mismo estilo. Por ejemplo, **3 × 4** arriba, **12** a un lado y **15** al otro.
-2. **Elegir.** En Inicial y Experto el grupo se detiene antes de la línea y el límite de tiempo es configurable. En Avanzado aparece la operación cinco segundos antes de llegar al portal y la formación sigue en marcha.
-3. **Resolver.** En Avanzado se toma el portal por el que pasa la formación. Tocar el número orienta al grupo, con posibilidad de cambiar de lado hasta el cruce. El paso por el centro cuenta como cruce sin portal. La solución cambia de lado a lo largo de la partida. Los números son legibles y distinguibles sin depender del color.
-4. **Continuar.** Un acierto abre el depósito de pods y añade tantos soldados como indique el producto. Si Hugo falla, J.A.R.V.I.S. enseña **3 × 4 = 12** y puede mostrar tres grupos de cuatro. Conserva su escuadrón y sigue por un tramo despejado, sin los 12 refuerzos. Agotar el tiempo omite el refuerzo y se registra como «Tiempo agotado», sin una respuesta elegida.
+El escuadrón avanza en los tres niveles. La operación aparece al aproximarse. Hugo puede arrastrar, usar el reactor, pulsar las flechas o tocar un portal para orientarse. La alineación al cruzar la puerta confirma la respuesta. Pasar por el centro registra «Cruce sin portal» sin crear un intento matemático. La corrección aparece durante el siguiente tramo.
 
-El generador toma una tabla habilitada y un factor del 1 al 10. Crea un distractor distinto y plausible, por ejemplo el producto del mismo factor por el multiplicador vecino si sigue entre 1 y 10. Con **1 × 1** puede mostrar **1** y **2**. Distribuye las soluciones entre ambos lados con una semilla reproducible y un orden impredecible y evita asociar la solución sistemáticamente con el número mayor, el menor o un color.
+| Reto | Ejemplo | Efecto |
+| --- | --- | --- |
+| Portal de resultado | 3 × 4 con 12 y 15 | El acierto abre pods con 12 soldados. El error aplica la penalización del nivel. |
+| Factor desaparecido | 7 × ? = 42 con 6 y 8 | El acierto añade 42 soldados. En Inicial se habilita tras tres portales de resultado acertados en una partida o cinco operaciones dominadas en el historial. En Experto el hueco puede cambiar de lado. |
+| Fabricación Stark | Cuatro cápsulas con tres armaduras en cada una | En Inicial se dibuja cada grupo con fichas que se pueden contar. Avanzado y Experto muestran el número de pods y armaduras. Los modelos de los cofres se abren al acertar. |
+| Superioridad numérica | 4 × 8 frente a 5 × 7 | Cada portal aporta su producto. El mayor cuenta como acierto. En Experto se eligen productos próximos y se muestran ambos cálculos después del cruce. |
+| Escudo de Ultrón | Una operación por capa | Cada acierto desactiva una capa. Las capas restantes reducen la eficacia del ataque al núcleo. |
 
-**Inicial** ofrece una pausa sin límite y apoyo de grupos iguales. La corrección se muestra mientras el escuadrón avanza. En Inicial y Experto se puede activar un cronómetro. Los relojes se pausan si se interrumpe el juego y conservan el tiempo restante al reanudar. La elección entre dos puertas mide reconocimiento. Una prueba escrita opcional con el teclado integrado puede seguir disponible como actividad de repaso con su propia métrica.
+| Parámetro | Inicial | Avanzado | Experto |
+| --- | --- | --- | --- |
+| Cruces | 5 | 8 | 11 |
+| Patrullas antes del núcleo | 1 | 2 | 3 |
+| Tiempo de aproximación | 12 s | 8 s, o 10 s para operaciones a repasar | 5 s |
+| Velocidad de conducción | ×0,7 | ×1 | ×1,2 |
+| Penalización en un portal incorrecto | 0% | 10% | 20% |
+| Capas de escudo | 1 | 2 | 3 |
+| Protección por capa | 20% | 25% | 30% |
+
+El generador toma únicamente tablas habilitadas y factores del 1 al 10. Genera distractores con el factor vecino y distribuye el lado correcto por semilla. Los cuatro retos de calle tienen pesos 65/5/30/0, 40/20/20/20 y 30/30/10/30. En Inicial los retos de factor bloqueados se convierten en portales de resultado. El escudo reserva los últimos cruces de la ruta.
+
+La ficha de dominio se congela al comenzar la partida y usa pesos 50/30/20 para operaciones que requieren repaso, se están aprendiendo y ya se dominan. Un error programa la misma operación de dos a cuatro cruces después si queda un hueco. En una nueva partida, los errores recientes y las operaciones con cuatro días sin repasar vuelven a tener prioridad. Los cruces son continuos y el progreso exacto se conserva al abrir ajustes, cambiar de pestaña o reanudar.
 
 ## 3. Pods, coches y trampas
 
@@ -43,7 +58,7 @@ El generador toma una tabla habilitada y un factor del 1 al 10. Crea un distract
 
 ## 4. Batallas y equilibrio
 
-Las patrullas y el núcleo final parten de una fuerza que depende de la semilla y la dificultad. Antes de anunciar la batalla se añade una parte de los refuerzos excedentes al bando enemigo. Así, los aciertos y los pods mejoran el margen de Hugo y las batallas reducen la formación hasta dejar pocos supervivientes. **Cada dron desactiva a un soldado aliado al ser neutralizado**. Si caen todos los aliados, se muestra «Misión fallida» con el resumen y la opción de reintentar. El combate comienza al llegar a la patrulla y se resuelve mientras avanza el escuadrón. Si hace falta un pod, J.A.R.V.I.S. toma antes el desvío de rescate.
+Las patrullas y el núcleo final parten de una fuerza que depende de la semilla y la dificultad. Antes de anunciar la batalla se añade una parte de los refuerzos excedentes al bando enemigo. Así, los aciertos y los pods mejoran el margen de Hugo y las batallas reducen la formación hasta dejar pocos supervivientes. En las patrullas cada dron neutraliza a un aliado. El escudo conserva un porcentaje de la fuerza del núcleo y hace falta un ejército mayor para vencerlo. Los dos contadores reflejan sus bajas reales. Si caen todos los aliados, se muestra «Misión fallida» con el resumen y la opción de reintentar. El combate comienza al llegar a la patrulla y se resuelve mientras avanza el escuadrón. Si hace falta un pod, J.A.R.V.I.S. toma antes el desvío de rescate.
 
 | Situación | Resultado esperado |
 | --- | --- |
@@ -150,12 +165,12 @@ La asociación de una operación con su resultado se guarda como evidencia de em
 1. **Probar el ciclo en gris.** Construir un cruce doble y una patrulla para comprobar lectura, elección, pods, pérdidas y recuperación. Completar un nivel de cuatro cruces y dos batallas antes de ampliar el catálogo.
 2. **Vestir el nivel urbano.** Integrar rascacielos, coches, escombros, pods y siluetas diferenciadas. Revisar a 320, 360 y 390 px en vertical, con toque, teclado y movimiento reducido. Comprobar que la calle se puede leer y que los dos portales se ven con tiempo.
 3. **Probar con Hugo.** Pedirle que explique qué multiplicó, por qué su escuadrón creció y qué haría si llega con pocos soldados. Observar si puede escoger un portal con comodidad, reconocer una trampa y remontar un fallo. Ajustar si pierde el control al mismo tiempo que lee o si el paso directo funciona igual aunque falle un portal.
-4. **Ampliar los recorridos a siete, ocho y nueve cruces.** Repetir las pruebas de equilibrio con una sola tabla, incluida la del 1, con tablas mezcladas y con varias semillas. Mantener el ritmo y la ventaja de acertar.
+4. **Verificar los recorridos de cinco, ocho y once cruces.** Repetir las pruebas de equilibrio con una sola tabla, incluida la del 1, con tablas mezcladas y con varias semillas. Mantener el ritmo y la ventaja de acertar.
 5. **Revisar cada entrega y semanalmente tras la primera versión jugable.** Repetir la matriz de abajo en una copia de prueba o en modo Administrador. Registrar versión, dispositivo, semilla, pasos y resultado. Ante un fallo, reproducirlo, corregirlo y repetir la prueba afectada antes de dar la entrega por revisada.
 
 | Prueba | Criterio de aceptación |
 | --- | --- |
-| Cruces | Siete, ocho o nueve según el nivel de una partida nueva. Dos portales legibles por cruce y exactamente una opción correcta. En Avanzado el escuadrón sigue en marcha y la posición al cruzar decide el resultado. |
+| Cruces | Cinco, ocho u once según el nivel de una partida nueva. Dos portales legibles por cruce y exactamente una opción correcta. El escuadrón sigue en marcha en los tres niveles y la posición al cruzar decide el resultado. |
 | Tiempo y ayudas | El reloj se pausa con la app. Cada corrección muestra la cuenta real. Un tiempo agotado conserva las tropas y queda identificado por separado. |
 | Conducción | El indicador de peligro coincide con la colisión, los escombros y coches se pueden esquivar y cada impacto se aplica una sola vez. |
 | Batalla | Con semilla y recorrido iguales, una patrulla conserva su fuerza. Tras una victoria quedan pocos supervivientes. Probar rescate, empate, derrota y reinicio. |

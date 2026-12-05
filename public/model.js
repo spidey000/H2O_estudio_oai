@@ -1,5 +1,6 @@
 import { ENGLISH_ACTIVITIES, ENGLISH_BANK, ENGLISH_LESSON, englishItem, validEnglishAnswer, correctEnglishAnswer } from './english.js';
 import { SUBJECTS as TEXT_SUBJECTS, LESSONS, studyActivity, textItem } from './curriculum.js';
+import { validRunnerQuestion, runnerQuestionResult } from './runner-challenges.js';
 
 export const DEFAULT_MATH_SECONDS = 7;
 export const MAX_MATH_SECONDS = 120;
@@ -185,6 +186,9 @@ export function validAttempt(attempt) {
   return attempt.subject === undefined &&
     TABLES.includes(attempt.table) && (Object.hasOwn(EXERCISES, attempt.mode) || attempt.mode === 'runner') &&
     TABLES.includes(attempt.factor) && typeof attempt.flipped === 'boolean' &&
+    (attempt.challenge === undefined || attempt.mode === 'runner' && validRunnerQuestion(attempt.challenge) &&
+      [0,1].includes(attempt.hintsUsed) &&
+      (!attempt.challenge.other || attempt.table*attempt.factor>attempt.challenge.other.table*attempt.challenge.other.factor)) &&
     (attempt.answer === null ? attempt.mode !== 'runner' && validMathSeconds(attempt.ms / 1000) :
       Number.isInteger(attempt.answer) && attempt.answer >= 0 && attempt.answer <= 999);
 }
@@ -195,8 +199,12 @@ export function cleanAttempt(attempt) {
     const question = textItem(mode, item);
     return { id, round, subject, lesson, mode, item, answer, ms, at, level: question.level, ...(roundSize ? { roundSize } : {}), correct: correctEnglishAnswer(question, answer) };
   }
-  const { id, round, table, mode, factor, flipped, answer, ms, at, level, roundSize } = attempt;
-  return { id, round, table, mode, factor, flipped, answer, ms, at, level: level ?? 1, ...(roundSize ? { roundSize } : {}), correct: answer === table * factor };
+  const { id, round, table, mode, factor, flipped, answer, ms, at, level, roundSize, challenge, hintsUsed } = attempt;
+  const prompt = challenge && {type:challenge.type,
+    ...(challenge.missing!==undefined ? {missing:challenge.missing} : {}),
+    ...(challenge.other ? {other:{table:challenge.other.table,factor:challenge.other.factor}} : {}) };
+  return { id, round, table, mode, factor, flipped, answer, ms, at, level: level ?? 1, ...(roundSize ? { roundSize } : {}),
+    ...(prompt ? {challenge:prompt,hintsUsed} : {}), correct: answer === runnerQuestionResult(attempt) };
 }
 
 export const LEVELS = ['Inicial', 'Avanzado', 'Experto'];

@@ -1,5 +1,5 @@
 import { ROAD_HALF } from './runner-road.js';
-import { formationSlot, MAX_ALLIES, podOpening } from './runner-formation.js';
+import { formationSlot, MAX_ALLIES, podOpening, UNIT_SCALE } from './runner-formation.js';
 
 const asset = name => Object.assign(new Image(), { src: `/assets/runner/${name}.webp` });
 
@@ -26,11 +26,11 @@ function glow(ctx, x, y, radius, color) {
 function armor(ctx, x, y, size, enemy, step) {
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(size, size);
+  ctx.scale(size*UNIT_SCALE,size*UNIT_SCALE);
   ctx.fillStyle = '#070b1199';
   ctx.beginPath(); ctx.ellipse(0, 0, 9, 3, 0, 0, Math.PI * 2); ctx.fill();
-  const plating = enemy ? '#687383' : '#9d3542';
-  const trim = enemy ? '#a4abba' : '#edac54';
+  const plating = enemy ? '#7785a8' : '#e73354';
+  const trim = enemy ? '#b6c8e8' : '#ffd34f';
   bar(ctx, plating, -5, -12, 4, 11 - step);
   bar(ctx, plating, 1, -12, 4, 11 + step);
   polygon(ctx, '#24212c', [[-8,-22],[8,-22],[6,-10],[0,-8],[-6,-10]]);
@@ -94,7 +94,7 @@ export function runnerFallback(canvas) {
   const images = ['tower-a', 'tower-b'].map(asset);
   const avenue = asset('avenue');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  return ({ distance, teamX, moving, troops, drones, objects, supply, recruitment, enemyZ, impacts }) => {
+  return ({ distance, teamX, moving, troops, drones, objects, supply, recruitment, enemyZ, impacts, core, portal }) => {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width || !height) return { portals: [] };
@@ -114,6 +114,10 @@ export function runnerFallback(canvas) {
       const split = Math.round(avenue.height*.46);
       ctx.drawImage(avenue,sourceLeft,0,sourceWidth,split,0,0,width,horizon+1);
       ctx.drawImage(avenue,sourceLeft,split,sourceWidth,avenue.height-split,0,horizon,width,height-horizon);
+      ctx.save();
+      ctx.globalCompositeOperation='color';
+      bar(ctx,'#526bb180',0,0,width,height);
+      ctx.restore();
       for (const sign of [-1,1]) {
         const depth = (.25 + (distance*.015)% .58) ** 2;
         const [x,y] = point(sign*1.63, depth);
@@ -124,7 +128,7 @@ export function runnerFallback(canvas) {
       }
     } else {
       const sky = ctx.createLinearGradient(0, 0, 0, height * .65);
-      sky.addColorStop(0, '#111827'); sky.addColorStop(.55, '#323647'); sky.addColorStop(1, '#77544e');
+      sky.addColorStop(0, '#164587'); sky.addColorStop(.55, '#577de4'); sky.addColorStop(1, '#b878db');
       bar(ctx, sky, 0, 0, width, height);
       glow(ctx, center, horizon * .74, width * .65, '#ef9d614d');
       for (let i = 0; i < 29; i++) {
@@ -185,6 +189,10 @@ export function runnerFallback(canvas) {
       }
     }
     const depth = z => Math.max(.04,.79+z*.037);
+    if (core?.shield && !core.shutDown && core.z > -22) {
+      const [x,y]=point(0,depth(core.z));
+      for (let layer=0;layer<core.shield;layer++) glow(ctx,x,y-18-layer*7,21+layer*11,'#cc60ff80');
+    }
     for (const { x,z,gain,life } of impacts) {
       if (reduce.matches) break;
       const [px,py] = point(x/ROAD_HALF,depth(z));
@@ -225,8 +233,9 @@ export function runnerFallback(canvas) {
     bar(ctx,vignette,0,0,width,height);
     const label=(side,z) => {
       const [px,py]=point(side,depth(z));
-      return { x:px/width*100, y:(py-40)/height*100 };
+      return { x:px/width*100, y:(py-40*UNIT_SCALE)/height*100 };
     };
-    return { portals: [], team: label(teamX/ROAD_HALF,0), enemy: drones ? label(0,enemyZ) : null };
+    const portals=portal && portal.z>-70 ? [-.5,.5].map(side=>label(side,Math.min(-3,portal.z))) : [];
+    return { portals, team: label(teamX/ROAD_HALF,0), enemy: drones ? label(0,enemyZ) : null };
   };
 }

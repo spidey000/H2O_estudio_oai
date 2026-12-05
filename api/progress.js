@@ -127,7 +127,8 @@ function newerRound(previous, next) {
 
 function newerRunner(previous, next) {
   if (previous?.id !== next.id) return !previous || next.updated > previous.updated;
-  if (previous.version !== next.version || previous.events.length > next.events.length || previous.events.some((event, index) =>
+  if (previous.version !== next.version || previous.learning !== next.learning || previous.inverse !== next.inverse ||
+    previous.events.length > next.events.length || previous.events.some((event, index) =>
     JSON.stringify(event) !== JSON.stringify(next.events[index]))) return false;
   if (next.events.length > previous.events.length) return true;
   if (!continuousSteering(next.version)) return next.elapsed > previous.elapsed;

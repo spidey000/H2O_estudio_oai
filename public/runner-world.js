@@ -6,7 +6,7 @@ import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
-import { formationSlot, MAX_ALLIES, podOpening } from './runner-formation.js';
+import { formationSlot, MAX_ALLIES, podOpening, UNIT_SCALE } from './runner-formation.js';
 import { ROAD_HALF, LANE_WIDTH } from './runner-road.js';
 import { animatedModel, runnerAsset, wreckNames, wreckPiece } from './runner-assets.js';
 
@@ -61,18 +61,20 @@ function facade(scene,seed) {
   const texture=new DynamicTexture('Fachada en ruinas',{width:256,height:512},scene,true);
   const paint=texture.getContext();
   const random=randomMaker(seed);
-  paint.fillStyle=seed%2 ? '#373649' : '#3f3944'; paint.fillRect(0,0,256,512);
+  const wall=seed%2 ? '#21579f' : '#6949a4';
+  const stripe=seed%2 ? '#318aaf' : '#9163c4';
+  paint.fillStyle=wall; paint.fillRect(0,0,256,512);
   for (let i=0;i<1900;i++) {
     paint.fillStyle=random()>.5?'#b59d9a24':'#13141e2e'; paint.fillRect(random()*256,random()*512,1+random()*11,1+random()*3);
   }
   for (let row=0;row<13;row++) {
     const y=row*39+6;
-    paint.fillStyle='#827279'; paint.fillRect(0,y+26,256,3);
+    paint.fillStyle=stripe; paint.fillRect(0,y+26,256,4);
     for (let col=0;col<7;col++) {
       const x=col*36+8, bright=random()>.87;
-      paint.fillStyle='#151c29'; paint.fillRect(x-2,y-2,24,24);
-      paint.fillStyle=bright?'#df9f73':random()>.5?'#374355':'#202638'; paint.fillRect(x,y,20,20);
-      paint.fillStyle=bright?'#7e514a':'#74819a'; paint.fillRect(x+10,y,1,20);
+      paint.fillStyle='#131b50'; paint.fillRect(x-2,y-2,24,24);
+      paint.fillStyle=bright?'#ffd272':random()>.5?'#4bacc7':'#23508d'; paint.fillRect(x,y,20,20);
+      paint.fillStyle=bright?'#c86d53':'#76bce1'; paint.fillRect(x+10,y,1,20);
     }
   }
   texture.update(false);
@@ -87,14 +89,15 @@ function combine(scene, anchor, list) {
 
 export function city(scene, wrecks) {
   const random = randomMaker(11784);
-  const base = material(scene,'#45404b');
-  const pavement=material(scene,'#72615d');
-  const steel=material(scene,'#424554');
-  const fracture=material(scene,'#322c34');
-  const lane=material(scene,'#ba9b82',{ glow:.09 });
-  const gold=material(scene,'#dc9c53',{ glow:.15 });
-  const light=material(scene,'#ffa264',{ glow:.8 });
-  const facades=[773,488].map(seed=>material(scene,'#e1c7c2',{texture:facade(scene,seed)}));
+  const base = material(scene,'#344675');
+  const pavement=material(scene,'#aa8cc2');
+  const steel=material(scene,'#3b4385');
+  const fracture=material(scene,'#1c275a');
+  const lane=material(scene,'#c7e6ff',{ glow:.12 });
+  const gold=material(scene,'#ffb83f',{ glow:.24 });
+  const light=material(scene,'#60eeff',{ glow:.82 });
+  const sign=material(scene,'#ed4aa6',{ glow:.28 });
+  const facades=[773,488].map(seed=>material(scene,'#f3edff',{texture:facade(scene,seed)}));
   const length=19;
   const chunks=Array.from({ length:10 }, (_,index) => {
     const anchor=node(scene,`manzana ${index}`);
@@ -122,6 +125,8 @@ export function city(scene, wrecks) {
         if (j===0 && index%2===0) {
           piece(base,x-side*2.7,h*.52,z+.11,.7,1.7,depth*.8).rotation.x=.1;
           piece(pavement,x-side*1.6,h*.82,z,width*.6,.18,depth*.87).rotation.z=side*.16;
+          piece(index%4===0 ? light : sign,x-side*(width*.52),h*.39,z+.85,.08,.19,1.9);
+          piece(gold,x-side*(width*.52),h*.39+.21,z+.85,.08,.06,1.9);
         }
         for (let k=0;k<6;k++) {
           const rubble=piece(k%2?pavement:steel,side*(7.02+random()*2.2),.12,z+(random()-.5)*6,.4+random()*.84,.2+random()*.38,.37+random()*.6);
@@ -364,7 +369,7 @@ export function squad(scene,palette,hostile=false) {
     const hover=variant?.lift && moving ? Math.sin(day*.8+i)*.13 : 0;
     actor.root.position.set(point.x,hover || (actor.model ? 0 : Math.abs(swing)*.065),point.z+clash*Math.sin(day*3+i)*.22);
     actor.root.rotation.y=(point.yaw ?? 0)+(clash ? Math.sin(day*1.8+i)*.23 : 0);
-    actor.root.scaling.setAll(point.scale ?? 1);
+    actor.root.scaling.setAll((point.scale ?? 1)*UNIT_SCALE);
     if (actor.model) {
       const combat=clash>.44;
       const hit=combat && clash>.54 && i%4===1 && (day*.19+i*.13)%1>.68;

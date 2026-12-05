@@ -1,5 +1,6 @@
 import { ROAD_HALF } from './runner-road.js';
 export const MAX_ALLIES = 42;
+export const UNIT_SCALE = .5;
 export const RECRUIT_DISTANCE = 13.8;
 const POD_OPEN_DISTANCE = 3.2;
 
@@ -12,10 +13,10 @@ const enemyOrder = [-.5,.5,-1.5,1.5,-2.5,2.5];
 export function formationSlot(index, x, z = 0, enemy = false) {
   const order = enemy ? enemyOrder : fileOrder;
   const row = Math.floor(index / order.length);
-  const spacing = Math.min(.69,(ROAD_HALF-.16-Math.abs(x))/3);
+  const spacing = Math.min(.52,(ROAD_HALF-.12-Math.abs(x))/3);
   return {
     x: x + order[index % order.length] * spacing + Math.sin(index * 12) * .075,
-    z: z + (enemy ? -1 : 1) * row * .89
+    z: z + (enemy ? -1 : 1) * row * .62
   };
 }
 
