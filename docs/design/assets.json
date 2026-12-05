@@ -249,6 +249,38 @@
       "height": 844
     },
     {
+      "path": "captures/deploy-38c4f3e/18-clasificacion-familiar.jpg",
+      "role": "isolated-local-capture",
+      "bytes": 79156,
+      "sha256": "21080bf1a32aff3f4ac6eb6e12caf7c556eb2ab78716ec1e53610bccfef9d369",
+      "width": 320,
+      "height": 1088
+    },
+    {
+      "path": "captures/deploy-38c4f3e/18-pods-riesgo-2d.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 62404,
+      "sha256": "112fe7e43b50e676ff185bd3ad5fe65ab5d658bd0051cf17bf1b9600d3d5f8c5",
+      "width": 320,
+      "height": 620
+    },
+    {
+      "path": "captures/deploy-38c4f3e/18-pods-riesgo-3d.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 100119,
+      "sha256": "23e83bf4dbf28bc56eab0c79db441f9ed63da414e37e962152f966d2050ad162",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/deploy-38c4f3e/18-resumen-sin-fin.jpg",
+      "role": "isolated-local-capture",
+      "bytes": 47942,
+      "sha256": "77a7bb784efeaf18db5aa1426d6a9808c13f841dacbd5a2201e4aa1495504f06",
+      "width": 320,
+      "height": 620
+    },
+    {
       "path": "captures/deploy-545f9d7/18-carrera-refuerzos.jpg",
       "role": "verified-deployment-capture",
       "bytes": 76012,
