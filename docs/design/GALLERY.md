@@ -124,3 +124,5 @@ Las capturas originales tienen 390 px CSS de anchura, DPR 2, y altura completa c
 Rutas de +3 y +10 con socavón y obras en producción, con datos aislados. [Vista 3D a 390 × 844 px](captures/deploy-32582f6/18-obras-y-socavon-3d.jpg) · [Vista simplificada a 320 × 620 px](captures/deploy-32582f6/18-obras-y-socavon-2d.jpg)
 
 Hora azul en producción, con datos aislados en modo Administrador. [Antes y después a 390 px](captures/deploy-2f16ca8/18-comparacion-390.jpg) · [Antes y después a 320 px](captures/deploy-2f16ca8/18-comparacion-320.jpg) · [En movimiento](captures/deploy-2f16ca8/18-en-movimiento-390.jpg)
+
+Metal pulido en combate en producción, con datos aislados. [390 × 844 px](captures/deploy-a20b937/18-metal-en-batalla-390.jpg) · [320 × 620 px](captures/deploy-a20b937/18-metal-en-batalla-320.jpg)

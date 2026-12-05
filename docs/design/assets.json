@@ -559,6 +559,22 @@
       "sha256": "3be001eb3801f142925ee0e1e482dd3f49bdb8dd5268336a282f6c7ca2ccc85b"
     },
     {
+      "path": "captures/deploy-a20b937/18-metal-en-batalla-320.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 60603,
+      "sha256": "9e44d09ee179e22a78e979432a961ea155dbe14fb91cbc7ffb20a7a00cfda7d9",
+      "width": 320,
+      "height": 620
+    },
+    {
+      "path": "captures/deploy-a20b937/18-metal-en-batalla-390.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 93139,
+      "sha256": "81ad8d468974f6f97516dc335b0705c7ccf02a25967ccfbbcaa52b4e1d443b49",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/deploy-a77dc22/18-batalla-continua.jpg",
       "role": "verified-deployment-capture",
       "bytes": 95823,
