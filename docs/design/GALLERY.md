@@ -102,3 +102,5 @@ Las capturas originales tienen 390 px CSS de anchura, DPR 2, y altura completa c
 [Combate reanudado con bajas aliadas y enemigas separadas](captures/deploy-992deb2/18-combate-reanudado.jpg) · [Resultado de la carrera reanudada](captures/deploy-992deb2/18-resultado.jpg).
 
 [Temporizador reanudado a 320 px](captures/deploy-a0efa92/18-temporizador-reanudado.jpg) · [Resultado de la prueba a 390 px](captures/deploy-a0efa92/18-resultado.jpg).
+
+[Portales separados a 320 × 400 px](captures/deploy-e93770b/18-portales-vertical.jpg) · [Portales en horizontal](captures/deploy-e93770b/18-portales-horizontal.jpg) · [Resultado de la carrera](captures/deploy-e93770b/18-resultado.jpg).

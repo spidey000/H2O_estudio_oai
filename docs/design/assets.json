@@ -335,6 +335,24 @@
       "sha256": "28ef71c93c39e5a6a201efdccab95949d2511b82163d42d7b13a4534d62610e0"
     },
     {
+      "path": "captures/deploy-e93770b/18-portales-horizontal.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 70281,
+      "sha256": "66d5b17d0f9c04f6a9ad5d7c035ce8957abf59f8b605c058b56e80dd99fea6f7"
+    },
+    {
+      "path": "captures/deploy-e93770b/18-portales-vertical.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 37758,
+      "sha256": "c635d03f83b542813b531b1f49e15f54db1e9faa445cc0718d5aea994abdf589"
+    },
+    {
+      "path": "captures/deploy-e93770b/18-resultado.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 90923,
+      "sha256": "b5b987de439e260e6868caf3d1fb69e031cbdb2535dd9ce7ec86719ab41f6f7d"
+    },
+    {
       "path": "captures/deploy-f32408a/01-inicio.jpg",
       "role": "verified-deployment-capture",
       "width": 390,
