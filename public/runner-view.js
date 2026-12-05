@@ -11,6 +11,7 @@ import { APPROACH, SPEED, phaseTravel, newTrack, recordTravel, roadFrame, runner
 
 const difficulty = ['Inicial', 'Avanzado', 'Experto'];
 const numberList = new Intl.ListFormat('es', { type: 'conjunction' });
+const pointsFormat = new Intl.NumberFormat('es-ES');
 const laneNames = ['izquierda', 'centro', 'derecha'];
 const gateSide = ROAD_HALF/2;
 const lateralSpeed = 14;
@@ -48,8 +49,21 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   audioSettings = () => defaultRunnerAudio, times = () => defaultRunnerTimes, cameraSettings = () => defaultRunnerCamera, speedSetting = () => DEFAULT_RUNNER_SPEED, icon }) {
   root.innerHTML = `<section class="runner" aria-labelledby="runner-title">
     <div class="runner-heading"><a href="#/matematicas">‹ Tablas</a><h1 id="runner-title">${RUNNER_NAME}</h1></div>
-    <div class="runner-hud" hidden><progress aria-label="Cruces resueltos"></progress><strong data-runner-progress></strong></div>
-    <p class="runner-metrics" data-runner-metrics hidden></p>
+    <div class="runner-hud" hidden>
+      <div class="runner-score" hidden>
+        <div class="runner-score-dial">
+          <div class="runner-score-face"><strong data-runner-score></strong><span>Puntos</span></div>
+          <div class="runner-score-effects" aria-hidden="true"></div>
+        </div>
+        <span class="sr-only" role="status" data-runner-award></span>
+      </div>
+      <div class="runner-route-hud">
+        <div class="runner-route-heading"><strong data-runner-progress></strong><small data-runner-goal></small></div>
+        <div class="runner-route-meter"><progress aria-label="Cruces resueltos"></progress><i aria-hidden="true"></i></div>
+        <span class="runner-briefing" data-runner-briefing></span>
+        <p class="runner-metrics" data-runner-metrics hidden></p>
+      </div>
+    </div>
     <div class="runner-stage">
       <canvas aria-hidden="true"></canvas>
       <div class="runner-field" hidden>
@@ -74,7 +88,17 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   const panel = root.querySelector('.runner-stage-panel');
   const controls = root.querySelector('.runner-controls');
   const hud = root.querySelector('.runner-hud');
+  const routeMeter = hud.querySelector('.runner-route-meter');
   const progressBar = hud.querySelector('progress');
+  const score = hud.querySelector('.runner-score');
+  const scoreDial = score.querySelector('.runner-score-dial');
+  const scoreValue = score.querySelector('[data-runner-score]');
+  const scoreEffects = score.querySelector('.runner-score-effects');
+  const award = score.querySelector('[data-runner-award]');
+  const routeTitle = hud.querySelector('[data-runner-progress]');
+  const goal = hud.querySelector('[data-runner-goal]');
+  const briefing = hud.querySelector('[data-runner-briefing]');
+  const metrics = hud.querySelector('[data-runner-metrics]');
   const overlays = runnerOverlays(root.querySelector('.runner-field'));
   const audio = makeRunnerAudio({ settings:audioSettings, paused:() => paused() || document.hidden });
   let run = saved;
@@ -278,10 +302,52 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     updateWrittenAnswer();
   }
 
+  function renderHud(endless,stageLength,player) {
+    const modern=run.version===RUNNER_VERSION;
+    const done=finished(state);
+    const total=endless ? stageLength : course.length;
+    const crossing=endless ? state.index%stageLength : Math.min(state.index,total-1);
+    const answered=done ? run.events.filter(event=>event.type==='answer').length -
+      (endless ? (state.stage-1)*stageLength : 0) :
+      crossing+Number(['feedback','rally','detour','battle'].includes(state.phase));
+    const remaining=total-answered;
+    progressBar.max=total;
+    progressBar.value=answered;
+    progressBar.style.setProperty('--route-segment',`${100/total}%`);
+    routeMeter.style.setProperty('--route-position',`${(crossing+.5)*100/total}%`);
+    routeMeter.toggleAttribute('data-finished',done);
+    routeTitle.textContent=done ? endless ? `Tramo ${state.stage}` : 'Misión' : endless
+      ? `Tramo ${state.stage} · Cruce ${crossing+1}/${total}` : `Cruce ${crossing+1} de ${total}`;
+    briefing.textContent=state.phase==='complete' ? 'Meta alcanzada' : defeated(state) ? 'Escuadrón caído' :
+      done ? 'Carrera finalizada' : remaining===0 ? 'Ultrón · Combate final' :
+      remaining===1 ? 'Queda el último cruce' :
+      `Quedan ${remaining} cruces ${endless ? 'hasta el jefe' : 'para la meta'}`;
+
+    score.hidden=!modern;
+    goal.textContent=modern && targetRecord ? `Récord ${pointsFormat.format(targetRecord.points)}` : '';
+    metrics.hidden=!modern;
+    metrics.textContent=modern ? `${player}${nextPatrol && !done ? ' · Próximos drones\u00a0'+nextPatrol.drones : ''}` : '';
+    if (!modern) return;
+    scoreValue.textContent=pointsFormat.format(state.points);
+    scoreValue.toggleAttribute('data-wide',scoreValue.textContent.length>5);
+    scoreDial.style.setProperty('--score-fill',targetRecord?.points > 0
+      ? `${Math.min(1,state.points/targetRecord.points)*100}%` : '0%');
+  }
+
+  function celebratePoints(points,label,finale) {
+    const gain=document.createElement('div');
+    gain.className='runner-score-gain';
+    gain.toggleAttribute('data-finale',finale);
+    const value=document.createElement('b');
+    value.textContent=`+${pointsFormat.format(points)}`;
+    gain.append(value);
+    scoreEffects.replaceChildren(gain);
+    award.textContent=`${label}. Más ${points} puntos. Total: ${pointsFormat.format(state.points)} puntos.`;
+  }
+
   function render(focus = false) {
-    hud.hidden = !active() || run.version===RUNNER_VERSION && finished(state);
+    hud.hidden = !active();
     view.querySelector('.runner-end').hidden=!active() || run.mode!=='endless' || finished(state);
-    view.querySelector('[data-runner-metrics]').hidden=!active() || run.version!==RUNNER_VERSION || finished(state);
     view.dataset.phase = lobby ? 'lobby' : defeated(state) ? 'defeat' : atGate() && !deciding() ? 'approach' : state.phase;
     view.toggleAttribute('data-family-result',active() && run.version===RUNNER_VERSION && finished(state));
     view.toggleAttribute('data-moving-gate', Boolean(movingGate()));
@@ -311,14 +377,8 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     const equation = gate && (gate.flipped ? [gate.factor,gate.table] : [gate.table,gate.factor]).join(' × ');
     const endless=run.mode==='endless';
     const stageLength=runnerDifficulty[run.level-1].count;
-    root.querySelector('[data-runner-progress]').textContent = finished(state) ? 'Partida finalizada' : endless
-      ? `Tramo ${state.stage} · Cruce ${state.index%stageLength+1}/${stageLength}` : `Cruce ${state.index+1} de ${course.length}`;
-    progressBar.max = endless ? stageLength : course.length;
-    progressBar.value = endless ? state.index%stageLength+Number(['feedback','rally','battle','detour'].includes(state.phase))
-      : run.events.filter(event => event.type === 'answer').length;
     const player=runnerPlayer(run);
     view.querySelector('.runner-team .sr-only').textContent=`Soldados de ${player}`;
-    const metrics=view.querySelector('[data-runner-metrics]');
     nextPatrol=null;
     if (run.version===RUNNER_VERSION && !finished(state)) {
       for (let index=state.index;index<=state.index+stageLength;index++) {
@@ -326,8 +386,8 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
         if (!upcoming) break;
         if (upcoming.drones) { nextPatrol=upcoming; break; }
       }
-      metrics.textContent=`${player} · ${state.points} puntos${targetRecord ? ' · Récord '+targetRecord.points : ' · Sin récord'}${nextPatrol ? ' · Próximos drones\u00a0'+nextPatrol.drones : ''}`;
     }
+    renderHud(endless,stageLength,player);
     if (equationPanel) {
       equationLayout.unobserve(equationPanel);
       equationPanel=null;
@@ -443,6 +503,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     const phaseChanged = state.phase !== next.state.phase;
     const gate = currentGate();
     const boss=gate?.boss ?? state.index===course.length-1;
+    const points=(next.state.points ?? 0)-(state.points ?? 0);
     audio.transition(runnerTransitionAudio(state,next.state,event,gate,boss));
     const delta = (event.type==='evade' ? next.state.contactStart ?? next.state.troops : next.state.troops) - state.troops;
     track = recordTravel(track,state,gate,event,boss,next.state);
@@ -472,6 +533,9 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     }
     save(run,attempt,finished(state) ? runnerRecord(run,state) : null);
     render(phaseChanged);
+    if (points>0) celebratePoints(points,event.type==='answer' ? 'Acierto' : event.type==='drive'
+      ? delta>0 ? 'Pod recogido' : 'Obstáculo esquivado' : boss ? 'Ultrón derrotado' : 'Patrulla vencida',
+      boss && event.type==='continue');
     if (event.type==='answer' && gate.modern) panel.querySelector('.runner-message')?.classList.add('runner-correction');
   }
 
@@ -704,6 +768,8 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     state = restoreRunner(run, course);
     track = newTrack();
     overlays.clear();
+    scoreEffects.replaceChildren();
+    award.textContent='';
     lobby = false;
     targetX = teamX = 0;
     crossing = null;

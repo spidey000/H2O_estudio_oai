@@ -164,3 +164,9 @@ La escena entra en modo de formación densa con 48 armaduras y drones combinados
 En Chromium con SwiftShader a 390 px, se midieron 16 fotogramas de la misma batalla de 73 armaduras contra 55 drones forzando la finalización de WebGL en cada fotograma. La mediana bajó de 780 a 452 ms. Es una comparación con renderizado por software.
 
 Formación de 73 armaduras frente a 55 drones en producción. [Antes a 390 px](../captures/deploy-1411046/18-formacion-antes-390.jpg) · [Después a 390 px](../captures/deploy-1411046/18-formacion-despues-390.jpg) · [Después a 320 px](../captures/deploy-1411046/18-formacion-despues-320.jpg)
+
+## Marcador de puntuación y avance
+
+El dial superior reúne la puntuación y el recorrido. Los puntos aparecen en el centro y el arco cian se llena al acercarse al récord familiar, cuando hay uno. Cada suma muestra el valor ganado con una onda breve y destellos. La victoria contra Ultrón usa un pulso dorado. Con movimiento reducido se conserva la cifra y se omiten la onda y los destellos.
+
+El carril dividido marca los cruces resueltos y señala el actual. El texto indica cuántos quedan hasta la meta en Misión, o hasta el siguiente jefe en Sin fin. Cuando se resuelve el último cruce, el aviso pasa al combate final. Las cifras se toman de la partida. Al reanudar, el marcador recupera los puntos sin repetir la celebración.

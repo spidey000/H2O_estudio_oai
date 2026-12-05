@@ -129,7 +129,9 @@ def duel(browser, base, captures):
     expect(other.get_by_role('button',name='Continuar partida')).to_be_visible(timeout=5000)
     other.get_by_role('button',name='Continuar partida').click()
     expect(other.locator('[data-runner-progress]')).to_contain_text('Tramo 2')
-    expect(other.locator('[data-runner-metrics]')).to_contain_text(f"Papá · {saved['state']['points']} puntos")
+    expect(other.locator('[data-runner-metrics]')).to_contain_text('Papá')
+    expect(other.locator('[data-runner-score]')).to_have_text(str(saved['state']['points']))
+    expect(other.locator('[data-runner-award]')).to_be_empty()
     other.get_by_role('button',name='Terminar y guardar puntuación').dblclick()
     second=wait_record(other,'Papá')
     assert second['entries']==first['entries']
