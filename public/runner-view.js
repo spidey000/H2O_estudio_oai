@@ -5,7 +5,7 @@ import { runnerFallback } from './runner-fallback.js';
 import { runnerOverlays } from './runner-overlays.js';
 import { renderKeypad } from './practice-view.js';
 import { defaultRunnerAudio, makeRunnerAudio, promptEffect, runnerTransitionAudio } from './runner-audio.js';
-import { recruitmentFrame } from './runner-formation.js';
+import { defaultRunnerCamera, recruitmentFrame } from './runner-formation.js';
 import { driveX, flightHeight, LEGACY_LANE_WIDTH, MAX_STEER, ROAD_HALF, steerCm } from './runner-road.js';
 import { APPROACH, SPEED, phaseTravel, newTrack, recordTravel, roadFrame, runnerSpeed, portalDistance, answerTravel, portalLabels } from './runner-track.js';
 
@@ -45,7 +45,7 @@ export function runnerLink(icon, table) {
 }
 
 export function mountRunner(root, { tables, learning = () => ({learning:emptyRunnerLearning,inverse:false}), saved, save, paused, records=()=>[],
-  audioSettings = () => defaultRunnerAudio, times = () => defaultRunnerTimes, icon }) {
+  audioSettings = () => defaultRunnerAudio, times = () => defaultRunnerTimes, cameraSettings = () => defaultRunnerCamera, icon }) {
   root.innerHTML = `<section class="runner" aria-labelledby="runner-title">
     <div class="runner-heading"><a href="#/matematicas">‹ Tablas</a><h1 id="runner-title">${RUNNER_NAME}</h1></div>
     <div class="runner-hud" hidden><progress aria-label="Cruces resueltos"></progress><strong data-runner-progress></strong></div>
@@ -667,7 +667,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     // This sighting is only a visual preview of the same patrol announced in the HUD.
     const patrolPreview=farCrossing && nextPatrol && phase==='road' ?
       {count:nextPatrol.drones,z:Math.min(-22,farCrossing.z+(canvas.clientWidth<350 ? 19 : 8))} : null;
-    const points = paint({ phase, choosing: deciding(), distance, teamX, moving, ...world,
+    const points = paint({ cameraSettings:cameraSettings(), phase, choosing: deciding(), distance, teamX, moving, ...world,
       troops, teamSize:formed, recruitment, drones, patrolPreview, battleTime, enemyZ, enemyX:phase==='battle' ? teamX*Math.min(.96,battleTime*2.85) : 0, dt:blocked ? 0 : Math.min(dt,66),
       attack:phase==='battle' ? gate.attacks?.[state.wave] : null,
       impacts: overlays.impacts(distance) });

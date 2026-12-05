@@ -2,6 +2,14 @@ import { ROAD_HALF } from './runner-road.js';
 const CAMERA_FULL_SQUAD = 42;
 export const UNIT_SCALE = .5;
 export const RECRUIT_DISTANCE = 13.8;
+export const defaultRunnerCamera = Object.freeze({ angle: 27, zoom: 100 });
+export const runnerCameraRange = Object.freeze({
+  angle: Object.freeze({ min: 20, max: 40 }),
+  zoom: Object.freeze({ min: 80, max: 120 })
+});
+export const validRunnerCamera = config => config && Object.entries(runnerCameraRange).every(([key,{min,max}]) =>
+  Number.isInteger(config[key]) && config[key]>=min && config[key]<=max);
+
 const POD_OPEN_DISTANCE = 3.2;
 
 const clamp = value => Math.max(0, Math.min(1, value));

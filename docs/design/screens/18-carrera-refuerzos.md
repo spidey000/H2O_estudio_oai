@@ -144,3 +144,7 @@ Los mapas tienen 1.024 px por lado. Color usa sRGB; normales y ORM usan espacio 
 [Demo reproducida](../captures/deploy-22b7e65/18-demo-clearcoat.jpg) · Prueba aislada con la misma luz y cámara [a 390 px](../captures/deploy-22b7e65/18-materiales-390.jpg) y [a 320 px](../captures/deploy-22b7e65/18-materiales-320.jpg) · Producción antes y después [a 390 px](../captures/deploy-22b7e65/18-avenida-390.jpg) y [a 320 px](../captures/deploy-22b7e65/18-avenida-320.jpg) · [Avenida en marcha](../captures/deploy-22b7e65/18-avenida-en-marcha.jpg)
 
 [Reflejos en tres posiciones de la animación de carrera](../captures/deploy-22b7e65/18-reflejos-en-carrera.jpg)
+
+## Ajustes de cámara
+
+Al final de Ajustes → Carrera de refuerzos, «Cámara» ofrece inclinación de 20° a 40° y zoom inicial de 80% a 120%. Los valores de serie son 27° bajo la horizontal y 100% del encuadre que se adapta al ancho de pantalla. Un zoom inicial mayor acerca el escuadrón. La cámara ajusta la distancia a medida que crece la formación y mantiene la inclinación elegida. En la vista simplificada, la inclinación ajusta el horizonte de la perspectiva dibujada.

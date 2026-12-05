@@ -14,7 +14,7 @@ import { BoundingBox } from '@babylonjs/core/Culling/boundingBox.js';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import '@babylonjs/loaders/glTF/glTFFileLoader.js';
 import { block, city, color, gates, groundStamps, hoop, material, metal, pod, propSet, roadFork, sinkhole, squad, streetSurface } from './runner-world.js';
-import { podOpening, UNIT_SCALE, followCamera } from './runner-formation.js';
+import { defaultRunnerCamera, podOpening, UNIT_SCALE, followCamera } from './runner-formation.js';
 import { ROAD_HALF, LANE_WIDTH, laneX, roadBounds, flightHeight } from './runner-road.js';
 import { runnerAsset } from './runner-assets.js';
 
@@ -24,8 +24,7 @@ const cameraHeight=17.8;
 const cameraBack=18.6;
 const cameraLookAhead=-15.6;
 const cameraAimHeight=.37;
-const viewAngle=Math.atan2(cameraHeight-cameraAimHeight,cameraBack-cameraLookAhead);
-const cameraDepth=cameraHeight*Math.sin(viewAngle)+cameraBack*Math.cos(viewAngle);
+const defaultViewAngle=Math.atan2(cameraHeight-cameraAimHeight,cameraBack-cameraLookAhead);
 const portalDepthLimit=-123;
 
 function sparkTexture(scene) {
@@ -172,8 +171,6 @@ export function runnerScene(canvas) {
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let width=0,height=0;
   let cameraScale=1;
-  let nearScale=.8;
-  let farScale=1.095;
   const framePosition=new Vector3();
   const viewPoint = (x,y,z) => {
     framePosition.set(x,y,z);
@@ -182,7 +179,7 @@ export function runnerScene(canvas) {
   };
   const portalLabels = z => [-1,1].map(side=>viewPoint(side*ROAD_HALF/2,1.47,z+.50));
 
-  function draw({ phase, choosing, distance, teamX, moving, troops, teamSize=troops, drones, patrolPreview, objects, supply, portal, upcoming, fork, gap, gaps=[], recruitment, battleTime, enemyZ, enemyX=0, impacts, core, attack, dt=16 }) {
+  function draw({ cameraSettings=defaultRunnerCamera, phase, choosing, distance, teamX, moving, troops, teamSize=troops, drones, patrolPreview, objects, supply, portal, upcoming, fork, gap, gaps=[], recruitment, battleTime, enemyZ, enemyX=0, impacts, core, attack, dt=16 }) {
     if (!canvas.clientWidth || !canvas.clientHeight || context.isContextLost()) return {portals:[], previews:[]};
     if (canvas.clientWidth!==width || canvas.clientHeight!==height) {
       width=canvas.clientWidth; height=canvas.clientHeight;
@@ -190,18 +187,22 @@ export function runnerScene(canvas) {
       engine.resize();
       const aspect=width/height;
       camera.fov=clamp(2*Math.atan(.335/aspect),.87,1.48);
-      const horizontalTangent=Math.tan(camera.fov/2)*aspect;
-      // Frame the road at the rear row of a small squad, where it looks widest.
-      nearScale=((ROAD_HALF+.1)/horizontalTangent+.7*Math.cos(viewAngle))/cameraDepth;
-      farScale=Math.max(1.095,nearScale+.14);
     }
+    const viewAngle=defaultViewAngle+(cameraSettings.angle-defaultRunnerCamera.angle)*Math.PI/180;
+    const elevation=cameraAimHeight+Math.tan(viewAngle)*(cameraBack-cameraLookAhead);
+    const cameraDepth=elevation*Math.sin(viewAngle)+cameraBack*Math.cos(viewAngle);
+    const horizontalTangent=Math.tan(camera.fov/2)*width/height;
+    // Frame the road at the rear row before applying the player's initial zoom.
+    const fitted=((ROAD_HALF+.1)/horizontalTangent+.7*Math.cos(viewAngle))/cameraDepth;
+    const nearScale=fitted*100/cameraSettings.zoom;
+    const farScale=Math.max(1.095,fitted+.14,nearScale+.14);
     cameraScale=followCamera(cameraScale,teamSize,dt,reduce.matches,nearScale,farScale);
     const lift=gap ? flightHeight(gap.z) : 0;
     const air=reduce.matches ? 0 : lift/2.7;
     const scale=cameraScale*(1+.14*air);
     const sideFollow=Math.max(air*.72,clamp((cameraScale-nearScale)/(farScale-nearScale),0,1));
     camera.position.set(teamX*.29*sideFollow,
-      cameraHeight*scale+(reduce.matches?0:Math.sin(distance*.44)*.065),
+      elevation*scale+(reduce.matches?0:Math.sin(distance*.44)*.065),
       cameraBack*scale);
     camera.setTarget(new Vector3(teamX*.24*sideFollow,cameraAimHeight*scale,cameraLookAhead*scale));
     skyLight.intensity=.57+.08*Math.exp(-distance/24);

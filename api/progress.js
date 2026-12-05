@@ -2,6 +2,7 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { get, put, BlobError, BlobPreconditionFailedError } from '@vercel/blob';
 import { cleanAttempt, validAttempt, exerciseKey, TABLES, DEFAULT_MATH_SECONDS, validMathSeconds } from '../public/model.js';
 import { RUNNER_KEY, RUNNER_VERSION, cleanRunner, continuousSteering, runnerCourse, runnerAttempts, validRunnerTimes } from '../public/runner-model.js';
+import { validRunnerCamera } from '../public/runner-formation.js';
 import { mergeRunnerRecords, runnerRecord } from '../public/runner-family.js';
 import { ENGLISH_ACTIVITIES, validEnglishAnswer } from '../public/english.js';
 import { STUDY_ACTIVITIES, studyActivity, textItem } from '../public/curriculum.js';
@@ -111,9 +112,9 @@ function patches(input, field) {
         if (!runner) return null;
         result[key] = runner;
       } else {
-        const { effects,voices,times } = value.config ?? {};
-        if (typeof effects !== 'boolean' || typeof voices !== 'boolean' || times!==undefined && !validRunnerTimes(times)) return null;
-        result[key] = { updated, config:{effects,voices,...(times ? {times} : {})} };
+        const { effects,voices,times,camera } = value.config ?? {};
+        if (typeof effects !== 'boolean' || typeof voices !== 'boolean' || times!==undefined && !validRunnerTimes(times) || camera!==undefined && !validRunnerCamera(camera)) return null;
+        result[key] = { updated, config:{effects,voices,...(times ? {times} : {}),...(camera ? {camera:{angle:camera.angle,zoom:camera.zoom}} : {})} };
       }
       continue;
     }

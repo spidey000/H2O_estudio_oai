@@ -116,6 +116,7 @@
 .runner[data-written-gate] .stark-keypad { gap: .32rem; }
 .runner[data-written-gate] .stark-key { min-height: 48px; }
 .runner-time-settings { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .55rem; }
+.runner-camera-settings { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .runner-time-settings label { display: grid; gap: .22rem; font-weight: 650; font-size: .83rem; }
 .runner-time-settings input { min-width: 0; padding: 0 .45rem; border-radius: .45rem; }
 .runner-time-note { margin: .45rem 0 0; color: var(--stark-muted); font-size: .76rem; }

@@ -8,6 +8,7 @@ import { renderMathPractice, updateMathProgress, updateMathCard, updateMathEntry
 import { mountRunner, runnerLink, RUNNER_KEY, RUNNER_NAME, RUNNER_PATH } from './runner-view.js';
 import { defaultRunnerAudio } from './runner-audio.js';
 import { cleanRunner, defaultRunnerTimes, MAX_RUNNER_SECONDS, validRunnerTimes } from './runner-model.js';
+import { defaultRunnerCamera, runnerCameraRange, validRunnerCamera } from './runner-formation.js';
 import { mergeRunnerRecords, runnerRecord } from './runner-family.js';
 import { challengeLabels, runnerLearning, runnerQuestionSolution } from './runner-challenges.js';
 import { reactor, renderStarkHeader } from './stark-ui.js';
@@ -1179,6 +1180,7 @@ function renderView() {
       saved: study.rounds[RUNNER_KEY], paused: () => menuOpen || selectors.dialog.open,
       audioSettings: () => configFor(null,'runner'),
       times: () => configFor(null,'runner').times ?? defaultRunnerTimes,
+      cameraSettings: () => configFor(null,'runner').camera ?? defaultRunnerCamera,
       records: () => isReview() ? study.runnerRecords : mergeRunnerRecords(student.runnerRecords,
         Object.values(pending.runnerResults).map(round=>runnerRecord(round)).filter(Boolean)),
       icon,
@@ -1377,6 +1379,7 @@ function renderExerciseSettings(mode, table) {
   if (mode === 'runner') {
     const config = configFor(null,mode);
     const times = config.times ?? defaultRunnerTimes;
+    const camera = config.camera ?? defaultRunnerCamera;
     return `<form id="settings-form" data-mode="runner">
       <h3>Segundos por cruce</h3>
       <div class="runner-time-settings">${LEVELS.map((label,index)=>`<label>${label}<input type="number" name="runner-seconds"
@@ -1385,6 +1388,12 @@ function renderExerciseSettings(mode, table) {
       <h3>Audio de la carrera</h3>
       ${settingsSwitch('effects', 'Efectos de sonido', config.effects, 'Portales, pods, obstáculos y combates.')}
       ${settingsSwitch('voices', 'Voces de la carrera', config.voices, 'Avisos de batalla y celebraciones de los aciertos.')}
+      <h3>Cámara</h3>
+      <div class="runner-time-settings runner-camera-settings">
+        <label>Inclinación (°)<input type="number" name="camera-angle" inputmode="numeric" min="${runnerCameraRange.angle.min}" max="${runnerCameraRange.angle.max}" step="1" value="${camera.angle}" required></label>
+        <label>Zoom inicial (%)<input type="number" name="camera-zoom" inputmode="numeric" min="${runnerCameraRange.zoom.min}" max="${runnerCameraRange.zoom.max}" step="1" value="${camera.zoom}" required></label>
+      </div>
+      <p class="runner-time-note">De serie, ${defaultRunnerCamera.angle}° y ${defaultRunnerCamera.zoom}%. Un porcentaje mayor acerca la cámara.</p>
       <div class="dialog-actions"><button class="button primary" type="submit">${icon('check',22)} Guardar ajustes</button></div>
     </form>`;
   }
@@ -1658,8 +1667,9 @@ document.addEventListener('submit', event => {
   if (mode === 'runner') {
     const values = new FormData(form);
     const times = values.getAll('runner-seconds').map(Number);
-    if (!validRunnerTimes(times)) return;
-    saveSettings(null,mode,{ effects:values.has('effects'), voices:values.has('voices'), times });
+    const camera = { angle:Number(values.get('camera-angle')), zoom:Number(values.get('camera-zoom')) };
+    if (!validRunnerTimes(times) || !validRunnerCamera(camera)) return;
+    saveSettings(null,mode,{ effects:values.has('effects'), voices:values.has('voices'), times, camera });
     runner?.unlockAudio();
     selectors.dialog.close();
     showToast(isReview() ? 'Ajustes de prueba aplicados' : 'Ajustes guardados');

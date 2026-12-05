@@ -1,5 +1,5 @@
 import { ROAD_HALF, LANE_WIDTH, laneX, GAP_NEAR, GAP_FAR, flightHeight, potholeRim } from './runner-road.js';
-import { formationSlot, podOpening, UNIT_SCALE, followCamera } from './runner-formation.js';
+import { defaultRunnerCamera, formationSlot, podOpening, UNIT_SCALE, followCamera } from './runner-formation.js';
 
 const asset = name => Object.assign(new Image(), { src: `/assets/runner/${name}.webp` });
 
@@ -95,7 +95,7 @@ export function runnerFallback(canvas) {
   const avenue = asset('avenue');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let cameraScale=1;
-  return ({ distance, teamX, moving, troops, teamSize=troops, drones, objects, supply, recruitment, enemyZ, enemyX=0, impacts, core, portal, fork, gap, gaps=[], attack, dt=16 }) => {
+  return ({ cameraSettings=defaultRunnerCamera, distance, teamX, moving, troops, teamSize=troops, drones, objects, supply, recruitment, enemyZ, enemyX=0, impacts, core, portal, fork, gap, gaps=[], attack, dt=16 }) => {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width || !height) return { portals: [] };
@@ -106,11 +106,12 @@ export function runnerFallback(canvas) {
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const roadFit=.92;
-    cameraScale=followCamera(cameraScale,teamSize,dt,reduce.matches,roadFit);
+    const near=roadFit*100/cameraSettings.zoom;
+    cameraScale=followCamera(cameraScale,teamSize,dt,reduce.matches,near,Math.max(1.095,near+.14));
     const magnification=1/cameraScale;
     const follow=(teamX/ROAD_HALF)*Math.max(0,cameraScale-roadFit)*.62;
     const center = width / 2;
-    const horizon = height * .32;
+    const horizon = height * (.32-(cameraSettings.angle-defaultRunnerCamera.angle)*.006);
     const point = (side, depth) => [center+(side-follow)*width*(.065+depth*.49)*magnification, horizon+depth*(height*.8)];
     if (avenue.complete && avenue.naturalWidth) {
       const shift = reduce.matches ? 0 : Math.sin(distance*.06)*.012;
