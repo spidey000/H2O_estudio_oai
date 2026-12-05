@@ -19,7 +19,7 @@ FACTOR_SEED = '12345678-1234-1234-1234-000000000010'
 EMPTY = {'entries': [], 'settings': {}, 'rounds': {}}
 
 
-def verify(browser, base, captures, width, height, webgl, *, table=6, seed=SEED, level=1, full=False):
+def verify(browser, base, captures, width, height, webgl, *, table=6, seed=SEED, level=1, full=False, count=1):
     page=browser.new_page(viewport={'width':width,'height':height},is_mobile=width<700,has_touch=width<700)
     errors,writes=[],[]
     page.on('pageerror',lambda error: errors.append(str(error)))
@@ -59,15 +59,18 @@ def verify(browser, base, captures, width, height, webgl, *, table=6, seed=SEED,
             expect(page.locator('[data-moving-help]')).to_contain_text(f'{seconds} s')
         limit=8
     gates=page.evaluate('''async ([id, table, level, limit]) => {
-      const {runnerCourse,runnerGate,RUNNER_VERSION}=await import('/runner-model.js');
+      const {runnerCourse,runnerGate,runnerRoad,RUNNER_VERSION}=await import('/runner-model.js');
       const {portalLabels}=await import('/runner-track.js');
       const {propX,steerCm}=await import('/runner-road.js');
       const course=runnerCourse({id,tables:[table],level,limit,version:RUNNER_VERSION});
       let resultWins=0;
       return course.map((entry,index) => {
-        const gate=runnerGate(course,{index,resultWins});
+        const side=entry.routes ? Number(index===2) : undefined;
+        const state={index,phase:'road',branch:side,resultWins};
+        const gate=runnerGate(course,state);
         if (gate.type==='result_gate') resultWins++;
-        return {...gate, labels:portalLabels(gate).map(String), centers:gate.road.map(item=>steerCm(propX(item))),
+        const road=runnerRoad(gate,state);
+        return {...gate, side, road, labels:portalLabels(gate).map(String), centers:road.map(item=>steerCm(propX(item))),
           rescue:gate.detour ? steerCm(propX(gate.detour[0])) : null};
       });
     }''',[seed,table,level,limit])
@@ -119,11 +122,33 @@ def verify(browser, base, captures, width, height, webgl, *, table=6, seed=SEED,
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     if full:
         page.wait_for_function("performance.getEntriesByType('resource').some(entry=>entry.name.endsWith('/reactor-model.webp'))",timeout=5500)
-    rounds=len(gates) if full else 1
+    rounds=len(gates) if full else count
     for index,gate in enumerate(gates[:rounds]):
         for road_index,(item,x) in enumerate(zip(gate['road'],gate['centers'])):
             names={'car':'Vehículo siniestrado','pod':'Pod de refuerzos','rubble':'Escombros','trap':'Trampa de Ultrón'}
-            expect(page.locator(f'.runner-road-alert[data-road-index="{road_index}"]')).to_contain_text(names[item['kind']],timeout=17000)
+            if item['kind']=='fork':
+                routes=page.locator('[data-route]')
+                expect(routes).to_have_count(2,timeout=17000)
+                assert routes.locator('strong').all_inner_texts()==[f"{route['challenge']['table']} × {route['challenge']['factor']}" for route in gate['routes']]
+                button=routes.nth(gate['side'])
+                button.click()
+                expect(button).to_have_attribute('aria-pressed','true')
+                capture('bifurcacion-salto' if index==2 else 'bifurcacion')
+                continue
+            alert=page.locator(f'.runner-road-alert[data-road-index="{road_index}"]')
+            expect(alert).to_contain_text('Socavón' if item['kind']=='gap' else 'Dos coches' if 'tail' in item else names.get(item['kind'],''),timeout=17000)
+            if item['kind']=='gap':
+                if width==390:
+                    reopen_runner()
+                    expect(alert).to_contain_text('Socavón')
+                expect(runner).to_have_attribute('data-airborne','',timeout=17000)
+                page.wait_for_timeout(330)
+                capture('salto-socavon')
+                continue
+            if 'tail' in item:
+                steer(-565 if x>=0 else 565)
+                if index==2: capture('coches-en-pareja')
+                continue
             if full and index==0 and road_index==0:
                 steer(x)
                 expect(troops).to_have_text(str(12-item['amount']),timeout=12000)
@@ -189,24 +214,24 @@ def verify(browser, base, captures, width, height, webgl, *, table=6, seed=SEED,
         expect(runner).to_have_attribute('data-phase','feedback',timeout=26000)
         expect(progress).to_have_attribute('value',str(index+1))
         expect(page.locator('.runner-message h2')).to_have_text('Capa desactivada' if gate['shieldLayers'] else '¡Pods desbloqueados!')
-        if gate['drones'] and full:
-            expect(runner).to_have_attribute('data-phase','rally',timeout=14000)
+        if gate['drones'] and (full or index<rounds-1):
+            expect(runner).to_have_attribute('data-phase','rally',timeout=28000)
             if page.locator('.runner-message h2').inner_text()=='Desvío de rescate':
                 expect(runner).to_have_attribute('data-phase','detour',timeout=14000)
                 steer(gate['rescue'])
                 expect(page.locator('.runner-road-alert')).to_contain_text('Trampa de Ultrón',timeout=17000)
                 steer(565 if gate['rescue']<0 else -565)
-            expect(runner).to_have_attribute('data-phase','battle',timeout=16000)
+            expect(runner).to_have_attribute('data-phase','battle',timeout=25000)
             expect(page.locator('[data-battle-count]')).to_contain_text('drones')
-            expect(page.locator('.runner-delta[data-kind=loss]').first).to_be_visible(timeout=12000)
-            if index!=len(gates)-1:
+            expect(page.locator('.runner-delta[data-kind=loss]').first).to_be_visible(timeout=22000)
+            if full and index!=len(gates)-1:
                 capture('combate')
                 reopen_runner()
                 expect(runner).to_have_attribute('data-phase','battle',timeout=10000)
-            else:
+            elif full:
                 capture('nucleo-activo')
-        if full:
-            expect(runner).to_have_attribute('data-phase','complete' if index==len(gates)-1 else 'road',timeout=19000)
+        if full or index<rounds-1:
+            expect(runner).to_have_attribute('data-phase','complete' if index==len(gates)-1 else 'road',timeout=26000)
     if full:
         results=page.locator('.runner-results')
         expect(results).to_contain_text(f'{rounds}/{rounds}')

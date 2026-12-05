@@ -11,9 +11,9 @@ import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem.js';
 import { BoundingBox } from '@babylonjs/core/Culling/boundingBox.js';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import '@babylonjs/loaders/glTF/glTFFileLoader.js';
-import { block, city, color, gates, hoop, material, pod, propSet, squad } from './runner-world.js';
+import { block, city, color, gates, hoop, material, pod, propSet, roadFork, sinkhole, squad } from './runner-world.js';
 import { podOpening, UNIT_SCALE, followCamera } from './runner-formation.js';
-import { ROAD_HALF, roadBounds } from './runner-road.js';
+import { ROAD_HALF, roadBounds, flightHeight } from './runner-road.js';
 import { runnerAsset } from './runner-assets.js';
 
 const clamp = (x,lo,hi) => Math.min(hi,Math.max(lo,x));
@@ -115,6 +115,8 @@ export function runnerScene(canvas) {
   const floor=city(scene,wrecks);
   const entrance=gates(scene,palette);
   const nextEntrance=gates(scene,palette);
+  const forkSigns=roadFork(scene,palette);
+  const pit=sinkhole(scene,palette);
   const props=propSet(scene,palette,wrecks,supplyAsset);
   const pods=Array.from({length:10},()=>pod(scene,palette,null,supplyAsset));
   const allies=squad(scene,palette);
@@ -146,7 +148,7 @@ export function runnerScene(canvas) {
   };
   const portalLabels = z => [-1,1].map(side=>viewPoint(side*ROAD_HALF/2,1.47,z+.50));
 
-  function draw({ phase, choosing, distance, teamX, moving, troops, teamSize=troops, drones, objects, supply, portal, upcoming, recruitment, battleTime, enemyZ, impacts, core, dt=16 }) {
+  function draw({ phase, choosing, distance, teamX, moving, troops, teamSize=troops, drones, objects, supply, portal, upcoming, fork, gap, recruitment, battleTime, enemyZ, impacts, core, dt=16 }) {
     if (!canvas.clientWidth || !canvas.clientHeight || context.isContextLost()) return {portals:[], previews:[]};
     if (canvas.clientWidth!==width || canvas.clientHeight!==height) {
       width=canvas.clientWidth; height=canvas.clientHeight;
@@ -160,12 +162,19 @@ export function runnerScene(canvas) {
       farScale=Math.max(1.095,nearScale+.14);
     }
     cameraScale=followCamera(cameraScale,teamSize,dt,reduce.matches,nearScale,farScale);
-    const sideFollow=clamp((cameraScale-nearScale)/(farScale-nearScale),0,1);
+    const lift=gap ? flightHeight(gap.z) : 0;
+    const air=reduce.matches ? 0 : lift/2.7;
+    const scale=cameraScale*(1+.14*air);
+    const sideFollow=Math.max(air*.72,clamp((cameraScale-nearScale)/(farScale-nearScale),0,1));
     camera.position.set(teamX*.29*sideFollow,
-      cameraHeight*cameraScale+(reduce.matches?0:Math.sin(distance*.44)*.065),
-      cameraBack*cameraScale);
-    camera.setTarget(new Vector3(teamX*.24*sideFollow,cameraAimHeight*cameraScale,cameraLookAhead*cameraScale));
-    floor(distance);
+      cameraHeight*scale+(reduce.matches?0:Math.sin(distance*.44)*.065),
+      cameraBack*scale);
+    camera.setTarget(new Vector3(teamX*.24*sideFollow,cameraAimHeight*scale,cameraLookAhead*scale));
+    floor(distance,gap);
+    forkSigns.setEnabled(Boolean(fork));
+    if (fork) forkSigns.position.z=fork.z;
+    pit.setEnabled(Boolean(gap));
+    if (gap) pit.position.z=gap.z;
     const visible=Boolean(portal && portal.z>portalDepthLimit);
     entrance.root.setEnabled(visible);
     if (visible) entrance.root.position.z=portal.z;
@@ -196,7 +205,7 @@ export function runnerScene(canvas) {
       coreLight.material=core.shutDown ? palette.steel : palette.amber;
       coreLight.scaling.setAll(combat && !reduce.matches ? 1+.16*Math.sin(distance*2) : 1);
     }
-    allies.draw(troops,teamX,0,distance,moving && !reduce.matches,recruitment,combat?battleTime:0);
+    allies.draw(troops,teamX,0,distance,moving && !reduce.matches,recruitment,combat?battleTime:0,gap);
     hostiles.draw(drones,enemyX,enemyZ,distance,(combat || moving && enemyZ>-22) && !reduce.matches,null,combat?battleTime:0);
     gains(reduce.matches?[]:impacts.filter(impact=>impact.gain),!moving);
     losses(reduce.matches?[]:impacts.filter(impact=>!impact.gain),!moving);
@@ -208,7 +217,7 @@ export function runnerScene(canvas) {
       portalLabels(candidate.z).forEach((at,index)=>previews.push({at,value:candidate.answers[index],scale}));
     }
     return {portals:visible && phase==='gate' && portal.z < 5 ? portalLabels(portal.z) : [], previews,
-      team:viewPoint(teamX,2.24*UNIT_SCALE,0), enemy:drones?viewPoint(enemyX,2.24*UNIT_SCALE,enemyZ):null, threat:threat?.kind,
+      team:viewPoint(teamX,2.24*UNIT_SCALE+lift,0), enemy:drones?viewPoint(enemyX,2.24*UNIT_SCALE,enemyZ):null, threat:threat?.kind,
       models:allies.loaded && hostiles.loaded && Boolean(wrecks.container && supplyAsset.container)};
   }
   return {draw,dispose(){ allies.dispose(); hostiles.dispose(); wrecks.dispose(); supplyAsset.dispose(); scene.dispose(); engine.dispose(); }};

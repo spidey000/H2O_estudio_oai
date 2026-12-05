@@ -7,7 +7,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
 import { formationSlot, MAX_ALLIES, podOpening, UNIT_SCALE } from './runner-formation.js';
-import { ROAD_HALF, LANE_WIDTH } from './runner-road.js';
+import { ROAD_HALF, LANE_WIDTH, GAP_NEAR, GAP_FAR, flightHeight } from './runner-road.js';
 import { animatedModel, runnerAsset, wreckNames, wreckPiece } from './runner-assets.js';
 
 export const color = hex => Color3.FromHexString(hex);
@@ -85,6 +85,7 @@ function combine(scene, anchor, list) {
   if (!list.length) return;
   const mesh=Mesh.MergeMeshes(list,true,true,undefined,false,true);
   if (mesh) { mesh.parent=anchor; mesh.isPickable=false; }
+  return mesh;
 }
 
 export function city(scene, wrecks) {
@@ -103,7 +104,7 @@ export function city(scene, wrecks) {
     const anchor=node(scene,`manzana ${index}`);
     const meshes=[];
     const piece=(mat,...args)=>{ const mesh=block(scene,anchor,mat,...args); meshes.push(mesh); return mesh; };
-    piece(base,0,-.20,0,ROAD_HALF*2+.38,.35,length+.025);
+    const surface=Array.from({length:2},()=>block(scene,anchor,base,0,-.20,0,ROAD_HALF*2+.38,.35,1));
     for (let j=0;j<7;j++) {
       const direction=(random()-.5)*2.1, x=(random()-.5)*(ROAD_HALF*2-1), z=(random()-.5)*16;
       piece(fracture,x,.001,z,.025,.009,.38+random()*.97).rotation.y=direction;
@@ -113,6 +114,7 @@ export function city(scene, wrecks) {
       const x=-ROAD_HALF+i*LANE_WIDTH;
       for (let j=-7.5;j<9;j+=3.8) piece(i===3?gold:lane,x,.007,j,.083,.012,1.66);
     }
+    const markings=combine(scene,anchor,meshes.splice(0));
     for (const side of podPositions) {
       piece(pavement,side*(ROAD_HALF+.86),-.08,0,1.64,.28,length+.03);
       piece(lane,side*(ROAD_HALF+.16),.07,0,.13,.21,length+.02);
@@ -138,13 +140,19 @@ export function city(scene, wrecks) {
       piece(light,side*7.05,3.4,2.4,.35,.12,.19);
     }
     combine(scene,anchor,meshes);
-    return anchor;
+    return {anchor,surface,markings};
   });
   let segment = null;
   let pilesPlaced = false;
-  return distance => {
+  function stretch(mesh,from,to) {
+    mesh.setEnabled(to>from);
+    if (to<=from) return;
+    mesh.position.z=(from+to)/2;
+    mesh.scaling.z=to-from;
+  }
+  return (distance,gap) => {
     if (wrecks.container && !pilesPlaced) {
-      chunks.forEach((anchor, index) => {
+      chunks.forEach(({anchor}, index) => {
         if (index % 2 !== 0) return;
         const side = index % 4 === 0 ? 1 : -1;
         const x = side * (ROAD_HALF + 1.54);
@@ -158,15 +166,65 @@ export function city(scene, wrecks) {
       pilesPlaced = true;
     }
     const next=Math.floor(distance/length);
-    if (segment===next) { for (const entry of chunks) entry.position.z+=distance-entry.metadata; }
+    if (segment===next) { for (const {anchor} of chunks) anchor.position.z+=distance-anchor.metadata; }
     else for (let offset=-2;offset<chunks.length-2;offset++) {
       const index=next+offset;
-      const entry=chunks[((index%chunks.length)+chunks.length)%chunks.length];
-      entry.position.z=distance-index*length;
+      const {anchor}=chunks[((index%chunks.length)+chunks.length)%chunks.length];
+      anchor.position.z=distance-index*length;
     }
-    for (const entry of chunks) entry.metadata=distance;
+    for (const {anchor,surface,markings} of chunks) {
+      anchor.metadata=distance;
+      const far=(gap?.z ?? Infinity)+GAP_FAR-anchor.position.z;
+      const near=far+GAP_NEAR-GAP_FAR;
+      const half=(length+.025)/2;
+      const broken=far<half && near>-half;
+      markings?.setEnabled(!broken);
+      stretch(surface[0],-half,broken ? Math.min(half,far) : half);
+      stretch(surface[1],broken ? Math.max(-half,near) : half,half);
+    }
     segment=next;
   };
+}
+
+export function roadFork(scene,palette) {
+  const {root,glass}=gates(scene,palette);
+  for (const pane of glass) pane.setEnabled(false);
+  const blocks=[];
+  for (let i=-3;i<5;i++) {
+    blocks.push(block(scene,root,palette.steel,0,.22,i*1.65,.43,.45,1.44));
+    blocks.push(block(scene,root,palette.gold,0,.48,i*1.65,.35,.08,1.18));
+  }
+  combine(scene,root,blocks);
+  return root;
+}
+
+export function sinkhole(scene,palette) {
+  const root=node(scene,'Socavón');
+  const earth=material(scene,'#2b193e');
+  const deep=material(scene,'#0e1225');
+  const fragments=[];
+  const center=(GAP_NEAR+GAP_FAR)/2;
+  fragments.push(block(scene,root,deep,0,-5,center,ROAD_HALF*2,.3,GAP_NEAR-GAP_FAR));
+  for (const edge of [GAP_FAR,GAP_NEAR]) {
+    fragments.push(block(scene,root,earth,0,-2.61,edge,ROAD_HALF*2,4.7,.28));
+    for (let i=-6;i<=6;i++) {
+      const slab=block(scene,root,i%2 ? palette.steel : palette.gravel,i*.96,-.24-(i%3)*.10,edge,1.2,.7,.84+Math.abs(i%4)*.31);
+      slab.rotation.set(i*.27,i*.47,i*.08);
+      fragments.push(slab);
+    }
+  }
+  for (const side of podPositions) {
+    fragments.push(block(scene,root,earth,side*(ROAD_HALF+.01),-2.6,center,.35,4.7,GAP_NEAR-GAP_FAR));
+    for (let row=0;row<3;row++) {
+      for (const direction of podPositions) {
+        const guide=block(scene,root,palette.cyan,side*3.13+direction*.46,.018,GAP_NEAR+1.25+row*.88,1.02,.022,.10);
+        guide.rotation.y=direction*.5;
+        fragments.push(guide);
+      }
+    }
+  }
+  combine(scene,root,fragments);
+  return root;
 }
 
 function barBetween(scene,parent,mat,a,b,width,depth) {
@@ -274,7 +332,7 @@ function rescueTransport(scene,root,palette,tire) {
 export function propSet(scene,palette,wrecks,pods) {
   const tire=material(scene,'#171b26');
   const random=randomMaker(301);
-  const props=Array.from({ length:12 },()=>{
+  const props=Array.from({ length:16 },()=>{
     const root=node(scene,'Objeto de calle');
     const supply=pod(scene,palette,root,pods);
     const car=node(scene,'Vehículo siniestrado',root);
@@ -306,7 +364,7 @@ export function propSet(scene,palette,wrecks,pods) {
         prop.rubble.setEnabled(item.kind==='rubble'); prop.supply.root.setEnabled(item.kind==='pod');
         prop.marker.setEnabled(threat===item);
         prop.marker.material=item.kind==='pod'?palette.cyan:palette.amber;
-        if (item.kind==='car' && wrecks.container && prop.wreck?.at!==item.at) {
+        if (item.kind==='car' && wrecks.container && (prop.wreck?.at!==item.at || prop.wreck?.lane!==item.lane)) {
           for (const piece of prop.wreck?.pieces ?? []) piece.dispose();
           const variant=Math.abs(Math.round(item.at*17)+item.lane*7)%wreckNames.length;
           const side=variant%2 ? 1 : -1;
@@ -315,7 +373,7 @@ export function propSet(scene,palette,wrecks,pods) {
             hull.rotation.z=-side*.11;
             const pieces=[hull, wreckPiece(wrecks, variant%2 ? 'LooseBumper' : 'LooseDoor',
               prop.car, side*.68,.075,.68,-side*.54,.76)].filter(Boolean);
-            prop.wreck={at:item.at,pieces};
+            prop.wreck={at:item.at,lane:item.lane,pieces};
             prop.spare.setEnabled(false);
           }
         }
@@ -354,7 +412,7 @@ export function squad(scene,palette,hostile=false) {
     pool.push(actor);
     return actor;
   };
-  function pose(i, point, day, moving, clash) {
+  function pose(i, point, day, moving, clash, gap) {
     const actor=pool[i] ?? make();
     const variant=hostile && i%4===0 ? machines[Math.floor(i/4)%machines.length] : null;
     const asset=variant?.asset ?? armor;
@@ -367,28 +425,38 @@ export function squad(scene,palette,hostile=false) {
     const swing=moving ? Math.sin(day*1.5+i*.63) : 0;
     actor.root.setEnabled(true);
     const hover=variant?.lift && moving ? Math.sin(day*.8+i)*.13 : 0;
-    actor.root.position.set(point.x,hover || (actor.model ? 0 : Math.abs(swing)*.065),point.z+clash*Math.sin(day*3+i)*.22);
+    const lift=gap ? flightHeight(gap.z-point.z) : 0;
+    if (lift && !actor.jets) {
+      actor.jets=combine(scene,actor.root,podPositions.map(side=>{
+        const flame=CreateCylinder('Propulsor del pie',{diameterTop:.24,diameterBottom:.025,height:.85,tessellation:6},scene);
+        flame.position.set(side*.16,-.45,.025); flame.material=palette.cyan;
+        return flame;
+      }));
+    }
+    actor.jets?.setEnabled(lift>0);
+    actor.root.position.set(point.x,lift+(hover || (actor.model ? 0 : Math.abs(swing)*.065)),point.z+clash*Math.sin(day*3+i)*.22);
+    actor.root.rotation.x=lift>0 ? -.21 : 0;
     actor.root.rotation.y=(point.yaw ?? 0)+(clash ? Math.sin(day*1.8+i)*.23 : 0);
     actor.root.scaling.setAll((point.scale ?? 1)*UNIT_SCALE);
     if (actor.model) {
       const combat=clash>.44;
       const hit=combat && clash>.54 && i%4===1 && (day*.19+i*.13)%1>.68;
-      const clip=hit ? 'hit' : combat ? 'attack' : moving ? 'run' : 'idle';
-      const progress=!moving ? .16 : (day*(combat ? .23 : .155)+i*.173)%1;
+      const clip=lift>0 ? 'idle' : hit ? 'hit' : combat ? 'attack' : moving ? 'run' : 'idle';
+      const progress=!moving || lift>0 ? .16 : (day*(combat ? .23 : .155)+i*.173)%1;
       actor.model.pose(clip,Math.floor(progress*24)/24);
     } else actor.limbs.forEach((limb,index)=>{ limb.rotation.x=swing*stride[index]; });
   }
   return {
     get loaded() { return Boolean(armor.container) && machines.every(({asset})=>asset.container); },
-    draw(total,x,z,day,moving,recruitment,clash=0) {
+    draw(total,x,z,day,moving,recruitment,clash=0,gap) {
       let i=0;
       for (let slot=0;slot<Math.min(cap,total);slot++) {
         const point=recruitment?.slots.has(slot)?recruitment.slots.get(slot):formationSlot(slot,x,z,hostile);
-        if (point) pose(i++,point,day,moving,clash);
+        if (point) pose(i++,point,day,moving,clash,gap);
       }
       for (const point of recruitment?.overflow ?? []) {
         if (i>=cap+8) break;
-        pose(i++,point,day,true,0);
+        pose(i++,point,day,true,0,gap);
       }
       for (;i<pool.length;i++) pool[i].root.setEnabled(false);
     },

@@ -75,6 +75,8 @@ function challengeFrom(template, question, type) {
     solution: expressions ? expressions.map(equation).join(' · ') : equation(question), other };
 }
 
+export const resultChallenge = (template, question) => challengeFrom(template,question,'result_gate');
+
 export function runnerChallengeTemplates({ id, tables, level, learning = emptyRunnerLearning, inverse }, random, questionTime) {
   const rule = runnerDifficulty[level-1];
   const pool = tables.flatMap(table => Array.from({length:10},(_,i) => ({table,factor:i+1})));

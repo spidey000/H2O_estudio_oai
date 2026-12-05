@@ -1,15 +1,16 @@
 import { hitsProp, LANES, MAX_STEER } from './runner-road.js';
-import { materializeChallenge, runnerChallengeTemplates, runnerDifficulty, validRunnerLearning } from './runner-challenges.js';
+import { materializeChallenge, resultChallenge, runnerChallengeTemplates, runnerDifficulty, validRunnerLearning } from './runner-challenges.js';
 
 export const RUNNER_NAME = 'Carrera de refuerzos';
 export const RUNNER_PATH = '#/matematicas/escudron';
 export const RUNNER_KEY = 'mixed:runner';
-export const RUNNER_VERSION = 6;
+export const RUNNER_VERSION = 7;
 export const MOVING_GATE_MS = 5000;
 export const DEFAULT_RUNNER_SECONDS = MOVING_GATE_MS/1000;
 export const MAX_RUNNER_SECONDS = 30;
 export const defaultRunnerTimes = Object.freeze([DEFAULT_RUNNER_SECONDS,DEFAULT_RUNNER_SECONDS,DEFAULT_RUNNER_SECONDS]);
-export const continuousSteering = version => [2,3,4,5,RUNNER_VERSION].includes(version);
+export const continuousSteering = version => [2,3,4,5,6,RUNNER_VERSION].includes(version);
+export const timedRunner = version => version===6 || version===RUNNER_VERSION;
 
 const tableNumbers = Array.from({ length: 10 }, (_, index) => index + 1);
 const startTroops = 12;
@@ -19,7 +20,21 @@ const isInteger = (value, min, max) => Number.isInteger(value) && value >= min &
 const validRunnerSeconds = value => isInteger(value,1,MAX_RUNNER_SECONDS);
 export const validRunnerTimes = times => Array.isArray(times) && times.length===3 &&
   [0,1,2].every(index=>validRunnerSeconds(times[index]));
-const hasTemplates = version => version===5 || version===RUNNER_VERSION;
+const hasTemplates = version => version===5 || timedRunner(version);
+
+function routesAt(template, road, index, level, random) {
+  const jump = index===2;
+  const left = jump && template.question.factor===10 ? {...template.question,factor:7} : template.question;
+  const right = {...left,factor:jump ? Math.max(left.factor+1,8) : (left.factor+random(9))%10+1};
+  const choices = [left,right].map(question=>resultChallenge(template,question));
+  const vehicle = (lane, tail) => ({kind:'car',lane,continuous:true,amount:2+Number(level>1),...(tail===undefined ? {} : {tail})});
+  const safe = [vehicle(4),{kind:'pod',lane:2,continuous:true,amount:3},vehicle(1),vehicle(3)];
+  const risky = [vehicle(1,2),{kind:'gap',lane:2,continuous:true},vehicle(3,4),vehicle(0,1),vehicle(4,5),
+    ...(level>1 ? [vehicle(2,3)] : [])];
+  return { road:[...road.slice(0,2),{kind:'fork',lane:2,continuous:true}],
+    routes:choices.map((challenge,side)=>({challenge,jump:jump && side===1,
+      road:jump ? side===0 ? safe : risky : [...road.slice(2),vehicle(side===0 ? 1 : 4),vehicle(side===0 ? 4 : 1)]})) };
+}
 
 function randomFor(seed) {
   let value = 2166136261;
@@ -32,7 +47,8 @@ function randomFor(seed) {
 
 function missionCourse(run, random) {
   const { level, version } = run;
-  const timed = version===RUNNER_VERSION;
+  const timed = timedRunner(version);
+  const expanded = version===RUNNER_VERSION;
   const rule = runnerDifficulty[level-1];
   const templates = runnerChallengeTemplates(run,random,timed ? (run.limit ?? DEFAULT_RUNNER_SECONDS)*1000 : undefined);
   let troops = startTroops;
@@ -52,11 +68,19 @@ function missionCourse(run, random) {
       if (level > 1 || index % 2 === 0) add('trap',level+1);
       if (level === 3 && index%2) add('rubble',3);
     }
+    if (expanded) {
+      add('car',2+Number(level>1));
+      add('rubble',2);
+      if (!shield) add('car',2+Number(level>1));
+      if (level>1) add('trap',level+1);
+    }
+    const fork=expanded && !shield && (index===0 || index===2 || level>1 && index===4)
+      ? routesAt(template,road,index,level,random) : null;
     if (!shield) troops += template.initial.product;
     const drones = rule.patrols.includes(index) || last ? Math.max(1,troops-reserve) : 0;
     if (drones) troops -= drones;
     const lane = drones ? random(LANES) : 0;
-    return { ...template.initial, template, road, compact:true, moving:true, speed:rule.speed, written:timed && level===2,
+    return { ...template.initial, template, road, ...fork, compact:true, moving:true, speed:rule.speed, written:timed && level===2,
       approachRate:level === 1 ? .75 : !timed && level === 2 && template.duration > rule.time ? .88 : 1,
       shieldLayers:shield ? rule.layers : 0, shieldPercent:shield ? rule.shield : 0, drones, reserve,
       ...(drones ? { detour:[{kind:'pod',lane,continuous:true},{kind:'trap',lane,amount:4,continuous:true}] } : {}) };
@@ -127,6 +151,7 @@ export function runnerCourse(run) {
 
 export function runnerGate(course,state,index=state.index) {
   const gate=course[index];
+  if (gate?.routes && index===state.index && state.branch!==undefined) return {...gate,...gate.routes[state.branch].challenge};
   return gate?.template ? {...gate,...materializeChallenge(gate.template,state)} : gate;
 }
 
@@ -147,7 +172,7 @@ function scheduleReview(state,gate,course) {
   const start=gate.template.retryOffset;
   const offset=[start,2,3,4].find(distance => {
     const index=state.index+distance;
-    return course[index]?.template && !state.reviews[index] &&
+    return course[index]?.template && !course[index].routes && !state.reviews[index] &&
       !(gate.type==='ultron_shield' && course[index].shieldLayers);
   });
   return offset ? {...state.reviews,[state.index+offset]:{table:gate.table,factor:gate.factor,type:gate.type}} : state.reviews;
@@ -155,14 +180,13 @@ function scheduleReview(state,gate,course) {
 
 function advance(state, course) {
   const index = state.index + 1;
-  return { ...state, index, road: 0, phase: index === course.length ? 'complete' : 'road', detour: false, drones: null,
+  return { ...state, index, road: 0, branch:undefined, phase: index === course.length ? 'complete' : 'road', detour: false, drones: null,
     resultWins:state.resultWins+Number(Boolean(state.resultWin)),resultWin:false };
 }
 
 export function runnerRoad(gate, state) {
-  return state.phase === 'detour'
-    ? gate.detour.map(object => object.kind === 'pod' ? { ...object, amount: state.rescueAmount } : object)
-    : gate.road;
+  if (state.phase==='detour') return gate.detour.map(object=>object.kind==='pod' ? {...object,amount:state.rescueAmount} : object);
+  return gate.routes && state.branch!==undefined ? [...gate.road,...gate.routes[state.branch].road] : gate.road;
 }
 
 export const neededReinforcements = (troops, drones) => Math.max(2, drones-troops+3);
@@ -176,7 +200,9 @@ function transition(state, event, course, { limit, version },gate=runnerGate(cou
     const object = road[state.road];
     const edge = object.continuous ? MAX_STEER : 2;
     if (type !== 'drive' || !isInteger(value, object.continuous ? -edge : 0, edge)) return null;
-    const hit = hitsProp(object,value,state.troops);
+    if (object.kind==='fork') return {...state,road:state.road+1,branch:Number(value>0),delta:0};
+    const hit = object.kind!=='gap' && (hitsProp(object,value,state.troops) ||
+      object.tail!==undefined && hitsProp({...object,lane:object.tail},value,state.troops));
     const delta = hit ? object.kind === 'pod' ? object.amount : -Math.min(state.troops, object.amount) : 0;
     const index = state.road + 1;
     return { ...state, road: index, troops: state.troops + delta, delta,
@@ -258,7 +284,7 @@ export function cleanRunner(value) {
   const { id, tables, level, limit, elapsed, updated, version, position, travel, learning, inverse, hint, draft, submitted } = value;
   const continuous = continuousSteering(version);
   if (version !== undefined && !continuous || continuous &&
-      (!isInteger(position ?? 0, -MAX_STEER, MAX_STEER) || !isInteger(travel ?? 0, 0, version===RUNNER_VERSION ? MAX_RUNNER_SECONDS*1000 : 15000))) return null;
+      (!isInteger(position ?? 0, -MAX_STEER, MAX_STEER) || !isInteger(travel ?? 0, 0, timedRunner(version) ? MAX_RUNNER_SECONDS*1000 : 15000))) return null;
   if (hasTemplates(version) && ((version===5 ? limit!==0 : !validRunnerSeconds(limit)) ||
       !validRunnerLearning(learning) || typeof inverse!=='boolean')) return null;
   if (value.events.some(event => event.hint !== undefined && (event.hint !== true || event.type!=='answer' || !hasTemplates(version)))) return null;
@@ -271,7 +297,7 @@ export function cleanRunner(value) {
     ...(continuous ? { version, position: position ?? 0, travel: travel ?? 0 } : {}),
     ...(hasTemplates(version) ? {learning,inverse,...(hint===true ? {hint} : {})} : {}) };
   const state=restoreRunner(run, runnerCourse(run));
-  if (!state || draft!==undefined && (version!==RUNNER_VERSION || level!==2 || state.phase!=='gate')) return null;
+  if (!state || draft!==undefined && (!timedRunner(version) || level!==2 || state.phase!=='gate')) return null;
   return draft===undefined ? run : {...run,draft,...(submitted!==undefined ? {submitted} : {})};
 }
 

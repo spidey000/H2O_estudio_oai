@@ -3,6 +3,8 @@ export const LANE_WIDTH = 2.15;
 export const ROAD_HALF = LANES * LANE_WIDTH / 2;
 export const MAX_STEER = 565;
 export const LEGACY_LANE_WIDTH = 2.85;
+export const GAP_NEAR = 13;
+export const GAP_FAR = 2;
 const sizes = { car: 1.16, rubble: .93, trap: .82, pod: .67 };
 
 export const laneX = lane => (lane - (LANES-1)/2) * LANE_WIDTH;
@@ -22,4 +24,9 @@ export function hitsProp(prop, value, troops) {
   const x = driveX(value,true);
   const { center, radius, width } = roadBounds(prop,x,troops);
   return Math.abs(x-center) <= radius+width;
+}
+
+export function flightHeight(progress) {
+  const t=(progress+15)/16;
+  return t>0 && t<1 ? 2.7*Math.sin(t*Math.PI)**.86 : 0;
 }

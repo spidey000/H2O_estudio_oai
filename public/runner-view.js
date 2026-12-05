@@ -1,11 +1,11 @@
-import { RUNNER_NAME, RUNNER_KEY, RUNNER_PATH, RUNNER_VERSION, continuousSteering, runnerCourse, runnerEvent, restoreRunner, runnerAttempts, runnerRoad, neededReinforcements, runnerGate, gateTimeLimit, rightChoice, battlePower, defaultRunnerTimes } from './runner-model.js';
+import { RUNNER_NAME, RUNNER_KEY, RUNNER_PATH, RUNNER_VERSION, continuousSteering, timedRunner, runnerCourse, runnerEvent, restoreRunner, runnerAttempts, runnerRoad, neededReinforcements, runnerGate, gateTimeLimit, rightChoice, battlePower, defaultRunnerTimes } from './runner-model.js';
 import { challengeLabels, emptyRunnerLearning, runnerDifficulty } from './runner-challenges.js';
 import { runnerFallback } from './runner-fallback.js';
 import { runnerOverlays } from './runner-overlays.js';
 import { renderKeypad } from './practice-view.js';
 import { defaultRunnerAudio, makeRunnerAudio, promptEffect, runnerTransitionAudio } from './runner-audio.js';
 import { recruitmentFrame } from './runner-formation.js';
-import { driveX, LEGACY_LANE_WIDTH, MAX_STEER, ROAD_HALF, steerCm } from './runner-road.js';
+import { driveX, flightHeight, LEGACY_LANE_WIDTH, MAX_STEER, ROAD_HALF, steerCm } from './runner-road.js';
 import { APPROACH, SPEED, TRAVEL, phaseTravel, newTrack, recordTravel, roadFrame, runnerSpeed, portalDistance, answerTravel, portalLabels } from './runner-track.js';
 
 const difficulty = ['Inicial', 'Avanzado', 'Experto'];
@@ -85,6 +85,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   let lastPaint = -Infinity;
   let announcedGate = -1;
   let previousIncoming = 0;
+  let airborne = false;
   let lastJoin = -Infinity;
   let equationPanel;
   let portalFloor = 0;
@@ -96,6 +97,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   }
   const active = () => !lobby && Boolean(state);
   const driving = () => active() && ['road','detour'].includes(state.phase);
+  const atObstacle = gate => driving() ? runnerRoad(gate,state)[state.road] : null;
   const atGate = () => active() && state.phase === 'gate';
   const currentGate = () => runnerGate(course,state);
   const movingGate = () => atGate() && course[state.index].moving;
@@ -212,7 +214,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     hud.hidden = !active();
     view.dataset.phase = lobby ? 'lobby' : defeated(state) ? 'defeat' : atGate() && !deciding() ? 'approach' : state.phase;
     view.toggleAttribute('data-moving-gate', Boolean(movingGate()));
-    view.toggleAttribute('data-written-run', active() && run.version===RUNNER_VERSION && run.level===2 && !finished(state));
+    view.toggleAttribute('data-written-run', active() && timedRunner(run.version) && run.level===2 && !finished(state));
     view.toggleAttribute('data-written-gate', Boolean(writtenGate()));
     if (lobby) {
       panel.innerHTML = heading('Alerta en la torre Stark', 'Reúne tu escuadrón y detén a los drones de Ultrón.');
@@ -240,11 +242,21 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     }
     panel.innerHTML = '';
     if (driving()) {
-      const road = runnerRoad(gate, state);
-      const object = road[state.road];
+      const object = atObstacle(gate);
       const delta = state.delta ? ` · ${state.delta > 0 ? '+' : '−'}${Math.abs(state.delta)} soldados` : '';
-      panel.innerHTML = `<p class="runner-road-alert" data-road-index="${state.road}" role="status">${roadNames[object.kind]} · ${object.continuous ? `carril ${object.lane+1} de 6` : laneNames[object.lane]}${delta}</p>`;
-      renderSteering(driveInstruction);
+      if (object.kind==='fork') {
+        panel.innerHTML=`<div class="runner-fork" data-road-index="${state.road}">
+          <h2>Elige tu ruta</h2><div class="runner-routes">${gate.routes.map(({challenge,jump},side)=>
+            `<button type="button" data-route="${side}" aria-pressed="false"><strong>${challenge.table} × ${challenge.factor}</strong>
+            <small>${side===0 ? 'Izquierda' : 'Derecha'}${jump ? ' · Salto y coches' : gate.routes[1].jump ? ' · Calle lateral' : ''}</small></button>`).join('')}</div></div>`;
+        renderSteering('Toca una ruta o conduce hacia su lado.');
+      } else {
+        const detail=object.kind==='gap' ? 'Socavón delante · Salto con propulsores' : object.tail!==undefined
+          ? `Dos coches · carriles ${object.lane+1} y ${object.tail+1}`
+          : `${roadNames[object.kind]} · ${object.continuous ? `carril ${object.lane+1} de 6` : laneNames[object.lane]}`;
+        panel.innerHTML = `<p class="runner-road-alert" data-road-index="${state.road}"${object.kind==='gap' ? ' data-gap' : ''} role="status">${detail}${delta}</p>`;
+        renderSteering(object.kind==='gap' ? 'El escuadrón encenderá los propulsores al llegar al borde.' : driveInstruction);
+      }
     } else if (atGate() && !deciding()) {
       panel.innerHTML = '<p class="runner-road-alert" role="status">Portales a la vista</p>';
       renderSteering('El escuadrón se aproxima al cruce.');
@@ -314,7 +326,10 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   }
 
   const needsRescue = () => !state.detour && state.troops <= battlePower(state);
-  const announceRoad = () => audio.effect(`${runnerRoad(currentGate(),state)[state.road].kind}-ahead`);
+  const announceRoad = () => {
+    const {kind}=atObstacle(currentGate());
+    audio.effect(kind==='fork' ? 'compare' : kind==='gap' ? 'trap-ahead' : `${kind}-ahead`);
+  };
 
   function commit(event) {
     const next = runnerEvent(run, course, state, event);
@@ -428,7 +443,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     const phase = state.phase;
     const gate = currentGate();
     const speed = runnerSpeed(gate);
-    const length = phaseTravel(phase, gate);
+    const length = phaseTravel(phase,gate,atObstacle(gate));
     if (!length || phase === 'retreat' && state.detour) return;
     phaseTime = Math.min(phaseTime + step, length/speed);
     distance = track.distance + Math.min(length, phaseTime*speed);
@@ -465,7 +480,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
         if (steering() && !crossing && keys.size) setSteering(targetX + (Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))*lateralSpeed*Math.min(dt,120)/1000);
         const diff = targetX-teamX;
         teamX += Math.sign(diff)*Math.min(Math.abs(diff),lateralSpeed*Math.min(dt,120)/1000);
-        move(movingGate() && !crossing && run.version===RUNNER_VERSION ? dt : Math.min(dt,120));
+        move(movingGate() && !crossing && timedRunner(run.version) ? dt : Math.min(dt,120));
       }
     }
     const phase = active() ? state.phase : 'lobby';
@@ -493,6 +508,20 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     lastPaint = now;
     const world = active() ? roadFrame(track,state,gate,distance,runnerGate(course,state,state.index+1))
       : { objects: [], supply: [], portal: null };
+    const lift=world.gap ? flightHeight(world.gap.z) : 0;
+    if (lift>0 && !airborne && !blocked) {
+      audio.effect('clear');
+      const notice=panel.querySelector('[data-gap]');
+      if (notice) notice.textContent='Propulsores encendidos';
+      const instruction=controls.querySelector('.runner-instruction');
+      if (notice && instruction) instruction.textContent='Al aterrizar, cambia de carril para esquivar los coches.';
+    }
+    airborne=lift>0;
+    view.toggleAttribute('data-airborne',airborne);
+    panel.querySelectorAll('[data-route]').forEach((button,index)=>{
+      const selected=Number(teamX>0)===index;
+      if (button.getAttribute('aria-pressed')!==String(selected)) button.setAttribute('aria-pressed',String(selected));
+    });
     const troops = phase === 'battle' ? state.before-lost : active() ? state.troops : 12;
     const recruitment = recruitmentFrame(active() ? track.batches : [], distance, teamX);
     if (!blocked && recruitment.incoming < previousIncoming && now-lastJoin > 450) {
@@ -559,6 +588,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     const button = event.target.closest('button');
     if (!button || paused()) return;
     if (button.hasAttribute('data-answer')) choose(Number(button.dataset.answer));
+    if (button.hasAttribute('data-route') && atObstacle(currentGate())?.kind==='fork') setSteering(button.dataset.route==='0' ? -gateSide : gateSide);
     const actionId = button.dataset.runner;
     if (actionId==='submit-answer') writeAnswer('Enter');
     if (button.dataset.action==='runner-digit') writeAnswer(button.dataset.value);
@@ -567,7 +597,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
       lobby = false;
       const continuous = continuousSteering(run.version);
       const gate = currentGate();
-      const travelDuration = movingGate() ? gateTimeLimit(gate) : (phaseTravel(state.phase,gate) ?? 0)/runnerSpeed(gate);
+      const travelDuration = movingGate() ? gateTimeLimit(gate) : (phaseTravel(state.phase,gate,atObstacle(gate)) ?? 0)/runnerSpeed(gate);
       phaseTime = continuous ? Math.min(run.travel ?? 0,travelDuration) : state.phase === 'gate' ? approachDuration : 0;
       if (state.phase === 'gate' && !movingGate() && (run.elapsed || phaseTime >= approachDuration-1)) phaseTime = approachDuration;
       gateTime = run.elapsed;

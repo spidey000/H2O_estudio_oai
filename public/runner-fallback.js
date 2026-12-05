@@ -1,4 +1,4 @@
-import { ROAD_HALF } from './runner-road.js';
+import { ROAD_HALF, GAP_NEAR, GAP_FAR, flightHeight } from './runner-road.js';
 import { formationSlot, MAX_ALLIES, podOpening, UNIT_SCALE, followCamera } from './runner-formation.js';
 
 const asset = name => Object.assign(new Image(), { src: `/assets/runner/${name}.webp` });
@@ -95,7 +95,7 @@ export function runnerFallback(canvas) {
   const avenue = asset('avenue');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let cameraScale=1;
-  return ({ distance, teamX, moving, troops, teamSize=troops, drones, objects, supply, recruitment, enemyZ, impacts, core, portal, dt=16 }) => {
+  return ({ distance, teamX, moving, troops, teamSize=troops, drones, objects, supply, recruitment, enemyZ, impacts, core, portal, fork, gap, dt=16 }) => {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width || !height) return { portals: [] };
@@ -166,6 +166,26 @@ export function runnerFallback(canvas) {
         polygon(ctx,'#b09a795f',[point(side-.009,z),point(side+.009,z),point(side+.009,z+.025),point(side-.009,z+.025)]);
       }
     }
+    const depth = z => Math.max(.04,.79+z*.037);
+    if (fork && fork.z>-38) {
+      const start=depth(fork.z-5), end=depth(fork.z+6);
+      polygon(ctx,'#605434',[point(-.035,start),point(.035,start),point(.035,end),point(-.035,end)]);
+      for (let i=0;i<5;i++) {
+        const d=start+(end-start)*i/5;
+        polygon(ctx,'#ffd079',[point(-.025,d),point(.025,d),point(.025,d+.035),point(-.025,d+.035)]);
+      }
+    }
+    if (gap && gap.z>-40) {
+      const rim=edge=>[-1,-.8,-.4,-.17,.23,.46,.69,1].map((x,i)=>point(x,depth(gap.z+edge+(i%3)*.51)));
+      const far=rim(GAP_FAR), near=rim(GAP_NEAR);
+      polygon(ctx,'#151326',[...far,...near.toReversed()]);
+      polygon(ctx,'#463354',[...far,...rim(GAP_FAR+1.6).toReversed()]);
+      polygon(ctx,'#59435c',[...rim(GAP_NEAR-1).reverse(),...near]);
+      for (const side of [-.54,.54]) {
+        const [px,py]=point(side,depth(gap.z+GAP_NEAR+1.5));
+        glow(ctx,px,py,22,'#43e4ffb4');
+      }
+    }
     for (let i = objects.length - 1; i >= 0; i--) {
       const { kind, x: position, amount, z, collected, lane, at } = objects[i];
       if (z < -25) continue;
@@ -193,7 +213,6 @@ export function runnerFallback(canvas) {
         ctx.fillText(`+${amount}`,x,y-34*size);
       }
     }
-    const depth = z => Math.max(.04,.79+z*.037);
     if (core?.shield && !core.shutDown && core.z > -22) {
       const [x,y]=point(0,depth(core.z));
       for (let layer=0;layer<core.shield;layer++) glow(ctx,x,y-18-layer*7,21+layer*11,'#cc60ff80');
@@ -230,8 +249,14 @@ export function runnerFallback(canvas) {
     actors.forEach(({ x,z,scale = 1 },index) => {
       const depth = Math.max(.04,.79+z*.037);
       const [px,py] = point(x / ROAD_HALF,depth);
-      const step = reduce.matches || !moving ? 0 : Math.sin(distance*1.8+index*2)*2.1;
-      armor(ctx,px,py+step*.36,Math.min(width/330,1.55)*(.42+depth*.83)*scale*magnification,false,step);
+      const lift=gap ? flightHeight(gap.z-z)*height*.055 : 0;
+      const step = lift || reduce.matches || !moving ? 0 : Math.sin(distance*1.8+index*2)*2.1;
+      if (lift>0) for (const side of [-1,1]) {
+        const focus=px+side*2.7;
+        glow(ctx,focus,py-lift+4,10,'#51e9ffd9');
+        polygon(ctx,'#9bfcff',[[focus-1.6,py-lift],[focus+1.6,py-lift],[focus,py-lift+9]]);
+      }
+      armor(ctx,px,py-lift+step*.36,Math.min(width/330,1.55)*(.42+depth*.83)*scale*magnification,false,step);
     });
     const vignette = ctx.createRadialGradient(center, height*.48, width*.21, center, height*.48, Math.max(height,width)*.68);
     vignette.addColorStop(0,'#0000'); vignette.addColorStop(1,'#060a12c3');
@@ -241,6 +266,8 @@ export function runnerFallback(canvas) {
       return { x:px/width*100, y:(py-40*UNIT_SCALE*magnification)/height*100 };
     };
     const portals=portal && portal.z>-70 ? [-.5,.5].map(side=>label(side,Math.min(-3,portal.z))) : [];
-    return { portals, team: label(teamX/ROAD_HALF,0), enemy: drones ? label(0,enemyZ) : null };
+    const team=label(teamX/ROAD_HALF,0);
+    if (gap) team.y-=flightHeight(gap.z)*5.5;
+    return { portals, team, enemy: drones ? label(0,enemyZ) : null };
   };
 }

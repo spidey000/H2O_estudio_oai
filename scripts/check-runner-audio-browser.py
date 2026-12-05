@@ -56,12 +56,16 @@ def verify(browser, base, captures):
     slider = page.get_by_role('slider', name='Posición del escuadrón')
     answers = page.locator('.runner-portals button')
     gates, effects, voices = page.evaluate('''async id => {
-      const {runnerCourse,RUNNER_VERSION}=await import('/runner-model.js');
+      const {runnerCourse,runnerGate,runnerRoad,RUNNER_VERSION}=await import('/runner-model.js');
       const {propX,steerCm}=await import('/runner-road.js');
       const {effectClips,radioClips}=await import('/runner-audio-clips.js');
-      const gates=runnerCourse({id,tables:[6],level:1,version:RUNNER_VERSION}).slice(0,2).map(gate=>({
-        road:gate.road.map(item=>({...item,x:steerCm(propX(item))})), position:gate.answers.indexOf(gate.correct)
-      }));
+      const course=runnerCourse({id,tables:[6],level:1,version:RUNNER_VERSION});
+      const gates=course.slice(0,2).map((entry,index)=>{
+        const state={index,phase:'road',branch:entry.routes ? 0 : undefined};
+        const gate=runnerGate(course,state);
+        return {road:runnerRoad(gate,state).map(item=>({...item,x:steerCm(propX(item))})),
+          position:gate.answers.indexOf(gate.correct), product:gate.product, type:gate.type};
+      });
       return [gates,effectClips,radioClips];
     }''', SEED)
 
@@ -84,8 +88,11 @@ def verify(browser, base, captures):
         cars = 0
         for road_index, item in enumerate(gate['road']):
             alert = page.locator(f'.runner-road-alert[data-road-index="{road_index}"]')
+            if item['kind']=='fork':
+                page.locator('[data-route="0"]').tap(timeout=16000)
+                continue
             expect(alert).to_be_visible(timeout=16000)
-            if index==0 and item['kind']=='car':
+            if index==0 and item['kind']=='car' and cars<2:
                 steer(item['x'])
                 cars += 1
                 expect(page.locator('[data-runner-troops]')).to_have_text(str(12-2*cars), timeout=14000)
@@ -96,17 +103,19 @@ def verify(browser, base, captures):
             else:
                 steer(item['x'] if index==1 and item['kind']=='pod' else 565 if item['x']<0 else -565)
         expect(runner).to_have_attribute('data-phase','gate', timeout=19000)
-        cue('stark-pods')
+        prompt={'result_gate':'result-gate','stark_pods':'stark-pods','missing_factor':'missing-factor','numerical_superiority':'compare'}
+        cue(prompt[gate['type']])
         box = answers.nth(gate['position']).bounding_box()
         page.touchscreen.tap(box['x']+box['width']/2,box['y']+box['height']/2)
         expect(runner).to_have_attribute('data-phase','feedback', timeout=45000)
         if index==0:
             cue('portal-cross')
             cue('correct')
-            cue('pods',radio=True)
+            speech={'result_gate':'result','stark_pods':'pods','missing_factor':'factor','numerical_superiority':'compare'}
+            cue(speech[gate['type']],radio=True)
             cue('pod-open')
             cue('join')
-            expect(page.locator('[data-runner-troops]')).to_have_text('38', timeout=18000)
+            expect(page.locator('[data-runner-troops]')).to_have_text(str(8+gate['product']), timeout=18000)
             capture('refuerzos')
             expect(runner).to_have_attribute('data-phase','road',timeout=26000)
 

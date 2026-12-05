@@ -39,6 +39,16 @@
 .runner-portals button:hover { filter: brightness(1.18); }
 .runner-portals button:focus-visible { outline: 3px solid var(--stark-gold-light); outline-offset: 3px; }
 .runner-road-alert { margin: .68rem auto 0; border: 1px solid #81919d; background: #121b28f8; padding: .38rem .55rem; border-radius: .4rem; font-size: .82rem; font-weight: 700; }
+.runner-fork { width: calc(100% - 1rem); max-width: 24rem; margin-top: .55rem; text-align: center; }
+.runner-fork h2 { width: max-content; margin: 0 auto .32rem; padding: .18rem .62rem; border-radius: .4rem;
+  background: #121b28f8; font: 800 1.24rem/1.2 var(--heading); }
+.runner-routes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .45rem; }
+.runner-routes button { display: grid; gap: .18rem; min-height: 54px; place-content: center; padding: .35rem;
+  border: 1px solid #70d6e5; border-radius: .55rem; background: #101f2aef; color: var(--stark-text); cursor: pointer; }
+.runner-routes button[aria-pressed="true"] { background: #194553; border-color: var(--stark-cyan); box-shadow: inset 0 0 0 1px var(--stark-cyan); }
+.runner-routes strong { font: 800 clamp(1.25rem,6vw,1.8rem)/1 var(--heading); }
+.runner-routes small { color: #ddeaf3; font-size: .73rem; }
+.runner[data-airborne] .runner-road-alert { color: #a4fffc; border-color: var(--stark-cyan); }
 .runner-controls { display: grid; gap: .46rem; }
 .runner-controls p { margin: .15rem 0; font-size: .92rem; color: var(--stark-muted); }
 .runner-instruction { min-height: 1.3rem; padding-inline: .12rem; }
