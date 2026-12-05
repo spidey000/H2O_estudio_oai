@@ -109,3 +109,7 @@ Rutas de +3 y +10 con socavón y obras en producción, con datos aislados. [Vist
 | Asfalto | `#303D50`, metalicidad 0,05, rugosidad 0,82, grano fino repetido. Sombras de contacto para armaduras, pods y vallas. |
 
 La armadura incorpora sus cuatro acabados en una textura de cuatro texeles que comparte la malla articulada original. El pod conserva su malla, textura UV y apertura. Los dos focos cercanos se reutilizan entre farolas. El resto de farolas se apoya en gradientes, sin mapas de sombras dinámicas. Se redujeron las partículas por impacto de 34 a 24.
+
+Hora azul en producción, con datos aislados en modo Administrador. [Antes y después a 390 px](../captures/deploy-2f16ca8/18-comparacion-390.jpg) · [Antes y después a 320 px](../captures/deploy-2f16ca8/18-comparacion-320.jpg) · [En movimiento](../captures/deploy-2f16ca8/18-en-movimiento-390.jpg)
+
+La comparación usa la tabla del seis, nivel Inicial, semilla `12345678-1234-1234-1234-000000000022`, mismo encuadre y 2,4 s desde el inicio. La captura en movimiento se tomó a los 3,2 s. En cada ancho se observaron 3,2 s de movimiento en la escena actualizada; la patrulla del fondo toma su total del encuentro que ya anuncia el marcador. Las capturas son de Chromium con tamaños móviles emulados.

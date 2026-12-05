@@ -209,6 +209,62 @@
       "sha256": "1e4131225f0e629e3e72ba140316af99874a38aa69325346f7ab07b268af7832"
     },
     {
+      "path": "captures/deploy-2f16ca8/18-antes-320.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 62626,
+      "sha256": "e3b58ca8774a4c18f21c8bd3708e58f3763209cca782539a944126c692cd5b57",
+      "width": 320,
+      "height": 620
+    },
+    {
+      "path": "captures/deploy-2f16ca8/18-antes-390.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 99572,
+      "sha256": "de41852aaa69a66260e2c4288b62ca27db84e8174debd7f87b7d804dec3e4cf8",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/deploy-2f16ca8/18-comparacion-320.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 128058,
+      "sha256": "b2e60a17477c47db1eccff4c738db2db581ee8ff1b4d8850fba2f041663df8dc",
+      "width": 652,
+      "height": 658
+    },
+    {
+      "path": "captures/deploy-2f16ca8/18-comparacion-390.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 193595,
+      "sha256": "5a7a440f76a2e20a3cc5cfcbd5fdf508723480d02d7d075d3589bbecfc1face6",
+      "width": 792,
+      "height": 882
+    },
+    {
+      "path": "captures/deploy-2f16ca8/18-despues-320.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 61032,
+      "sha256": "93e4de1bf30df73b0464cf704ae1393a1a70a13d3b2eabf485a64997f98c7c89",
+      "width": 320,
+      "height": 620
+    },
+    {
+      "path": "captures/deploy-2f16ca8/18-despues-390.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 95280,
+      "sha256": "94dc9593d28dbc1b06098b6fdc12669740360b49d1f879b4ef49e5ad1aa91101",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/deploy-2f16ca8/18-en-movimiento-390.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 94778,
+      "sha256": "91ba27d5ac1fce8e7074e11d46d45288b5c7d59cd0851fda280a82bd156e6ba9",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/deploy-321a1f5/18-control-reactor.jpg",
       "role": "verified-deployment-capture",
       "bytes": 97426,

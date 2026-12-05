@@ -122,3 +122,5 @@ Las capturas originales tienen 390 px CSS de anchura, DPR 2, y altura completa c
 [Pods +3 y +10 en 3D](captures/deploy-38c4f3e/18-pods-riesgo-3d.jpg) · [Pods en vista simplificada](captures/deploy-38c4f3e/18-pods-riesgo-2d.jpg) · [Duelo familiar de prueba](captures/deploy-38c4f3e/18-clasificacion-familiar.jpg) · [Resumen de Sin fin](captures/deploy-38c4f3e/18-resumen-sin-fin.jpg).
 
 Rutas de +3 y +10 con socavón y obras en producción, con datos aislados. [Vista 3D a 390 × 844 px](captures/deploy-32582f6/18-obras-y-socavon-3d.jpg) · [Vista simplificada a 320 × 620 px](captures/deploy-32582f6/18-obras-y-socavon-2d.jpg)
+
+Hora azul en producción, con datos aislados en modo Administrador. [Antes y después a 390 px](captures/deploy-2f16ca8/18-comparacion-390.jpg) · [Antes y después a 320 px](captures/deploy-2f16ca8/18-comparacion-320.jpg) · [En movimiento](captures/deploy-2f16ca8/18-en-movimiento-390.jpg)
