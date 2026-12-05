@@ -135,6 +135,7 @@ def verify(browser, base, captures):
     page.locator('#topbar').get_by_role('button',name='Ajustes',exact=True).click()
     expect(page.get_by_role('switch',name='Efectos de sonido')).to_be_visible()
     expect(page.get_by_role('switch',name='Voces de la carrera')).to_be_visible()
+    expect(page.locator('#switch-voices-description')).to_have_css('display','block')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert not errors, errors
     assert not writes, writes

@@ -388,7 +388,7 @@ body { background: var(--mission-bg); }
 .dialog .switch-label { min-height: 44px; border-color: #4a6374; font-size: .86rem; cursor: pointer; }
 .review-setting { padding: .4rem .65rem; }
 .review-setting .switch-label { border: 0; font-weight: 750; }
-.review-setting small { display: block; color: var(--stark-muted); font-weight: 500; margin-top: .2rem; }
+.dialog .switch-label small { display: block; color: var(--stark-muted); font-weight: 500; margin-top: .2rem; }
 .settings-switch {
   position: relative; display: grid; flex: 0 0 78px; justify-items: center; align-content: center;
   min-height: 44px; gap: .13rem; color: #ffc0c5; line-height: 1.1;
