@@ -620,7 +620,11 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
     assert(effectClips[hits.effects[0]] && effectClips[passes.effects[0]] && effectClips[`${kind}-ahead`]);
     assert.notEqual(hits.effects[0],passes.effects[0]);
   }
-  assert.equal(runnerTransitionAudio({phase:'rally'},{phase:'battle'},{type:'fight'},gate,true).voice,'boss');
+  for (const boss of [false,true]) {
+    const sound=runnerTransitionAudio({phase:'rally'},{phase:'battle'},{type:'fight'},gate,boss);
+    assert.equal(sound.voice,boss ? 'boss' : 'fight');
+    assert.deepEqual(sound.effects,[]);
+  }
   assert.equal(runnerTransitionAudio({phase:'battle'},{phase:'defeat'},{type:'continue'},gate,false).voice,'mission-loss');
   assert.equal(runnerTransitionAudio({phase:'battle'},{phase:'complete'},{type:'continue'},gate,true).voice,'mission-win');
   console.log('Efectos y voces de los cinco retos, batalla y cámara adaptativa verificados.');

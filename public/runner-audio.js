@@ -1,5 +1,5 @@
 import { effectClips, radioClips } from './runner-audio-clips.js';
-import { battlePower, rightChoice, runnerRoad } from './runner-model.js';
+import { rightChoice, runnerRoad } from './runner-model.js';
 import { roadImpact } from './runner-road.js';
 
 const assetPath = '/assets/runner/audio/';
@@ -29,6 +29,7 @@ export function runnerTransitionAudio(before, after, event, gate, boss) {
     else if (kind==='fork') effects.push('portal-cross');
     else if (kind==='gap') effects.push(after.delta<0 ? 'rubble-hit' : 'clear');
     else if (kind === 'pod') effects.push(after.delta > 0 ? 'pod-open' : 'pod-missed');
+    else if (kind === 'trap') effects.push(after.delta<0 ? 'clash' : 'clear');
     else effects.push(after.delta < 0 ? ['pothole','worksite'].includes(kind) ? 'rubble-hit' : `${kind}-hit` : 'clear');
   } else if (event.type === 'answer') {
     const correct = rightChoice(gate,event.value);
@@ -43,7 +44,6 @@ export function runnerTransitionAudio(before, after, event, gate, boss) {
     priority = 2;
   } else if (event.type === 'fight' || event.type==='contact' && before.phase==='rally') {
     voice = boss ? 'boss' : 'fight';
-    effects.push(voice);
     priority = 2;
   } else if (before.phase === 'battle' && event.type === 'continue') {
     priority = 3;
@@ -52,8 +52,6 @@ export function runnerTransitionAudio(before, after, event, gate, boss) {
     else if (after.phase === 'retreat') voice = 'retreat';
     else voice = 'battle-win';
     effects.push(voice === 'retreat' ? 'battle-loss' : voice);
-  } else if (after.phase === 'rally' && before.phase !== 'rally' && after.troops > battlePower(after)) {
-    effects.push('patrol');
   }
   return { effects,voice,priority };
 }
