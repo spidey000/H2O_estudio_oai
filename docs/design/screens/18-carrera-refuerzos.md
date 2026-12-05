@@ -45,3 +45,5 @@ Encuadre ampliado en producción a 390 × 844 px, con un perfil de prueba. [Dos 
 Verificación del arrastre continuo en producción a 390 × 844 px, con datos aislados en modo Administrador. [Aproximación](../captures/deploy-cab2a56/18-aproximacion.jpg) · [Pods](../captures/deploy-cab2a56/18-pods.jpg) · [Combate](../captures/deploy-cab2a56/18-combate.jpg) · [Resumen](../captures/deploy-cab2a56/18-resultado.jpg)
 
 Verificación del núcleo final en producción a 390 × 844 px, con datos aislados en modo Administrador. [Núcleo activo](../captures/deploy-2c514b6/18-nucleo-activo.jpg) · [Núcleo apagado y resumen completo](../captures/deploy-2c514b6/18-nucleo-apagado.jpg)
+
+Verificación de gestos en producción, con datos aislados en modo Administrador. [Pregunta pendiente tras un gesto vertical a 390 × 844 px](../captures/deploy-e106caf/18-portales-tras-desplazar.jpg) · [Desplazamiento a 320 × 400 px](../captures/deploy-e106caf/18-portales-pantalla-baja.jpg) · [Resultado completo](../captures/deploy-e106caf/18-resultado.jpg)
