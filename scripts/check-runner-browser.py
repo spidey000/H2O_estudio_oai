@@ -152,7 +152,7 @@ def verify(browser, base, captures, width, height, webgl, private_model=None):
         capture('mision-cumplida', full_page=True)
         page.get_by_role('button', name='Jugar otra partida').click()
         page.get_by_role('button', name='Ver último resultado').click()
-        expect(results).to_have_text(score)
+        expect(results).to_have_text(score, use_inner_text=True)
     assert not errors, errors
     assert not writes, writes
     print(f'{width}×{height} {"Babylon.js" if webgl else "2D"}: {rounds} cruces verificados, Administrador sin escrituras.', flush=True)

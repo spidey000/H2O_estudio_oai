@@ -173,6 +173,18 @@
       "sha256": "fb921267f56cb1c71df1dc9b40fcdd1e1498798b9745d0bf1cc7190edef2e5fe"
     },
     {
+      "path": "captures/deploy-2c514b6/18-nucleo-activo.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 82575,
+      "sha256": "c84876017af9c40dd5fc142d747b06141c261ca43b324596b305171a333a6861"
+    },
+    {
+      "path": "captures/deploy-2c514b6/18-nucleo-apagado.jpg",
+      "role": "verified-deployment-capture",
+      "bytes": 91488,
+      "sha256": "1e4131225f0e629e3e72ba140316af99874a38aa69325346f7ab07b268af7832"
+    },
+    {
       "path": "captures/deploy-545f9d7/18-carrera-refuerzos.jpg",
       "role": "verified-deployment-capture",
       "bytes": 76012,
