@@ -5,6 +5,8 @@ description: Crea, amplía y revisa lecciones, preguntas, audios, ilustraciones,
 
 # Ejercicios del laboratorio Stark
 
+Usa la [guía común de misiones Stark](../../../docs/CREAR_MISIONES_STARK.md) para preparar la escena, los ejercicios y los tres niveles de cualquier asignatura.
+
 - Sitúa todas las prácticas en el universo de Iron Man y los Vengadores. Usa a Tony Stark, JARVIS, Shuri, Pepper o su equipo, y da un propósito a la tarea dentro de su mundo. Cada pregunta, pista y respuesta debe tener sentido en la misma escena.
 - En matemáticas, usa piezas de la armadura, robots o inventario del taller. Mantén exactas las operaciones y añade contexto breve o un problema en niveles altos. En lengua, escribe frases originales sobre personajes, lugares e inventos del taller. En ciencias, usa un experimento, un sensor o una simulación y explica los hechos con precisión.
 - En inglés, pon las historias, lecturas largas, narraciones e instrucciones en castellano. Usa el inglés para vocabulario, mensajes cortos, diálogos breves y respuestas de práctica. Alterna escucha, manipulación de frases, respuestas guiadas y producción oral breve. Incluye transcripciones de la escucha y modelos de respuesta. Comprueba que cada audio coincide con el texto y su idioma.

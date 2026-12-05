@@ -1,0 +1,43 @@
+# Crear misiones en H2O Estudio
+
+Esta guía se aplica a Matemáticas, Ciencias, Lengua e Inglés. Usa la [ficha de niveles y medallas](design/variants/06-water-medals.md) para ver cómo se presenta el avance en la aplicación.
+
+## Diseña la lección
+
+1. **Elige qué va a aprender Hugo.** Define una habilidad que puedas comprobar. Por ejemplo, «decidir si el agua se derrite o se evapora» permite escribir preguntas concretas.
+2. **Dale un motivo para practicar.** Escribe una escena corta del laboratorio Stark con un personaje, una tarea y un propósito. Por ejemplo, Shuri necesita identificar qué ocurrió con el agua para registrar los resultados de su ensayo.
+3. **Prepara la explicación y la práctica.** En «Aprende», explica lo necesario con palabras que entienda un niño de ocho años. En «Ejemplo», muestra cómo se usa. Agrupa las preguntas en ejercicios con nombres que digan qué hará, como «Identifica el cambio» y «Resuelve en la estación». Usa «Tu misión» para proponer una aplicación breve de lo aprendido. Una mini misión de dibujo, escritura o conversación se presenta como propuesta de práctica. Las medallas se calculan con los intentos registrados de los ejercicios de la lección.
+4. **Escribe el banco.** Prepara al menos seis preguntas diferentes **por ejercicio y por nivel**. Varía el dato, la situación o la pista que Hugo debe usar. Cambiar solo el orden de las opciones conserva la misma pregunta. Cuida que el enunciado tenga todos los datos, que la respuesta sea inequívoca y que la explicación muestre cómo encontrarla.
+
+## Sube la dificultad por asignatura
+
+Los tres niveles trabajan la misma habilidad. En Inicial, Hugo reconoce una pista clara. En Avanzado, aplica lo aprendido con un cambio de contexto. En Experto, combina pistas, interpreta una situación o elige entre alternativas cercanas.
+
+| Asignatura y misión de ejemplo | Inicial | Avanzado | Experto |
+|---|---|---|---|
+| **Matemáticas. Preparar las cajas de baterías de Shuri.** | Calcula cuántas baterías hay en tres cajas de seis. | Reconoce la misma multiplicación con los factores en otro orden. | Lee una nota de almacén e identifica los grupos y las piezas por grupo antes de calcular el total. |
+| **Ciencias. Completar el informe de la estación del agua.** | Identifica el estado de un cubito de hielo. | Nombra el cambio cuando el hielo se vuelve agua líquida en el taller. | Usa las pistas del vaso frío y del aire para explicar de dónde vienen las gotas del exterior. |
+| **Lengua. Revisar una nota de Pepper.** | Localiza una palabra con tilde en una frase corta. | Elige dónde se escribe la tilde al completar un aviso. | Aplica la regla a una palabra que Hugo todavía no ha visto y compara dos grafías cercanas. |
+| **Inglés. Ordenar el inventario del dormitorio.** | Reconoce `bed`, `desk` y `rug` en mensajes breves. | Usa una pista en castellano para elegir `on`, `under` o `next to`. | Ordena o contesta una frase breve que sitúe un objeto respecto a otros dos. |
+
+En Inglés, las historias, lecturas largas, narraciones e instrucciones se escriben en castellano. Usa el inglés para palabras, frases y diálogos breves que Hugo pueda practicar. Vincula cada audio con su transcripción y comprueba su idioma. En Ciencias, revisa los hechos y las inferencias. En Lengua, revisa la ortografía y los signos. En Matemáticas, comprueba los datos y la operación de cada problema.
+
+## Aplica las mismas medallas en las cuatro asignaturas
+
+- **Ejercicio.** Inicial, Avanzado y Experto tienen una medalla cada uno. Para ganar una, Hugo debe acertar seis preguntas diferentes de ese nivel y terminar al menos dos rondas completas con un acierto o más en cada una. Los aciertos se pueden acumular en varias rondas. Cada pregunta acertada cuenta una sola vez. En una tabla cuentan seis factores distintos dentro de cada ejercicio.
+- **Lección o tema.** La medalla de un nivel se gana cuando todos los ejercicios de la lección han ganado la medalla de ese nivel. Por ejemplo, si uno de dos ejercicios ha ganado Inicial, la medalla de la lección muestra «1/2 ejercicios». Con las tres medallas, la lección queda «Completada».
+- **Qué ve Hugo.** En el catálogo ve las lecciones pendientes. Al abrir una, encuentra la meta y el botón del siguiente ejercicio. Cada tarjeta indica «Ganada», «Ahora» o «Después» y muestra los aciertos y rondas que faltan. Abajo están las medallas de la lección. Al completar un ejercicio desaparece su botón de jugar, y la lección terminada se puede abrir para leerla o ver las medallas.
+- **Colores.** Azul para Inicial, dorado para Avanzado, violeta para Experto y verde para Completada. Usa siempre el nombre del nivel o el estado junto al color.
+
+## Integra el contenido y comprueba el recorrido
+
+| Si cambias… | Usa… |
+|---|---|
+| Una lección o una práctica de Ciencias o Lengua | [El catálogo y las mini misiones](../public/curriculum.js) y [los bancos ampliados](../public/topic-questions.js). |
+| Una unidad, preposición o práctica de Inglés | [El catálogo de unidades y audios](../public/english-units.js), [las preguntas ampliadas](../public/english-extra.js) y [las preposiciones](../public/english-positions.js). Para `to be`, usa [su catálogo](../public/english.js). |
+| Una tabla de Matemáticas | [El generador de rondas y los ejercicios de cada tabla](../public/model.js). Las medallas de una tabla usan Práctica de multiplicar y Repaso rápido. La práctica combinada, la Carrera de refuerzos y los exámenes tienen sus propios recorridos. |
+| La presentación del avance o de los requisitos | [El modelo compartido](../public/model.js), en particular `exerciseProgress` y `lessonProgress`. Incluye en `modes` los ejercicios que forman parte de la lección y calcula su estado con el historial. |
+
+Conserva el ID, nivel y significado de las respuestas de las preguntas publicadas. El historial guarda selecciones por índice y órdenes de palabras, así que conserva el orden de las opciones y de los bloques de palabras en preguntas existentes. Para añadir variedad, agrega preguntas con IDs nuevos.
+
+Ejecuta `npm run check` y `node scripts/check-design.mjs`. En móvil, usa un perfil aislado y comprueba tres momentos. Después de la primera ronda se ve lo que falta. Al ganar una medalla de ejercicio, ese ejercicio puede continuar en el siguiente nivel. Al ganar el mismo nivel en todos los ejercicios, aparece la medalla de la lección, y con la tercera queda completada. Comprueba también que se conserva el avance al abrir una sesión nueva. Usa [capturas reales de la app](design/variants/06-water-medals.md#capturas-reales-de-implementación) para contrastar la presentación.

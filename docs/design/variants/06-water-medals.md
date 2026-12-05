@@ -1,5 +1,7 @@
 # 06 · Ruta de niveles y medallas
 
+Para crear lecciones o ejercicios en cualquiera de las cuatro asignaturas, sigue la [guía común de misiones Stark](../../CREAR_MISIONES_STARK.md).
+
 La referencia de trabajo es una [captura real de la versión anterior](../captures/06-water-medals-partial.jpg) en `#/ciencias/agua`. La [lámina maestra](../references/00-style-master.png) aporta los componentes Stark y la [propuesta visual anterior](../references/variants/06-water-medals.png) queda archivada.
 
 | Lugar | Qué ve Hugo |

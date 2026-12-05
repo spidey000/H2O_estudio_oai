@@ -33,7 +33,7 @@ Las ocho lecciones de Ciencias y Lengua contienen explicaciones, ejemplos, una m
 
 El **nivel global** del perfil se basa en los puntos acumulados por aciertos. Un acierto aporta 10, 15 o 20 puntos según el nivel del ejercicio. El historial de intentos alimenta las medallas y las estadísticas.
 
-Las instrucciones para ampliar el contenido están en [AGENTS.md](AGENTS.md) y en el [skill de ejercicios Stark](.agents/skills/ejercicios-stark/SKILL.md).
+La [guía común de misiones Stark](docs/CREAR_MISIONES_STARK.md) explica cómo ampliar el contenido y da ejemplos de los tres niveles de cada asignatura. Las instrucciones para agentes están en [AGENTS.md](AGENTS.md) y en el [skill de ejercicios Stark](.agents/skills/ejercicios-stark/SKILL.md).
 
 Los audios de JARVIS usan la voz del conjunto [OpenSLR 83](https://www.openslr.org/83/), de Google y Demirsahin y colaboradores, bajo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 

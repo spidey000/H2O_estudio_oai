@@ -2,9 +2,9 @@
 
 Para crear o editar asignaturas, lecciones, actividades, ejercicios, pistas, respuestas, narraciones o ilustraciones de práctica, aplica primero el skill [ejercicios-stark](.agents/skills/ejercicios-stark/SKILL.md). Comprueba el recorrido en un teléfono y conserva los identificadores de los ejercicios publicados para que el historial de Hugo siga funcionando.
 
-## Ruta de aprendizaje y medallas
+## Misiones, niveles y medallas
 
-- Usa la [especificación vigente de niveles y medallas](docs/design/variants/06-water-medals.md) y el [resumen de la ruta de aprendizaje](README.md#ruta-de-aprendizaje). Las fichas y capturas anteriores documentan versiones de su época. Resuelve los cambios nuevos en esta misma ruta.
+- Para crear o ampliar contenido en cualquier asignatura, sigue la [guía común de misiones Stark](docs/CREAR_MISIONES_STARK.md). Usa la [ficha visual de niveles y medallas](docs/design/variants/06-water-medals.md) para revisar la interfaz con capturas reales.
 - Comprueba la meta de seis preguntas distintas acertadas y dos rondas completas con algún acierto en cada una. La medalla de la lección exige la misma medalla en todos sus ejercicios. Las pantallas deben mostrar qué falta, el siguiente botón útil y el estado de completado.
 - Reutiliza el historial y los selectores de `public/model.js` para el avance, las medallas y los colores. Ejecuta `node scripts/check-medals.mjs` y prueba el recorrido con un perfil aislado desde la primera ronda hasta la tercera medalla.
 
