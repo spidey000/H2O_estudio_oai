@@ -78,6 +78,10 @@
 @media (max-height: 670px) {
   .runner[data-renderer="3d"] .runner-stage { height: clamp(245px, 53svh, 360px); }
 }
+@media (max-height: 560px) {
+  .runner[data-renderer="3d"] .runner-portals button { transform: translate(-68%, -50%); }
+  .runner[data-renderer="3d"] .runner-portals button:nth-child(2) { transform: translate(-32%, -50%); }
+}
 
 .runner-field { position: absolute; z-index: 1; inset: 0; pointer-events: none; }
 .runner-team, .runner-enemies, .runner-delta {

@@ -13,10 +13,11 @@ from playwright.sync_api import expect, sync_playwright
 
 
 SEED = '12345678-1234-1234-1234-123456789012'
+THREE_DIGIT_PORTAL_SEED = '12345678-1234-1234-1234-000000000009'
 EMPTY = {'entries': [], 'settings': {}, 'rounds': {}}
 
 
-def verify(browser, base, captures, width, height, webgl, private_model=None):
+def verify(browser, base, captures, width, height, webgl, private_model=None, *, table=6, seed=SEED):
     page = browser.new_page(viewport={'width': width, 'height': height}, is_mobile=width < 700, has_touch=width < 700)
     errors, writes = [], []
     page.on('pageerror', lambda error: errors.append(str(error)))
@@ -29,22 +30,23 @@ def verify(browser, base, captures, width, height, webgl, private_model=None):
     page.route('**/api/progress*', isolated_profile)
     if private_model:
         page.route('**/drone.glb', lambda route: route.fulfill(path=private_model, content_type='model/gltf-binary'))
-    page.add_init_script(f"crypto.randomUUID=()=>'{SEED}'")
+    game = base + f'/#/matematicas/escudron?tabla={table}'
+    page.add_init_script(f"crypto.randomUUID=()=>'{seed}'")
     page.goto(base + '/#/matematicas')
     page.wait_for_load_state('domcontentloaded')
     page.locator('#topbar').get_by_role('button', name='Ajustes', exact=True).click()
     page.get_by_role('switch', name='Modo Administrador').check()
-    page.goto(base + '/#/matematicas/escudron?tabla=6')
+    page.goto(game)
     runner = page.locator('.runner')
     expect(runner).to_have_attribute('data-renderer', '3d' if webgl else '2d', timeout=15000)
     if webgl:
         expect(runner).to_have_attribute('data-engine', 'babylon')
         expect(runner).to_have_attribute('data-models', 'ready', timeout=24000)
     page.get_by_label('Nivel').select_option('1')
-    gates = page.evaluate('''async id => {
+    gates = page.evaluate('''async ([id, table]) => {
       const {runnerCourse,RUNNER_VERSION}=await import('/runner-model.js');
-      return runnerCourse({id,tables:[6],level:1,version:RUNNER_VERSION});
-    }''', SEED)
+      return runnerCourse({id,tables:[table],level:1,version:RUNNER_VERSION});
+    }''', [seed, table])
     positions = page.evaluate('''async road => { const {propX,steerCm}=await import('/runner-road.js');
       return road.map(gate => gate.map(object => Math.abs(propX(object))<.1 ? 0 : steerCm(propX(object)))); }''', [gate['road'] for gate in gates])
     page.get_by_role('button', name='Iniciar nueva partida').click()
@@ -60,12 +62,13 @@ def verify(browser, base, captures, width, height, webgl, private_model=None):
     def capture(name, *, full_page=False):
         if captures:
             page.locator('#toast').evaluate('(element) => { element.hidden = true; }')
-            page.screenshot(path=captures / f'{width}-{name}.png', animations='disabled', full_page=full_page)
+            size = f'{width}x{height}' if height <= 400 else str(width)
+            page.screenshot(path=captures / f'{size}-{name}.png', animations='disabled', full_page=full_page)
 
     def reopen_runner():
         page.goto(base+'/#/matematicas')
         expect(runner).to_have_count(0)
-        page.goto(base+'/#/matematicas/escudron?tabla=6')
+        page.goto(game)
         button = page.get_by_role('button', name='Continuar partida')
         expect(button).to_be_visible()
         return button
@@ -128,8 +131,12 @@ def verify(browser, base, captures, width, height, webgl, private_model=None):
         if webgl:
             page.wait_for_function('''() => [...document.querySelectorAll('.runner-portals button')]
                 .some(button => button.style.getPropertyValue('--gate-x'))''')
-        assert left.bounding_box()['height']>=44 and right.bounding_box()['height']>=44
-        assert left.bounding_box()['x']+left.bounding_box()['width'] < right.bounding_box()['x']
+        left_box, right_box = left.bounding_box(), right.bounding_box()
+        assert min(left_box['width'],left_box['height'],right_box['width'],right_box['height']) >= 44
+        gap = right_box['x'] - (left_box['x'] + left_box['width'])
+        assert gap >= 4, f'Separación entre portales a {width}×{height}: {gap:.2f} px'
+        if seed == THREE_DIGIT_PORTAL_SEED:
+            assert page.locator('.runner-portals button').all_inner_texts() == ['100', '90']
         if index==0:
             coords=left.bounding_box()
             page.wait_for_timeout(350)
@@ -148,7 +155,10 @@ def verify(browser, base, captures, width, height, webgl, private_model=None):
             expect(right).to_be_enabled()
             expect(runner).to_have_attribute('data-phase', 'gate')
             capture('portal-tras-deslizar')
-            portal_swipe(-65 if gate['answers'][0] == answer else 65, 0)
+            if height <= 400:
+                page.get_by_role('button',name=str(answer),exact=True).tap()
+            else:
+                portal_swipe(-65 if gate['answers'][0] == answer else 65, 0)
         else:
             page.get_by_role('button',name=str(answer),exact=True).click()
         if index == 0 and width == 390:
@@ -284,6 +294,7 @@ def main():
         browser=pw.chromium.launch(executable_path=chromium,args=browser_args+['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
         for width,height in [(390,844)] if args.mobile_only else [(390,844),(320,620),(1280,920)]:
             verify(browser,args.base.rstrip('/'),args.captures,width,height,True,args.private_model)
+        verify(browser,args.base.rstrip('/'),args.captures,320,400,True,args.private_model,table=10,seed=THREE_DIGIT_PORTAL_SEED)
         verify_portal_clock(browser,args.base.rstrip('/'))
         browser.close()
         if not args.mobile_only:
