@@ -7,6 +7,20 @@
 .runner-hud progress::-webkit-progress-bar { background: #293d49; }
 .runner-hud progress::-webkit-progress-value { background: var(--stark-cyan); }
 .runner-hud strong { color: var(--stark-gold-light); }
+.runner-metrics { margin: 0; color: var(--stark-text); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.runner-guest { display: grid; gap: .25rem; font-size: .85rem; font-weight: 700; }
+.runner-guest input { min-height: 44px; min-width: 0; padding: .5rem; border: 1px solid #567083; border-radius: .45rem; color: var(--stark-text); background: var(--stark-panel); }
+.runner-family { border: 1px solid #405b6b; border-radius: .65rem; padding: 0 .65rem .45rem; }
+.runner-family summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 750; }
+.runner-family ol { padding-inline-start: 1.5rem; margin: .25rem 0; }
+.runner-family li { padding: .4rem 0; border-top: 1px solid #334956; overflow-wrap: anywhere; }
+.runner-family li > span { display: block; color: var(--stark-muted); font-size: .86rem; }
+.runner-family li button { margin-top: .33rem; }
+.runner-end { min-height: 44px; }
+.runner[data-family-result][data-renderer] .runner-stage { height: clamp(120px,22svh,200px); }
+.runner-correction { animation: runner-correction .27s ease-out both; }
+@keyframes runner-correction { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .runner-correction { animation: none; } }
 .runner-stage { position: relative; overflow: hidden; isolation: isolate; height: clamp(264px, 52svh, 510px); border: 1px solid #a4774d; border-radius: 14px; background: #161924; }
 .runner[data-phase="lobby"] .runner-stage { height: clamp(220px, 42svh, 380px); }
 .runner-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; -webkit-tap-highlight-color: transparent; }
@@ -131,6 +145,9 @@
 }
 
 .runner-field { position: absolute; z-index: 1; inset: 0; pointer-events: none; }
+.runner-pod-labels span { position: absolute; transform: translate(-50%,-100%); padding: .17rem .4rem;
+  border: 1px solid #65eed8; border-radius: .4rem; color: #dafff2; background: #102d38;
+  font: 800 1.24rem/1 var(--heading); font-variant-numeric: tabular-nums; }
 .runner-team, .runner-enemies, .runner-delta {
   position: absolute; transform: translate(-50%,-100%); pointer-events: none;
   font-variant-numeric: tabular-nums; white-space: nowrap;

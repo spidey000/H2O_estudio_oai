@@ -92,6 +92,9 @@ def verify(browser, base, captures):
                 page.locator('[data-route="0"]').tap(timeout=16000)
                 continue
             expect(alert).to_be_visible(timeout=16000)
+            if item['kind']=='supplies':
+                steer(0)
+                continue
             if index==0 and item['kind']=='car' and cars<2:
                 steer(item['x'])
                 cars += 1

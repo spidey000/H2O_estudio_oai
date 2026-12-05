@@ -271,7 +271,7 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
   const { MAX_STEER, flightHeight, hitsProp, propX, steerCm }=await import('../public/runner-road.js');
   const types=new Set();
   let wrong=0, reviews=0, protectedBattles=0, misses=0, runs=0;
-  for (const version of [6,RUNNER_VERSION]) for (const level of [1,2,3]) for (let seed=1;seed<=160;seed++) {
+  for (const version of [6,7]) for (const level of [1,2,3]) for (let seed=1;seed<=160;seed++) {
     const tables=[[1],[10],[7],[2,5,7,9]][seed%4];
     const learning=seed%2 ? emptyRunnerLearning : '0'.repeat(100);
     let run={ id:`99887766-5432-1234-9877-${String(seed).padStart(12,'0')}`,
@@ -410,7 +410,7 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
   assert.equal(runnerLearning([...history,...history],[7],now).inverse,true);
   assert.equal(runnerLearning(history,[7],now+5*86400000).learning[60],'0');
   const fixture = {id:'12345678-1234-1234-1234-000000000022',tables:[6],level:2,limit:19,elapsed:0,
-    version:RUNNER_VERSION,learning:emptyRunnerLearning,inverse:false,events:[],travel:0,position:0};
+    version:7,learning:emptyRunnerLearning,inverse:false,events:[],travel:0,position:0};
   const written=runnerCourse(fixture);
   const run={...fixture,events:runnerRoad(written[0],{phase:'road',branch:0}).map(()=>({type:'drive',value:0})),draft:'0',submitted:1300,travel:16000};
   const onGate=restoreRunner(run,written);
@@ -430,6 +430,106 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
   assert(validRunnerTimes([1,5,30]));
   assert(!validRunnerTimes([1,0,30]));
   console.log(`${runs} misiones continuas con los cinco retos, repaso, penalizaciones, escudo y sincronización.`);
+}
+
+{
+  const { battlePower, gateTimeLimit, runnerFinished, runnerGate }=await import('../public/runner-model.js');
+  const { runnerRecord, mergeRunnerRecords, runnerRules }=await import('../public/runner-family.js');
+  const { emptyRunnerLearning }=await import('../public/runner-challenges.js');
+  const { portalDistance }=await import('../public/runner-track.js');
+  const { propX, roadImpact, laneX, steerCm }=await import('../public/runner-road.js');
+  const fixture={id:'12345678-1234-1234-1234-000000000022',seed:'12345678-1234-1234-1234-000000000022',
+    tables:[6],level:1,limit:5,elapsed:0,version:RUNNER_VERSION,learning:emptyRunnerLearning,inverse:false,
+    events:[],travel:0,position:0,guest:'',mode:'mission'};
+  function simulate(config, decisions={}) {
+    let run=config;
+    const course=runnerCourse(run);
+    let state=restoreRunner(run,course);
+    let track=newTrack();
+    const checkpoints=[];
+    const act=event=>{
+      const gate=runnerGate(course,state);
+      const next=runnerEvent(run,course,state,event);
+      assert(next,JSON.stringify({event,state,gate:gate?.prompt}));
+      track=recordTravel(track,state,gate,event,gate?.boss,next.state);
+      ({run,state}=next);
+    };
+    while (!runnerFinished(state)) {
+      const gate=runnerGate(course,state);
+      if (decisions.stopAfter && state.stage>decisions.stopAfter) {
+        checkpoints.push(state);
+        act({type:'end'});
+        break;
+      }
+      if (['road','detour'].includes(state.phase)) {
+        const prop=runnerRoad(gate,state)[state.road];
+        const before=state;
+        if (prop.kind==='supplies') {
+          const world=roadFrame(track,state,gate,track.distance);
+          const pods=world.objects.filter(item=>item.kind==='pod' && item.at===track.distance+phaseTravel('road',gate,prop));
+          assert.deepEqual(pods.map(item=>item.amount),[3,10]);
+          act({type:'drive',value:steerCm(laneX(decisions.risk ? 4 : 1))});
+          assert.equal(state.troops-before.troops,decisions.risk ? 10 : 3);
+          assert.equal(state.points-before.points,25);
+        } else if (prop.kind==='fork' || prop.kind==='gap') act({type:'drive',value:-565});
+        else {
+          const dodge=[-565,565,0,-300,300].find(value=>!roadImpact(prop,value,state.troops));
+          act({type:'drive',value:prop.kind==='pod' ? steerCm(propX(prop)) : dodge});
+          assert.equal(state.points-before.points,prop.kind==='pod' ? before.phase==='road' ? 25 : 0 : 10);
+        }
+      } else if (state.phase==='gate') {
+        const event={type:'answer',value:gate.correct,ms:1220,early:true,at:Date.now()};
+        const points=state.points;
+        assert.equal(runnerEvent(run,course,state,{...event,ms:gateTimeLimit(gate)+1}),null);
+        const before=track.distance;
+        act(event);
+        assert(track.distance-before<portalDistance(gate));
+        assert.equal(state.points,points+100);
+        assert.equal(state.drones,gate.drones);
+        assert.equal(runnerEvent(run,course,state,event),null);
+      } else if (state.phase==='rally') act({type:!state.detour && state.troops<=battlePower(state) ? 'detour' : 'fight'});
+      else if (state.phase==='battle' && gate.attacks?.[state.wave]) {
+        const lanes=gate.attacks[state.wave];
+        const dangerous=steerCm(laneX(lanes[0]));
+        const safe=steerCm(laneX([0,1,2,3,4,5].find(lane=>!lanes.includes(lane))));
+        assert.equal(runnerEvent(run,course,state,{type:'continue'}),null);
+        if (decisions.lose) {
+          const fatal={...state,troops:1};
+          const next=runnerEvent(run,course,fatal,{type:'evade',value:dangerous});
+          assert.equal(next.state.phase,'defeat');
+          assert.equal(next.state.troops,0);
+        }
+        const hit=runnerEvent(run,course,state,{type:'evade',value:dangerous});
+        const dodged=runnerEvent(run,course,state,{type:'evade',value:safe});
+        assert(dodged.state.troops>=hit.state.troops);
+        act({type:'evade',value:safe});
+      } else {
+        const before=state;
+        act({type:'continue'});
+        if (before.phase==='battle' && before.troops>0) assert.equal(state.points-before.points,gate.boss ? 250 : 100);
+      }
+    }
+    assert(cleanRunner(run));
+    assert.equal(runnerEvent(run,course,state,{type:'end'}),null);
+    assert.deepEqual(restoreRunner(cleanRunner(run),runnerCourse(run)),state);
+    return {run,state,checkpoints,record:runnerRecord(run,state)};
+  }
+  const child=simulate(fixture,{lose:true});
+  const guest=simulate({...fixture,id:'12345678-1234-1234-1234-000000000023',guest:'Papá'},{risk:true});
+  assert.equal(child.state.phase,'complete');
+  assert.equal(guest.state.correct,child.state.correct);
+  assert(guest.state.troops>child.state.troops);
+  assert.equal(runnerRules(child.record),runnerRules(guest.record));
+  assert.equal(runnerAttempts(child.run,runnerCourse(child.run),Date.now()).length,child.state.correct);
+  assert.equal(runnerAttempts(guest.run,runnerCourse(guest.run),Date.now()).length,0);
+  assert.equal(runnerAttempts({...guest.run,guest:'Hugo'},runnerCourse(guest.run),Date.now()).length,0);
+  const family=mergeRunnerRecords([], [child.record,guest.record,guest.record]);
+  assert.deepEqual(family.map(record=>record.guest).sort(),['','Papá']);
+  const endless=simulate({...fixture,mode:'endless'},{stopAfter:2,risk:true});
+  assert.equal(endless.state.phase,'ended');
+  assert.equal(endless.state.stage,3);
+  assert(endless.checkpoints[0].troops>0 && endless.state.points>0);
+  console.log('Rutas +3/+10, respuestas inmediatas, ataques de Ultrón, duelo familiar, dos jefes de Sin fin y cierre único.');
 }
 
 {

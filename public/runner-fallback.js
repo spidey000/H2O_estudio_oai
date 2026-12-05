@@ -1,4 +1,4 @@
-import { ROAD_HALF, GAP_NEAR, GAP_FAR, flightHeight } from './runner-road.js';
+import { ROAD_HALF, LANE_WIDTH, laneX, GAP_NEAR, GAP_FAR, flightHeight } from './runner-road.js';
 import { formationSlot, MAX_ALLIES, podOpening, UNIT_SCALE, followCamera } from './runner-formation.js';
 
 const asset = name => Object.assign(new Image(), { src: `/assets/runner/${name}.webp` });
@@ -95,7 +95,7 @@ export function runnerFallback(canvas) {
   const avenue = asset('avenue');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let cameraScale=1;
-  return ({ distance, teamX, moving, troops, teamSize=troops, drones, objects, supply, recruitment, enemyZ, impacts, core, portal, fork, gap, dt=16 }) => {
+  return ({ distance, teamX, moving, troops, teamSize=troops, drones, objects, supply, recruitment, enemyZ, impacts, core, portal, fork, gap, attack, dt=16 }) => {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width || !height) return { portals: [] };
@@ -167,6 +167,13 @@ export function runnerFallback(canvas) {
       }
     }
     const depth = z => Math.max(.04,.79+z*.037);
+    const marked=attack ? attack.map(lane=>({lane,z:-6,length:24})) : objects.filter(item=>item.z<2 && item.z>-35 && (item.kind==='trap' || item.from!==undefined))
+      .map(item=>({lane:item.lane,z:item.z,length:5}));
+    for (const {lane,z,length} of marked) {
+      const left=(laneX(lane)-LANE_WIDTH*.46)/ROAD_HALF,right=(laneX(lane)+LANE_WIDTH*.46)/ROAD_HALF;
+      const far=depth(z-length/2), near=depth(z+length/2);
+      polygon(ctx,'#ff315975',[point(left,far),point(right,far),point(right,near),point(left,near)]);
+    }
     if (fork && fork.z>-38) {
       const start=depth(fork.z-5), end=depth(fork.z+6);
       polygon(ctx,'#605434',[point(-.035,start),point(.035,start),point(.035,end),point(-.035,end)]);
@@ -187,7 +194,7 @@ export function runnerFallback(canvas) {
       }
     }
     for (let i = objects.length - 1; i >= 0; i--) {
-      const { kind, x: position, amount, z, collected, lane, at } = objects[i];
+      const { kind, x: position, z, collected, lane, at } = objects[i];
       if (z < -25) continue;
       const dep = Math.max(.02, .79 + z*.031);
       const [x,y] = point(position/ROAD_HALF, dep);
@@ -207,10 +214,6 @@ export function runnerFallback(canvas) {
         glow(ctx,x,y,40*size,'#ff334d6b');
         polygon(ctx,'#a43551aa',[[x-26*size,y+3],[x+26*size,y+3],[x+18*size,y-20*size],[x-18*size,y-20*size]]);
         for (let j=-2;j<=2;j++) bar(ctx,'#f98b77',x+j*8*size,y-15*size,3*size,14*size);
-      }
-      if (kind === 'pod' && !collected && z > -17 && z < 5) {
-        ctx.fillStyle='#befff8'; ctx.font='700 14px Inter, sans-serif'; ctx.textAlign='center';
-        ctx.fillText(`+${amount}`,x,y-34*size);
       }
     }
     if (core?.shield && !core.shutDown && core.z > -22) {
@@ -268,6 +271,8 @@ export function runnerFallback(canvas) {
     const portals=portal && portal.z>-70 ? [-.5,.5].map(side=>label(side,Math.min(-3,portal.z))) : [];
     const team=label(teamX/ROAD_HALF,0);
     if (gap) team.y-=flightHeight(gap.z)*5.5;
-    return { portals, team, enemy: drones ? label(0,enemyZ) : null };
+    const podLabels=objects.filter(item=>item.kind==='pod' && !item.collected && item.z<=2 && item.z>=-25)
+      .map(item=>({at:label(item.x/ROAD_HALF,item.z),amount:item.amount,lane:item.lane+1}));
+    return { portals, team,podLabels,enemy: drones ? label(0,enemyZ) : null };
   };
 }

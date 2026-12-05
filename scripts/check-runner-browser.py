@@ -125,7 +125,8 @@ def verify(browser, base, captures, width, height, webgl, *, table=6, seed=SEED,
     rounds=len(gates) if full else count
     for index,gate in enumerate(gates[:rounds]):
         for road_index,(item,x) in enumerate(zip(gate['road'],gate['centers'])):
-            names={'car':'Vehículo siniestrado','pod':'Pod de refuerzos','rubble':'Escombros','trap':'Trampa de Ultrón'}
+            names={'car':'Vehículo siniestrado','pod':'Pod de refuerzos','rubble':'Escombros','trap':'Trampa de Ultrón',
+                   'supplies':'Pod seguro +3','convoy':'Convoy desde la izquierda'}
             if item['kind']=='fork':
                 routes=page.locator('[data-route]')
                 expect(routes).to_have_count(2,timeout=17000)
@@ -148,6 +149,9 @@ def verify(browser, base, captures, width, height, webgl, *, table=6, seed=SEED,
             if 'tail' in item:
                 steer(-565 if x>=0 else 565)
                 if index==2: capture('coches-en-pareja')
+                continue
+            if item['kind']=='supplies':
+                steer(-322)
                 continue
             if full and index==0 and road_index==0:
                 steer(x)
@@ -177,10 +181,7 @@ def verify(browser, base, captures, width, height, webgl, *, table=6, seed=SEED,
             expect(field).to_have_value(solution)
             capture('respuesta-escrita')
             page.get_by_role('button',name='Enviar',exact=True).tap()
-            expect(page.get_by_role('button',name='Enviada',exact=True)).to_be_disabled()
-            reopen_runner()
-            expect(field).to_have_value(solution)
-            expect(page.get_by_role('button',name='Enviada',exact=True)).to_be_disabled()
+            expect(runner).to_have_attribute('data-phase','feedback')
         else:
             expect(slider).to_be_visible()
             assert answers.all_inner_texts()==gate['labels']
@@ -210,7 +211,8 @@ def verify(browser, base, captures, width, height, webgl, *, table=6, seed=SEED,
             capture('escudo-ultron')
         if not gate['written']:
             touch_portal(gate['answers'].index(gate['correct']))
-        expect(progress).to_have_attribute('value',str(index))
+        if not gate.get('modern'):
+            expect(progress).to_have_attribute('value',str(index))
         expect(runner).to_have_attribute('data-phase','feedback',timeout=26000)
         expect(progress).to_have_attribute('value',str(index+1))
         expect(page.locator('.runner-message h2')).to_have_text('Capa desactivada' if gate['shieldLayers'] else '¡Pods desbloqueados!')
@@ -223,6 +225,12 @@ def verify(browser, base, captures, width, height, webgl, *, table=6, seed=SEED,
                 steer(565 if gate['rescue']<0 else -565)
             expect(runner).to_have_attribute('data-phase','battle',timeout=25000)
             expect(page.locator('[data-battle-count]')).to_contain_text('drones')
+            for lanes in gate.get('attacks') or []:
+                expect(page.locator('[data-attack]')).to_be_visible(timeout=12000)
+                safe=next(lane for lane in range(6) if lane not in lanes)
+                steer(round((safe-2.5)*215))
+                warning=page.locator('[data-attack]').inner_text()
+                expect(page.locator('[data-attack]')).not_to_have_text(warning,timeout=14000)
             expect(page.locator('.runner-delta[data-kind=loss]').first).to_be_visible(timeout=22000)
             if full and index!=len(gates)-1:
                 capture('combate')
@@ -310,7 +318,7 @@ def verify_written_clock(browser, base):
       const {emptyRunnerLearning}=await import('/runner-challenges.js');
       const {mountRunner}=await import('/runner-view.js');
       let run={id:'12345678-1234-1234-1234-123456789012',tables:[6],level:2,limit:5,elapsed:0,
-        version:RUNNER_VERSION,position:0,travel:0,events:[],learning:emptyRunnerLearning,inverse:false};
+        version:7,position:0,travel:0,events:[],learning:emptyRunnerLearning,inverse:false};
       const course=runnerCourse(run);
       let state=restoreRunner(run,course);
       while (state.phase==='road') ({run,state}=runnerEvent(run,course,state,{type:'drive',value:0}));

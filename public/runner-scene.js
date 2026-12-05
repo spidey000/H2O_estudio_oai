@@ -13,7 +13,7 @@ import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import '@babylonjs/loaders/glTF/glTFFileLoader.js';
 import { block, city, color, gates, hoop, material, pod, propSet, roadFork, sinkhole, squad } from './runner-world.js';
 import { podOpening, UNIT_SCALE, followCamera } from './runner-formation.js';
-import { ROAD_HALF, roadBounds, flightHeight } from './runner-road.js';
+import { ROAD_HALF, LANE_WIDTH, laneX, roadBounds, flightHeight } from './runner-road.js';
 import { runnerAsset } from './runner-assets.js';
 
 const clamp = (x,lo,hi) => Math.min(hi,Math.max(lo,x));
@@ -117,6 +117,8 @@ export function runnerScene(canvas) {
   const nextEntrance=gates(scene,palette);
   const forkSigns=roadFork(scene,palette);
   const pit=sinkhole(scene,palette);
+  const warningMaterial=material(scene,'#ff3159',{glow:.7,alpha:.40});
+  const warnings=Array.from({length:8},()=>block(scene,null,warningMaterial,0,.019,0,LANE_WIDTH-.13,.022,1));
   const props=propSet(scene,palette,wrecks,supplyAsset);
   const pods=Array.from({length:10},()=>pod(scene,palette,null,supplyAsset));
   const allies=squad(scene,palette);
@@ -148,7 +150,7 @@ export function runnerScene(canvas) {
   };
   const portalLabels = z => [-1,1].map(side=>viewPoint(side*ROAD_HALF/2,1.47,z+.50));
 
-  function draw({ phase, choosing, distance, teamX, moving, troops, teamSize=troops, drones, objects, supply, portal, upcoming, fork, gap, recruitment, battleTime, enemyZ, impacts, core, dt=16 }) {
+  function draw({ phase, choosing, distance, teamX, moving, troops, teamSize=troops, drones, objects, supply, portal, upcoming, fork, gap, recruitment, battleTime, enemyZ, impacts, core, attack, dt=16 }) {
     if (!canvas.clientWidth || !canvas.clientHeight || context.isContextLost()) return {portals:[], previews:[]};
     if (canvas.clientWidth!==width || canvas.clientHeight!==height) {
       width=canvas.clientWidth; height=canvas.clientHeight;
@@ -183,6 +185,16 @@ export function runnerScene(canvas) {
     if (previewVisible) nextEntrance.root.position.z=upcoming.z;
     const threat=objects.find(item=>item.z<=0 && canHit(item,teamX,troops));
     props.draw(objects,distance,threat);
+    const marked=attack ? attack.map(lane=>({lane,z:-5,length:24})) : objects.filter(item=>item.z<2 && item.z>-48 && (item.kind==='trap' || item.from!==undefined))
+      .map(item=>({lane:item.lane,z:item.z,length:item.from===undefined ? 4.8 : 6.5}));
+    warnings.forEach((warning,index)=>{
+      const mark=marked[index];
+      warning.setEnabled(Boolean(mark));
+      if (mark) {
+        warning.position.set(laneX(mark.lane),.019,mark.z);
+        warning.scaling.z=mark.length;
+      }
+    });
     pods.forEach((unit,index)=>{
       const capsule=supply[index];
       unit.root.setEnabled(Boolean(capsule));
@@ -216,7 +228,9 @@ export function runnerScene(canvas) {
       const scale=clamp(48/(30-candidate.z),.43,1);
       portalLabels(candidate.z).forEach((at,index)=>previews.push({at,value:candidate.answers[index],scale}));
     }
-    return {portals:visible && phase==='gate' && portal.z < 5 ? portalLabels(portal.z) : [], previews,
+    const podLabels=objects.filter(item=>item.kind==='pod' && !item.collected && item.z<=2 && item.z>=-32)
+      .map(item=>({at:viewPoint(item.x,1.65,item.z),amount:item.amount,lane:item.lane+1}));
+    return {portals:visible && phase==='gate' && portal.z < 5 ? portalLabels(portal.z) : [], previews,podLabels,
       team:viewPoint(teamX,2.24*UNIT_SCALE+lift,0), enemy:drones?viewPoint(enemyX,2.24*UNIT_SCALE,enemyZ):null, threat:threat?.kind,
       models:allies.loaded && hostiles.loaded && Boolean(wrecks.container && supplyAsset.container)};
   }

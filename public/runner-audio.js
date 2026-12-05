@@ -20,7 +20,9 @@ export function runnerTransitionAudio(before, after, event, gate, boss) {
   let priority = 1;
   if (event.type === 'drive') {
     const kind = runnerRoad(gate,before)[before.road].kind;
-    if (kind==='fork') effects.push('portal-cross');
+    if (kind==='supplies') effects.push(after.delta>0 ? 'pod-open' : after.delta<0 ? 'car-hit' : 'clear');
+    else if (kind==='convoy') effects.push(after.delta<0 ? 'car-hit' : 'clear');
+    else if (kind==='fork') effects.push('portal-cross');
     else if (kind==='gap') effects.push('clear');
     else if (kind === 'pod') effects.push(after.delta > 0 ? 'pod-open' : 'pod-missed');
     else effects.push(after.delta < 0 ? `${kind}-hit` : 'clear');

@@ -11,7 +11,8 @@ export const laneX = lane => (lane - (LANES-1)/2) * LANE_WIDTH;
 export const driveX = (value, continuous) => continuous ? value/100 : (value-1)*LEGACY_LANE_WIDTH;
 export const steerCm = x => Math.max(-MAX_STEER,Math.min(MAX_STEER,Math.round(x*100)));
 export const propX = (prop, z = 0) => prop.continuous
-  ? laneX(prop.lane) + (prop.kind === 'trap' ? 1.18*Math.sin(z*.425 + prop.lane*.91) : 0)
+  ? laneX(prop.lane) + (prop.kind === 'trap' && !prop.fixed ? 1.18*Math.sin(z*.425 + prop.lane*.91) : 0) +
+    (prop.from===undefined ? 0 : (prop.from-prop.lane)*LANE_WIDTH*(1-Math.max(0,Math.min(1,(z+22)/17))))
   : (prop.lane-1)*LEGACY_LANE_WIDTH;
 
 export function roadBounds(prop, x, troops, z = 0) {
@@ -24,6 +25,26 @@ export function hitsProp(prop, value, troops) {
   const x = driveX(value,true);
   const { center, radius, width } = roadBounds(prop,x,troops);
   return Math.abs(x-center) <= radius+width;
+}
+
+export function roadMembers(prop) {
+  if (prop.kind==='supplies') return [
+    {kind:'pod',lane:1,amount:prop.safe,continuous:true,marked:true},
+    {kind:'car',lane:3,amount:prop.amount,continuous:true,marked:true},
+    {kind:'pod',lane:4,amount:prop.risky,continuous:true,marked:true},
+    {kind:'car',lane:5,amount:prop.amount,continuous:true,marked:true}
+  ];
+  if (prop.kind==='convoy') return [
+    {...prop,kind:'car'}, {...prop,kind:'car',lane:prop.lane+1,from:prop.from+1}
+  ];
+  return prop.tail===undefined ? [prop] : [prop,{...prop,lane:prop.tail}];
+}
+
+export function roadImpact(prop,value,troops) {
+  if (prop.kind==='gap' || prop.kind==='fork') return null;
+  const members=roadMembers(prop);
+  const hit=member=>member.marked ? Math.abs(driveX(value,true)-laneX(member.lane))<=.91 : hitsProp(member,value,troops);
+  return members.find(member=>member.kind==='car' && hit(member)) ?? members.find(hit) ?? null;
 }
 
 export function flightHeight(progress) {

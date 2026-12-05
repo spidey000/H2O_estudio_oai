@@ -7,7 +7,8 @@ import { renderExamCard, renderExamPath, renderSimulationAnswers } from './exam-
 import { renderMathPractice, updateMathProgress, updateMathCard, updateMathEntry } from './practice-view.js';
 import { mountRunner, runnerLink, RUNNER_KEY, RUNNER_NAME, RUNNER_PATH } from './runner-view.js';
 import { defaultRunnerAudio } from './runner-audio.js';
-import { defaultRunnerTimes, MAX_RUNNER_SECONDS, validRunnerTimes } from './runner-model.js';
+import { cleanRunner, defaultRunnerTimes, MAX_RUNNER_SECONDS, validRunnerTimes } from './runner-model.js';
+import { mergeRunnerRecords, runnerRecord } from './runner-family.js';
 import { challengeLabels, runnerLearning, runnerQuestionSolution } from './runner-challenges.js';
 import { reactor, renderStarkHeader } from './stark-ui.js';
 import { activityArtwork, artwork, backLink, bedroomVocabulary, briefing, lessonArtwork, reactorStack, roundSegments, workshopArtwork } from './mission-ui.js';
@@ -71,12 +72,30 @@ function readLegacy(key, fallback) {
 }
 
 let signedIn = false;
-const student = { settings: {}, rounds: {}, attempts: [] };
+const student = { settings: {}, rounds: {}, attempts: [], runnerRecords:[] };
 let study = student;
 let reviewOrigin;
 const isReview = () => study !== student;
 let cursor = null;
-const pending = { entries: {}, rounds: {}, settings: {} };
+const pending = { entries: {}, rounds: {}, settings: {}, runnerResults:{} };
+const runnerOutboxKey='h2o-runner-outbox-v1';
+try {
+  const cached=JSON.parse(localStorage.getItem(runnerOutboxKey) ?? '{}');
+  const cachedRun=cleanRunner(cached.run);
+  if (cachedRun) pending.rounds[RUNNER_KEY]=student.rounds[RUNNER_KEY]=cachedRun;
+  for (const candidate of Object.values(cached.results ?? {})) {
+    const round=cleanRunner(candidate);
+    if (round && runnerRecord(round)) pending.runnerResults[round.id]=round;
+  }
+} catch { /* The family profile remains available when device storage is disabled. */ }
+
+function saveRunnerOutbox() {
+  try {
+    if (pending.rounds[RUNNER_KEY] || Object.keys(pending.runnerResults).length) {
+      localStorage.setItem(runnerOutboxKey,JSON.stringify({run:pending.rounds[RUNNER_KEY],results:pending.runnerResults}));
+    } else localStorage.removeItem(runnerOutboxKey);
+  } catch { /* Sync can still save the round. */ }
+}
 const hasPending = () => Object.values(pending).some(field => Object.keys(field).length);
 let authMessage = '';
 let lastUpdated = 0;
@@ -190,6 +209,10 @@ function applyState(state, initial = false) {
   for (const [key, value] of Object.entries(state.settings ?? {})) {
     if (!pending.settings[key]) student.settings[key] = value;
   }
+  if (state.runnerRecords) {
+    student.runnerRecords=state.runnerRecords;
+    if (!isReview()) runner?.refreshRecords();
+  }
 }
 
 async function pullProgress(initial = false) {
@@ -210,7 +233,8 @@ async function pullProgress(initial = false) {
 }
 
 function changes() {
-  return { entries: Object.values(pending.entries).slice(0, 100), rounds: { ...pending.rounds }, settings: { ...pending.settings } };
+  return { entries: Object.values(pending.entries).slice(0, 100), rounds: { ...pending.rounds }, settings: { ...pending.settings },
+    runnerResults:Object.values(pending.runnerResults).filter(run=>pending.rounds[RUNNER_KEY]?.id!==run.id).slice(0,20) };
 }
 
 async function syncHistory({ pull = false, closing = false } = {}) {
@@ -236,11 +260,15 @@ async function syncHistory({ pull = false, closing = false } = {}) {
       if (!result.ok) throw new Error('upload');
       const saved = await result.json();
       for (const entry of body.entries) delete pending.entries[entry.id];
+      for (const round of body.runnerResults) delete pending.runnerResults[round.id];
+      const sentRunner=body.rounds[RUNNER_KEY];
+      if (sentRunner && pending.runnerResults[sentRunner.id]?.events.length===sentRunner.events.length) delete pending.runnerResults[sentRunner.id];
       for (const field of ['rounds', 'settings']) {
         for (const [key, value] of Object.entries(body[field])) {
           if (pending[field][key]?.updated === value.updated) delete pending[field][key];
         }
       }
+      saveRunnerOutbox();
       applyState(saved);
     }
     if (isReview()) return false;
@@ -290,6 +318,7 @@ async function openCloud() {
   updateSync(signedIn ? 'synced' : 'error');
   authMessage = signedIn ? '' : 'La nube no está disponible. Vuelve a intentarlo en unos instantes.';
   navigate();
+  if (signedIn && hasPending()) scheduleSync(0);
 }
 
 function renderSignIn() {
@@ -416,7 +445,8 @@ function tableGrid() {
 
 function renderHome() {
   const totals = summarize(student.attempts);
-  const resumed = Object.values(study.rounds).filter(round => round.mode && round.status !== 'complete').sort((a, b) => (b.updated ?? 0) - (a.updated ?? 0))[0];
+  const resumed = Object.entries(study.rounds).filter(([key,round])=>key!==RUNNER_KEY && round.mode && round.status!=='complete')
+    .map(([,round])=>round).sort((a,b)=>(b.updated ?? 0)-(a.updated ?? 0))[0];
   return `
     <section class="hero armor mission-home">
       ${artwork('reactor-model', 'home-art')}
@@ -1149,10 +1179,20 @@ function renderView() {
       saved: study.rounds[RUNNER_KEY], paused: () => menuOpen || selectors.dialog.open,
       audioSettings: () => configFor(null,'runner'),
       times: () => configFor(null,'runner').times ?? defaultRunnerTimes,
+      records: () => isReview() ? study.runnerRecords : mergeRunnerRecords(student.runnerRecords,
+        Object.values(pending.runnerResults).map(round=>runnerRecord(round)).filter(Boolean)),
       icon,
-      save(run, attempt) {
+      save(run, attempt, result) {
         saveRound(run, RUNNER_KEY);
         if (attempt) record(attempt);
+        if (result) {
+          if (isReview()) study.runnerRecords=mergeRunnerRecords(study.runnerRecords,[result]);
+          else pending.runnerResults[run.id]=run;
+        }
+        if (!isReview()) {
+          saveRunnerOutbox();
+          if (result || attempt) scheduleSync(result ? 0 : 400);
+        }
       }
     });
     return;
@@ -1286,7 +1326,7 @@ function toggleReview() {
     return;
   }
   reviewOrigin = location.hash || '#/';
-  study = { rounds: {}, settings: structuredClone(student.settings), attempts: [] };
+  study = { rounds: {}, settings: structuredClone(student.settings), attempts: [], runnerRecords:[] };
   document.body.classList.add('review-mode');
   history.replaceState(null, '', '#/');
   navigate();

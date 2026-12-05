@@ -166,10 +166,10 @@ export function streak(attempts, now = new Date()) {
 
 export function validAttempt(attempt) {
   const validCommon = attempt &&
-    /^[a-f0-9-]{36}:\d{1,2}$/.test(attempt.id) &&
+    /^[a-f0-9-]{36}:\d{1,9}$/.test(attempt.id) &&
     /^[a-f0-9-]{36}$/.test(attempt.round) &&
     attempt.id.startsWith(`${attempt.round}:`) &&
-    Number(attempt.id.split(':')[1]) < 30 &&
+    (Number(attempt.id.split(':')[1]) < 30 || attempt.mode==='runner' && attempt.roundSize===undefined) &&
     typeof attempt.mode === 'string' &&
     (attempt.level === undefined || [1, 2, 3].includes(attempt.level)) &&
     (attempt.roundSize === undefined || (Number.isInteger(attempt.roundSize) && attempt.roundSize > Number(attempt.id.split(':')[1]) && attempt.roundSize <= 30)) &&

@@ -1,7 +1,8 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { get, put, BlobError, BlobPreconditionFailedError } from '@vercel/blob';
 import { cleanAttempt, validAttempt, exerciseKey, TABLES, DEFAULT_MATH_SECONDS, validMathSeconds } from '../public/model.js';
-import { RUNNER_KEY, cleanRunner, continuousSteering, runnerCourse, runnerAttempts, validRunnerTimes } from '../public/runner-model.js';
+import { RUNNER_KEY, RUNNER_VERSION, cleanRunner, continuousSteering, runnerCourse, runnerAttempts, validRunnerTimes } from '../public/runner-model.js';
+import { mergeRunnerRecords, runnerRecord } from '../public/runner-family.js';
 import { ENGLISH_ACTIVITIES, validEnglishAnswer } from '../public/english.js';
 import { STUDY_ACTIVITIES, studyActivity, textItem } from '../public/curriculum.js';
 
@@ -134,6 +135,9 @@ function newerRound(previous, next) {
 function newerRunner(previous, next) {
   if (previous?.id !== next.id) return !previous || next.updated > previous.updated;
   if (previous.version !== next.version || previous.limit !== next.limit || previous.learning !== next.learning || previous.inverse !== next.inverse ||
+    previous.guest!==next.guest || previous.mode!==next.mode || previous.seed!==next.seed || previous.level!==next.level ||
+    previous.goal?.points!==next.goal?.points || previous.goal?.stage!==next.goal?.stage ||
+    previous.tables.join(',')!==next.tables.join(',') ||
     previous.events.length > next.events.length || previous.events.some((event, index) =>
     JSON.stringify(event) !== JSON.stringify(next.events[index]))) return false;
   if (next.events.length > previous.events.length) return true;
@@ -158,10 +162,31 @@ async function saveProfile(pathname, updates) {
     }
     const acceptedRun = state.rounds[RUNNER_KEY];
     const acceptedChoices = acceptedRun && new Map(runnerAttempts(acceptedRun, runnerCourse(acceptedRun), 0).map(entry => [entry.id, entry]));
+    const insertRunnerAttempts=attempts=>{
+      for (const attempt of attempts) if (validAttempt(attempt) && !entries.has(attempt.id)) {
+        entries.set(attempt.id,attempt);
+        changed=true;
+      }
+    };
+    if (acceptedRun?.version===RUNNER_VERSION) insertRunnerAttempts(acceptedChoices.values());
+    const finishes=state.runnerFinishes ??= {};
+    const records=[];
+    const activeRecord=acceptedRun && runnerRecord(acceptedRun);
+    const completions=activeRecord ? [{run:acceptedRun,record:activeRecord},...updates.runnerResults] : updates.runnerResults;
+    for (const completion of completions) {
+      const {run,record}=completion;
+      if (finishes[run.id]) continue;
+      if (acceptedRun?.id===run.id && JSON.stringify(acceptedRun.events)!==JSON.stringify(run.events)) continue;
+      finishes[run.id]=true;
+      records.push(record);
+      insertRunnerAttempts(runnerAttempts(run,runnerCourse(run),0));
+      changed=true;
+    }
+    if (records.length) state.runnerRecords=mergeRunnerRecords(state.runnerRecords ?? [],records);
     for (const entry of updates.entries) {
       if (entries.has(entry.id)) continue;
-      if (entry.mode === 'runner' && acceptedRun?.id === entry.round) {
-        const accepted = acceptedChoices.get(entry.id);
+      if (entry.mode === 'runner') {
+        const accepted = acceptedChoices?.get(entry.id);
         if (!accepted || accepted.answer !== entry.answer) continue;
         entries.set(entry.id, { ...accepted, at: entry.at });
       } else {
@@ -221,29 +246,37 @@ export default async function handler(req, res) {
     }
     if (req.method === 'GET') {
       const after = String(req.query?.after ?? '');
-      if (after && !/^[a-f0-9-]{36}:\d{1,2}$/.test(after)) return reply(res, 400, { error: 'Cursor inválido.' });
+      if (after && !/^[a-f0-9-]{36}:\d{1,9}$/.test(after)) return reply(res, 400, { error: 'Cursor inválido.' });
       const { state } = await readProfile(pathname);
       if (!req.query?.page) setCookie(req, res, session, sessionAge);
       const start = after ? state.entries.findIndex(entry => entry.id === after) + 1 : 0;
       const entries = state.entries.slice(start, start + pageSize);
       const next = start + entries.length < state.entries.length ? entries.at(-1).id : null;
-      return reply(res, 200, { entries, next, ...(!req.query?.page ? { rounds: state.rounds, settings: state.settings } : {}) });
+      return reply(res, 200, { entries, next, ...(!req.query?.page ? { rounds: state.rounds, settings: state.settings, runnerRecords:state.runnerRecords ?? [] } : {}) });
     }
     if (req.method !== 'POST') {
       res.setHeader('Allow', 'GET, POST');
       return reply(res, 405, { error: 'Método no admitido.' });
     }
-    const { entries = [], legacyCode } = body;
+    const { entries = [], legacyCode, runnerResults=[] } = body;
     const rounds = patches(body.rounds ?? {}, 'rounds');
     const settings = patches(body.settings ?? {}, 'settings');
     if (!Array.isArray(entries) || entries.length > 100 || !entries.every(validAttempt) || !rounds || !settings ||
+      !Array.isArray(runnerResults) || runnerResults.length>20 ||
       (legacyCode !== undefined && (typeof legacyCode !== 'string' || !legacyPattern.test(legacyCode)))) {
       return reply(res, 400, { error: 'Progreso inválido.' });
     }
+    const completions=[];
+    for (const value of runnerResults) {
+      const run=cleanRunner(value);
+      const record=run && runnerRecord(run);
+      if (!record) return reply(res,400,{error:'Resultado de carrera inválido.'});
+      completions.push({run,record});
+    }
     const legacy = legacyCode ? (await readProfile(`progress/v1/${digest(legacyCode)}.json`)).state.entries.filter(validAttempt) : [];
-    const result = await saveProfile(pathname, { entries: [...legacy, ...entries], rounds, settings });
+    const result = await saveProfile(pathname, { entries: [...legacy, ...entries], rounds, settings, runnerResults:completions });
     if (!result) return reply(res, 409, { error: 'Guardado ocupado. Se volverá a intentar.' });
-    return reply(res, 200, { saved: true, rounds: result.rounds, settings: result.settings });
+    return reply(res, 200, { saved: true, rounds: result.rounds, settings: result.settings, runnerRecords:result.runnerRecords ?? [] });
   } catch (error) {
     if (error instanceof SyntaxError) return reply(res, 400, { error: 'Formato inválido.' });
     console.error('Progress storage request failed:', error.name);

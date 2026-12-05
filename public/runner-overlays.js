@@ -15,6 +15,8 @@ export function runnerOverlays(layer) {
   const effects = [];
   const forecast = layer.querySelector('.runner-forecasts');
   const labels = Array.from({length:4},()=>forecast.appendChild(document.createElement('span')));
+  const pods=layer.querySelector('.runner-pod-labels');
+  const podLabels=Array.from({length:8},()=>pods.appendChild(document.createElement('span')));
   let lastEnemy;
 
   function change(amount, distance, x, enemy = false, impactZ = 0) {
@@ -60,6 +62,18 @@ export function runnerOverlays(layer) {
         if (element.textContent!==name) element.textContent=name;
         element.style.setProperty('--forecast-scale',sign.scale);
         pin(element,sign.at);
+      });
+      podLabels.forEach((element,index)=>{
+        const label=points.podLabels?.[index];
+        element.hidden=!label || label.at.y<14 || label.at.y>97;
+        if (element.hidden) return;
+        const value=`+${label.amount}`;
+        if (element.textContent!==value || element.dataset.lane!==String(label.lane)) {
+          element.textContent=value;
+          element.dataset.lane=label.lane;
+          element.setAttribute('aria-label',`${label.amount} refuerzos en el carril ${label.lane}`);
+        }
+        pin(element,label.at);
       });
       const total = String(troops);
       if (troopCount.textContent !== total) troopCount.textContent = total;
