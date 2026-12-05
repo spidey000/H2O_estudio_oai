@@ -1,7 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { get, put, BlobError, BlobPreconditionFailedError } from '@vercel/blob';
 import { cleanAttempt, validAttempt, exerciseKey, TABLES, DEFAULT_MATH_SECONDS, validMathSeconds } from '../public/model.js';
-import { RUNNER_KEY, RUNNER_VERSION, cleanRunner, continuousSteering, runnerCourse, runnerAttempts, validRunnerTimes } from '../public/runner-model.js';
+import { RUNNER_KEY, RUNNER_VERSION, cleanRunner, continuousSteering, runnerCourse, runnerAttempts, validRunnerTimes, validRunnerSpeed, DEFAULT_RUNNER_SPEED } from '../public/runner-model.js';
 import { validRunnerCamera } from '../public/runner-formation.js';
 import { mergeRunnerRecords, runnerRecord } from '../public/runner-family.js';
 import { ENGLISH_ACTIVITIES, validEnglishAnswer } from '../public/english.js';
@@ -112,9 +112,10 @@ function patches(input, field) {
         if (!runner) return null;
         result[key] = runner;
       } else {
-        const { effects,voices,times,camera } = value.config ?? {};
+        const { effects,voices,times,camera,speedPercent } = value.config ?? {};
+        if (speedPercent!==undefined && !validRunnerSpeed(speedPercent)) return null;
         if (typeof effects !== 'boolean' || typeof voices !== 'boolean' || times!==undefined && !validRunnerTimes(times) || camera!==undefined && !validRunnerCamera(camera)) return null;
-        result[key] = { updated, config:{effects,voices,...(times ? {times} : {}),...(camera ? {camera:{angle:camera.angle,zoom:camera.zoom}} : {})} };
+        result[key] = { updated, config:{effects,voices,...(times ? {times} : {}),...(camera ? {camera:{angle:camera.angle,zoom:camera.zoom}} : {}),...(speedPercent===undefined ? {} : {speedPercent})} };
       }
       continue;
     }
@@ -137,6 +138,7 @@ function newerRunner(previous, next) {
   if (previous?.id !== next.id) return !previous || next.updated > previous.updated;
   if (previous.version !== next.version || previous.limit !== next.limit || previous.learning !== next.learning || previous.inverse !== next.inverse ||
     previous.guest!==next.guest || previous.mode!==next.mode || previous.seed!==next.seed || previous.level!==next.level || previous.layout!==next.layout ||
+    (previous.speedPercent ?? DEFAULT_RUNNER_SPEED)!==(next.speedPercent ?? DEFAULT_RUNNER_SPEED) ||
     previous.goal?.points!==next.goal?.points || previous.goal?.stage!==next.goal?.stage ||
     previous.tables.join(',')!==next.tables.join(',') ||
     previous.events.length > next.events.length || previous.events.some((event, index) =>

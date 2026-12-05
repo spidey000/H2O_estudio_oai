@@ -1,4 +1,4 @@
-import { RUNNER_NAME, RUNNER_KEY, RUNNER_PATH, RUNNER_VERSION, RUNNER_LAYOUT, continuousSteering, timedRunner, runnerCourse, runnerEvent, restoreRunner, runnerAttempt, runnerRoad, neededReinforcements, runnerGate, gateTimeLimit, rightChoice, battlePower, defaultRunnerTimes, runnerFinished, runnerGuest, runnerPlayer } from './runner-model.js';
+import { DEFAULT_RUNNER_SPEED, RUNNER_NAME, RUNNER_KEY, RUNNER_PATH, RUNNER_VERSION, RUNNER_LAYOUT, continuousSteering, timedRunner, runnerCourse, runnerEvent, restoreRunner, runnerAttempt, runnerRoad, neededReinforcements, runnerGate, gateTimeLimit, rightChoice, battlePower, defaultRunnerTimes, runnerFinished, runnerGuest, runnerPlayer } from './runner-model.js';
 import { compareRecords, runnerRecord, runnerRules } from './runner-family.js';
 import { challengeLabels, emptyRunnerLearning, runnerDifficulty } from './runner-challenges.js';
 import { runnerFallback } from './runner-fallback.js';
@@ -45,7 +45,7 @@ export function runnerLink(icon, table) {
 }
 
 export function mountRunner(root, { tables, learning = () => ({learning:emptyRunnerLearning,inverse:false}), saved, save, paused, records=()=>[],
-  audioSettings = () => defaultRunnerAudio, times = () => defaultRunnerTimes, cameraSettings = () => defaultRunnerCamera, icon }) {
+  audioSettings = () => defaultRunnerAudio, times = () => defaultRunnerTimes, cameraSettings = () => defaultRunnerCamera, speedSetting = () => DEFAULT_RUNNER_SPEED, icon }) {
   root.innerHTML = `<section class="runner" aria-labelledby="runner-title">
     <div class="runner-heading"><a href="#/matematicas">‹ Tablas</a><h1 id="runner-title">${RUNNER_NAME}</h1></div>
     <div class="runner-hud" hidden><progress aria-label="Cruces resueltos"></progress><strong data-runner-progress></strong></div>
@@ -175,7 +175,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     const fields=new FormData(form);
     const level=Number(fields.get('level'));
     return {tables,level,limit:times()[level-1],version:RUNNER_VERSION,layout:RUNNER_LAYOUT,
-      mode:fields.get('race-mode'),guest:runnerGuest(fields.get('guest'))};
+      mode:fields.get('race-mode'),guest:runnerGuest(fields.get('guest')),speedPercent:speedSetting()};
   }
 
   function refreshRecords() {
@@ -298,7 +298,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
         <p data-moving-help></p>
         <button type="submit" class="button ${state ? 'secondary' : 'primary'}" ${tables.length ? '' : 'disabled'}>Iniciar nueva partida</button>
       </form><details class="runner-family" open><summary>Clasificación familiar</summary>
-      <p>Todavía no hay resultados para estas tablas, nivel y tiempo en el recorrido actual.</p><ol data-current-records></ol>
+      <p>Todavía no hay resultados para estas tablas, nivel, tiempo y velocidad.</p><ol data-current-records></ol>
       <details data-previous-records hidden><summary>Récords del recorrido anterior</summary><ol></ol></details>
       </details><details class="runner-credits"><summary>Créditos</summary>
       <p>Modelo articulado de Iron Man aportado al proyecto. Vehículos del <a href="https://kenney.nl/assets/car-kit">Car Kit de Kenney</a>. Pods, drones y animaciones de <a href="https://quaternius.com/">Quaternius</a> (CC0).</p></details>`;
@@ -696,7 +696,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     if (!config.tables.length || ![1,2,3].includes(config.level)) return;
     const id=crypto.randomUUID();
     const priorLearning=replay ? {learning:replay.learning,inverse:replay.inverse} : config.guest ? {learning:emptyRunnerLearning,inverse:false} : learning();
-    run = { ...config,...(replay ? {tables:replay.tables,level:replay.level,limit:replay.limit,mode:replay.mode,layout:replay.layout} : {}),
+    run = { ...config,...(replay ? {tables:replay.tables,level:replay.level,limit:replay.limit,mode:replay.mode,layout:replay.layout,speedPercent:replay.speedPercent} : {}),
       id,seed:replay?.seed ?? id,elapsed:0,events:[],position:0,travel:0,...priorLearning };
     targetRecord=recordToBeat(run);
     run.goal=targetRecord ? {points:targetRecord.points,stage:targetRecord.stage} : null;

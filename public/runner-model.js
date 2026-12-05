@@ -6,6 +6,10 @@ export const RUNNER_PATH = '#/matematicas/escudron';
 export const RUNNER_KEY = 'mixed:runner';
 export const RUNNER_VERSION = 8;
 export const RUNNER_LAYOUT = 'jumps';
+export const DEFAULT_RUNNER_SPEED = 100;
+export const RUNNER_SPEED_RANGE = Object.freeze({ min: 75, max: 125 });
+export const validRunnerSpeed = percent => Number.isInteger(percent) &&
+  percent>=RUNNER_SPEED_RANGE.min && percent<=RUNNER_SPEED_RANGE.max;
 export const MOVING_GATE_MS = 5000;
 export const DEFAULT_RUNNER_SECONDS = MOVING_GATE_MS/1000;
 export const MAX_RUNNER_SECONDS = 30;
@@ -116,8 +120,9 @@ function missionCourse(run, random, stage=1) {
         blocked:[object.lane,object.tail ?? (object.lane+1)%LANES]};
     }) : objects;
     const route = fork && { road:prepare(fork.road), routes:fork.routes.map(branch=>({...branch,road:prepare(branch.road)})) };
+    const speed = modern ? Math.min(1.48,rule.speed+.07*(stage-1)+(jumping ? .22*index/(templates.length-1) : 0)) : rule.speed;
     return { ...template.initial, template, road:prepare(road), ...route, compact:true, moving:true,
-      speed:modern ? Math.min(1.48,rule.speed+.07*(stage-1)+(jumping ? .22*index/(templates.length-1) : 0)) : rule.speed, written:timed && level===2,
+      speed:speed*((run.speedPercent ?? DEFAULT_RUNNER_SPEED)/100), written:timed && level===2,
       ...(modern ? {modern,stage,boss:last,attacks,...(jumping ? {gradual:true} : {})} : {}),
       approachRate:level === 1 ? .75 : !timed && level === 2 && template.duration > rule.time ? .88 : 1,
       shieldLayers:shield ? rule.layers : 0, shieldPercent:shield ? rule.shield : 0, drones:drones && modern ? drones+(stage-1)*(level+2) : drones, reserve,
@@ -358,10 +363,11 @@ export function cleanRunner(value) {
       !value.events.every(event => event && typeof event.type === 'string')) return null;
   const { id, tables, level, limit, elapsed, updated, version, position, travel, learning, inverse, hint, draft, submitted } = value;
   const modern=version===RUNNER_VERSION;
-  const {seed=id,guest='',mode='mission',goal,layout}=value;
+  const {seed=id,guest='',mode='mission',goal,layout,speedPercent}=value;
   if (modern ? !uuid.test(seed) || !['mission','endless'].includes(mode) || runnerGuest(guest)!==guest :
     value.mode!==undefined || value.guest!==undefined || value.seed!==undefined || goal!==undefined) return null;
   if (goal!=null && (!isInteger(goal.points,0,Number.MAX_SAFE_INTEGER) || !isInteger(goal.stage,1,1000000000))) return null;
+  if (speedPercent!==undefined && (!modern || !validRunnerSpeed(speedPercent))) return null;
   if (layout!==undefined && (!modern || !['works',RUNNER_LAYOUT].includes(layout))) return null;
   const continuous = continuousSteering(version);
   if (version !== undefined && !continuous || continuous &&
@@ -380,7 +386,7 @@ export function cleanRunner(value) {
     ...(continuous ? { version, position: position ?? 0, travel: travel ?? 0 } : {}),
     ...(hasTemplates(version) ? {learning,inverse,...(hint===true ? {hint} : {})} : {}),
     ...(modern ? {seed,guest,mode,...(goal===undefined ? {} : {goal:goal ? {points:goal.points,stage:goal.stage} : null}),
-      ...(layout===undefined ? {} : {layout})} : {}) };
+      ...(layout===undefined ? {} : {layout}),...(speedPercent===undefined ? {} : {speedPercent})} : {}) };
   const state=restoreRunner(run, runnerCourse(run));
   if (!state || draft!==undefined && (!timedRunner(version) || level!==2 || state.phase!=='gate')) return null;
   return draft===undefined ? run : {...run,draft,...(submitted!==undefined ? {submitted} : {})};

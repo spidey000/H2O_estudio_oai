@@ -519,6 +519,12 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
   assert.equal(cleanRunner(updated).layout,RUNNER_LAYOUT);
   assert.equal(cleanRunner(fixture).layout,undefined);
   assert.equal(cleanRunner({...updated,layout:'unknown'}),null);
+  assert.equal(cleanRunner({...updated,speedPercent:126}),null);
+  const faster={...updated,speedPercent:125};
+  assert.equal(cleanRunner(faster).speedPercent,125);
+  assert.equal(runnerCourse(faster)[0].speed,runnerCourse(updated)[0].speed*1.25);
+  assert.equal(runnerRules(updated),runnerRules({...updated,speedPercent:100}));
+  assert.notEqual(runnerRules(updated),runnerRules(faster));
   for (const level of [1,2,3]) {
     const newCourse=runnerCourse({...updated,level});
     assert.deepEqual(newCourse,runnerCourse({...updated,level}));
