@@ -84,6 +84,19 @@
       "deployment_capture": "captures/deploy-f32408a/06-agua.jpg",
       "visual_variants": [
         {
+          "id": "06-water-medals",
+          "label": "Medallas por ejercicio y lección",
+          "status": "implemented-verified",
+          "approved": false,
+          "implemented": true,
+          "image": "captures/06-water-medals-partial.jpg",
+          "spec": "variants/06-water-medals.md",
+          "implementation_captures": [
+            "captures/06-water-levels-advanced.jpg",
+            "captures/06-water-levels-complete.jpg"
+          ]
+        },
+        {
           "id": "06-water-info-gold",
           "label": "A · Información en dorado suave",
           "status": "draft",

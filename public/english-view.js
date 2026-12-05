@@ -9,13 +9,14 @@ const objects = {
   '🦎': 'lizard', '🦋': 'butterfly', '🪱': 'worm', '🐕': 'dog'
 };
 
-export function renderEnglishIntro() {
-  return `<section class="hero english-hero">
+export function renderEnglishIntro(levelClass, status) {
+  return `<section class="hero english-hero ${levelClass}">
     ${artwork(lessonArtwork['to-be'], 'english-intro-art')}
     <div class="hero-content">
       <p class="eyebrow"><span class="signal-line"></span> INGLÉS · TORRE STARK</p>
       <h1>VERBO <span lang="en">TO BE</span></h1>
       <p>Usa <strong lang="en">am, is</strong> y <strong lang="en">are</strong> para decir quién eres, cómo estás y enviar informes y hablar con los Vengadores.</p>
+      ${status}
     </div>
     <div class="hero-corners" aria-hidden="true"></div>
   </section>
@@ -112,8 +113,8 @@ export function renderEnglishQuestion(item, round, icon, lesson, activity) {
     ${art ? artwork(art, 'question-art') : ''}
     ${item.clue && !listening ? `<div class="english-clue">${item.symbol ? `<span aria-hidden="true">${item.symbol}</span>` : ''}<p>${item.clue}</p></div>` : ''}
     ${activity?.instructions && lesson?.id !== 'bedroom' ? `<p class="english-instructions">${activity.instructions}</p>` : ''}
-    ${item.passage ? `<blockquote class="english-passage" lang="en">${item.passage}</blockquote>` : ''}
-    ${sentence && !listening && language !== 'es' ? `<p class="english-sentence" lang="${language}">${sentence}</p>` : ''}
+    ${item.passage ? `<blockquote class="english-passage" lang="es">${item.passage}</blockquote>` : ''}
+    ${sentence && !listening && language !== 'es' ? `<p class="english-sentence" lang="${item.promptLang ?? language}">${sentence}</p>` : ''}
     ${audio}
     ${listening && !simulation ? `<details class="english-transcript"><summary>${icon('list',21)} Leer la transcripción en inglés ${icon('down',18)}</summary><p lang="en">${item.prompt}</p></details>` : ''}
     ${status === 'question' && settings?.hints !== false && !listening && !simulation ? `<details class="english-transcript study-hint"><summary>${icon('bulb',19)} Ver ayuda</summary><p>${lesson?.guide[0] ?? (mode === 'order' ? 'En las preguntas de sí o no, coloca am, is o are delante del sujeto.' : 'Con I usa am. Con he, she o it, usa is. Con you, we o they, usa are.')}</p>${workedAudio}</details>` : ''}`;

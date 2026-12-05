@@ -42,6 +42,10 @@ Cada ficha enlaza la captura individual del despliegue.
 - [Ficha de la lección](screens/19-preposiciones.md) · [Maqueta](references/19-preposiciones.png)
 - [Ficha de la práctica de escucha](screens/20-preposiciones-escucha.md) · [Maqueta](references/20-preposiciones-escucha.png)
 
+## Ruta de niveles y medallas
+
+- [Ficha](variants/06-water-medals.md) · [Captura real de referencia](captures/06-water-medals-partial.jpg) · [Nivel Avanzado](captures/06-water-levels-advanced.jpg) · [Lección completada](captures/06-water-levels-complete.jpg)
+
 ## Las 16 propuestas
 
 |  |  |  |  |

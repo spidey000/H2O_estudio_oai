@@ -1,5 +1,5 @@
-import { DEFAULT_MATH_SECONDS, MAX_MATH_SECONDS, mathTimeLimit, validMathSeconds, TABLES, SUBJECTS, MATH_SUBJECT, EXERCISES, exerciseKey, createRound, summarize, dateKey, streak, validAttempt, lessonProgress, LEVELS, earnedPoints, career, englishReview } from './model.js';
-import { ENGLISH_ACTIVITIES, ENGLISH_DEFAULTS, ENGLISH_LESSON, validEnglishAnswer, correctEnglishAnswer, describeEnglishAnswer } from './english.js';
+import { DEFAULT_MATH_SECONDS, MAX_MATH_SECONDS, mathTimeLimit, validMathSeconds, TABLES, SUBJECTS, MATH_SUBJECT, EXERCISES, exerciseKey, createRound, summarize, dateKey, streak, validAttempt, exerciseProgress, lessonProgress, LEVELS, MEDAL_ROUNDS, earnedPoints, career, englishReview } from './model.js';
+import { ENGLISH_ACTIVITIES, ENGLISH_BANK, ENGLISH_DEFAULTS, ENGLISH_LESSON, validEnglishAnswer, correctEnglishAnswer, describeEnglishAnswer } from './english.js';
 import { LESSONS, STUDY_DEFAULTS, studyActivity, textItem } from './curriculum.js';
 import { renderEnglishIntro, renderEnglishQuestion, renderPositionGuide } from './english-view.js';
 import { EXAMS, examPath, examProgress } from './exams.js';
@@ -376,13 +376,19 @@ function renderSidebar() {
             return `${unit ? `<button type="button" class="nav-lesson lesson-toggle nav-unit" data-action="toggle-unit" data-value="${unit}" aria-expanded="${expandedUnits.has(unit)}" aria-controls="unit-${unitId}">
               <span lang="en">${unit}</span>${icon(expandedUnits.has(unit) ? 'down' : 'chevron', 15)}
             </button><div class="nav-unit-lessons" id="unit-${unitId}" ${expandedUnits.has(unit) ? '' : 'hidden'}>` : ''}
-            ${lessons.map(lesson => `<div class="nav-lesson-group">
+            ${lessons.map(lesson => {
+              const progress = expanded.has(subject.id) && expandedLessons.has(lesson.id)
+                ? lessonProgress(study.attempts, lesson.table ?? lesson.id) : null;
+              return `<div class="nav-lesson-group">
             <button type="button" class="nav-lesson lesson-toggle" data-action="toggle-lesson" data-value="${lesson.id}" aria-expanded="${expandedLessons.has(lesson.id)}" aria-controls="exercises-${lesson.id}">
               <span>${lesson.label}</span>${icon(expandedLessons.has(lesson.id) ? 'down' : 'chevron', 15)}
             </button>
             <div class="nav-exercises" id="exercises-${lesson.id}" ${expandedLessons.has(lesson.id) ? '' : 'hidden'}>
-              <a class="nav-lesson section-link" href="${topicPath(lesson)}">Ver lección</a>
+              <a class="nav-lesson section-link" href="${topicPath(lesson)}">${progress?.finished ? 'Ver medallas' : 'Ver lección'}</a>
               ${lesson.modes.map(mode => {
+                if (progress?.exercises[mode].finished) {
+                  return `<span class="nav-lesson study-completed">${icon('check', 14)} ${activityFor(mode).label}<span class="sr-only">Completado</span></span>`;
+                }
                 const exerciseId = sidebarExerciseId(lesson.table, mode);
                 const currentExercise = isCurrentExercise(lesson.table, mode);
                 return `<div class="nav-exercise">
@@ -393,7 +399,8 @@ function renderSidebar() {
                     <a class="nav-lesson" href="${exercisePath(lesson.table ?? null, mode)}" data-exercise-link ${currentExercise ? 'aria-current="page"' : ''}>Practicar</a>
                   </div></div>`;
               }).join('')}
-            </div></div>`).join('')}${unit ? '</div>' : ''}`;
+            </div></div>`;
+            }).join('')}${unit ? '</div>' : ''}`;
           }).join('')}
         </div>`).join('')}
 
@@ -440,13 +447,23 @@ function tableGrid() {
   const countByTable = new Map(TABLES.map(table => [table, summarize(student.attempts.filter(attempt => attempt.table === table))]));
   return `<div class="table-grid">${TABLES.map(table => {
     const { total, accuracy } = countByTable.get(table);
-    return lessonLink(table, `${artwork(workshopArtwork(table), 'table-tile-art')}<span class="table-number"><small>×</small>${table}</span><span class="table-label">Tabla del ${table}</span><span class="table-line"><span style="width:${accuracy ?? 0}%"></span></span>`, `table-tile${total ? ' attempted' : ''}`);
+    const progress = lessonProgress(study.attempts, table);
+    return lessonLink(table, `${artwork(workshopArtwork(table), 'table-tile-art')}<span class="table-number"><small>×</small>${table}</span><span class="table-label">Tabla del ${table}</span>
+      <span class="table-level">${progress.finished ? `${icon('check', 12)} Hecha` : `<span class="sr-only">Nivel </span>${progress.label}`}</span><span class="table-line"><span style="width:${accuracy ?? 0}%"></span></span>`,
+    `table-tile${total ? ' attempted' : ''} ${lessonLevelClass(progress)}`);
   }).join('')}</div>`;
 }
 
 function renderHome() {
   const totals = summarize(student.attempts);
-  const resumed = Object.entries(study.rounds).filter(([key,round])=>key!==RUNNER_KEY && round.mode && round.status!=='complete')
+  const subjects = SUBJECTS.map(subject => ({
+    ...subject, pending: subject.lessons.filter(lesson => !lessonProgress(study.attempts, lesson.table ?? lesson.id).finished)
+  }));
+  const nextLesson = (subjects.find(subject => subject.id === 'ciencias' && subject.pending.length)
+    ?? subjects.find(subject => subject.pending.length))?.pending[0];
+  const resumed = Object.entries(study.rounds).filter(([key, round]) => key !== RUNNER_KEY && round.mode && round.status !== 'complete' &&
+    (round.mode === 'mixed' || studyActivity(round.mode)?.exam ||
+      !exerciseProgress(study.attempts, round.lesson ?? round.table, round.mode).finished))
     .map(([,round])=>round).sort((a,b)=>(b.updated ?? 0)-(a.updated ?? 0))[0];
   return `
     <section class="hero armor mission-home">
@@ -454,8 +471,8 @@ function renderHome() {
       <div class="hero-content">
         <p class="eyebrow"><span class="signal-line"></span> LABORATORIO STARK</p>
         <h1>¡Hola, <span>Hugo!</span></h1>
-        <p>Elige tu próxima misión</p>
-        <a class="button primary" href="${resumed ? exercisePath(resumed.table, resumed.mode) : '#/ciencias'}"${resumed ? ' data-exercise-link' : ''}>${icon(resumed ? 'play' : 'bolt', 19)} ${resumed ? 'Continuar misión' : 'Empezar misión'}</a>
+        <p>${resumed ? activityFor(resumed.mode).label : nextLesson ? nextLesson.label : '¡Has completado todas las lecciones!'}</p>
+        ${resumed || nextLesson ? `<a class="button primary" href="${resumed ? exercisePath(resumed.table, resumed.mode) : topicPath(nextLesson)}"${resumed ? ' data-exercise-link' : ''}>${icon('play', 19)} ${resumed ? 'Seguir la ronda' : 'Ir a la próxima lección'}</a>` : ''}
       </div>
       <div class="hero-corners" aria-hidden="true"></div>
     </section>
@@ -467,7 +484,7 @@ function renderHome() {
     </section>
     <h2 class="mission-label home-subject-label"><span>Tus asignaturas</span></h2>
     <section class="subject-deck" aria-label="Asignaturas">
-      ${SUBJECTS.map(subject => `<a class="subject-tile subject-${subject.id}" href="#/${subject.id}">${artwork({ matematicas: 'workshop-bot', ciencias: 'atom', lengua: 'book', ingles: 'globe' }[subject.id])}${icon(subject.id === 'ciencias' ? 'flask' : subject.icon, 24)}<div><strong>${subject.label}</strong><span>${subject.lessons.length} ${subject.id === MATH_SUBJECT.id ? 'tablas' : subject.lessons.length === 1 ? 'lección' : 'lecciones'}</span></div></a>`).join('')}
+      ${subjects.map(subject => `<a class="subject-tile subject-${subject.id}" href="#/${subject.id}">${artwork({ matematicas: 'workshop-bot', ciencias: 'atom', lengua: 'book', ingles: 'globe' }[subject.id])}${icon(subject.id === 'ciencias' ? 'flask' : subject.icon, 24)}<div><strong>${subject.label}</strong><span>${subject.pending.length ? `${subject.pending.length} por terminar` : 'Completada'}</span></div></a>`).join('')}
     </section>
     ${renderCareer()}
     ${EXAMS.length ? renderExamCard(EXAMS.find(exam => exam.date >= dateKey(new Date())) ?? EXAMS.at(-1), study.attempts, study.rounds, icon) : ''}
@@ -527,29 +544,24 @@ function renderMath() {
   </section>` : `<section class="section-block" aria-labelledby="math-lessons"><h2 id="math-lessons">Practicar una tabla</h2>${tableGrid()}</section>`}`;
 }
 
-function renderActivityCards(table, activities) {
+function renderActivityCards(table, activities, progress) {
   return `<div class="exercise-grid">${activities.map(([mode, info]) => {
     const config = configFor(table, mode);
     const round = study.rounds[exerciseKey(table, mode)];
     const inProgress = round && round.status !== 'complete';
     const english = isEnglishMode(mode);
-    const review = english && !inProgress ? englishReview(study.attempts, mode) : null;
-    const completeRounds = new Map();
-    for (const entry of study.attempts) {
-      if (english && entry.mode === mode) {
-        const round = completeRounds.get(entry.round) ?? { count: 0, target: entry.roundSize ?? 4 };
-        round.count++;
-        completeRounds.set(entry.round, round);
-      }
-    }
-    const completed = [...completeRounds.values()].some(round => round.count >= round.target);
-    const questions = inProgress ? `${round.attempts.length}/${round.questions.length} respondidas` : `${config.count} preguntas`;
-    return `<article class="exercise-card" data-activity="${mode}">
+    const exercise = progress.exercises[mode];
+    const review = english && !inProgress && !exercise.finished ? englishReview(study.attempts, mode) : null;
+    const selectedLevel = exerciseRoundLevel(config, exercise);
+    const pool = (studyActivity(mode)?.bank ?? ENGLISH_BANK[mode])?.filter(item => item.level === selectedLevel);
+    const questions = inProgress ? `${round.attempts.length} de ${round.questions.length} respondidas`
+      : `${Math.min(config.count, pool?.length ?? config.count)} preguntas por ronda`;
+    return `<article class="exercise-card${exercise.finished ? ' exercise-finished' : ''}" data-activity="${mode}">
       <div class="exercise-card-top"><span class="section-icon">${artwork(activityArtwork(mode, route.lesson?.table ? null : route.lesson?.id, table))}</span>
         <div>${info.skill ? `<p class="exercise-skill">${info.skill}</p>` : ''}<h3>${info.label}</h3><p>${info.description}</p></div>
       </div>
-      ${english ? `<span class="activity-progress">${completed ? 'Ronda completada' : 'Primera ronda pendiente'}</span>` : ''}
-      <div class="exercise-card-bottom"><span class="sub-label">${questions}</span><a class="button primary compact" href="${exercisePath(table, mode)}" data-exercise-link>${icon('play', 16)} ${inProgress ? 'Continuar' : 'Practicar'}</a></div>
+      ${renderExerciseMedals(exercise, table)}
+      ${exercise.finished ? '' : `<div class="exercise-card-bottom"><span class="sub-label">${questions}</span>${renderPracticeLink(table, mode, exercise)}</div>`}
       ${review?.due.length ? `<button class="button secondary compact spaced-review" type="button" data-action="spaced-review" data-mode="${mode}">${icon('refresh', 16)} Repasar ahora · ${review.due.length}</button>`
         : review?.next ? `<p class="review-date">Próximo repaso el ${labels.format(review.next)}</p>` : ''}
     </article>`;
@@ -568,12 +580,84 @@ const mathMissions = [
 ];
 const mathMission = (table, factor, index) => mathMissions[(table + factor + index) % mathMissions.length];
 
-function renderLevels(progress, english = false) {
-  const finished = progress.stages.every(stage => stage.passed);
-  return `<section class="level-strip" aria-label="Niveles de la lección">
-    <ol>${progress.stages.map(stage => `<li data-current="${stage.level === progress.level}" ${stage.level === progress.level ? 'aria-current="step"' : ''}>
-      ${icon(stage.passed ? 'check' : 'target', 15)} ${stage.label}</li>`).join('')}</ol>
-    ${finished ? '<p>Has completado todos los hitos de esta lección.</p>' : `<div class="level-counts"><span>${icon('target')} <b>${Math.min(progress.distinct, progress.target)}/${progress.target}</b> ${english ? 'preguntas acertadas' : 'factores acertados'}</span><span>${icon('layers')} <b>${Math.min(progress.rounds, 2)}/2</b> rondas completas</span></div>`}
+function exerciseRoundLevel(config, progress) {
+  const selected = Number(config.difficulty);
+  return LEVELS[selected - 1] ? Math.min(selected, isReview() ? LEVELS.length : progress.level) : progress.level;
+}
+
+function renderPracticeLink(table, mode, progress) {
+  const saved = study.rounds[exerciseKey(table, mode)];
+  const ongoing = saved && saved.status !== 'complete';
+  const level = LEVELS[(ongoing ? saved.level ?? 1 : exerciseRoundLevel(configFor(table, mode), progress)) - 1];
+  const label = ongoing ? `Seguir en ${level}` : `Jugar ${level}`;
+  return `<a class="button primary compact" href="${exercisePath(table, mode)}" data-exercise-link
+    ${saved?.status === 'complete' ? `data-new-round="${mode}"` : ''}>${icon('play', 16)} ${label}</a>`;
+}
+
+function lessonLevelClass(progress) {
+  return progress.finished ? 'lesson-finished' : `lesson-level-${progress.level}`;
+}
+
+function renderLessonStatus(progress) {
+  if (progress.finished) return renderLessonComplete();
+  return `<p class="lesson-rank">${icon('target', 15)} Nivel ${progress.label}</p>`;
+}
+
+function renderLessonGoal(progress, table = null) {
+  if (progress.finished) return '';
+  const missing = progress.target - progress.completed;
+  const mode = Object.keys(progress.exercises).find(mode => !progress.exercises[mode].stages[progress.level - 1].passed);
+  return `<section class="lesson-goal blue-panel ${lessonLevelClass(progress)}" aria-labelledby="lesson-goal-title">
+    <h2 id="lesson-goal-title">Tu meta es la medalla ${progress.label}</h2>
+    <p>Gana la medalla ${progress.label} en todos los ejercicios. ${missing === 1 ? 'Te queda 1 ejercicio.' : `Te quedan ${missing} ejercicios.`}</p>
+    <div class="lesson-next"><span><small>Siguiente paso</small><strong>${activityFor(mode).label}</strong></span>${renderPracticeLink(table, mode, progress.exercises[mode])}</div>
+  </section>`;
+}
+
+function renderMedals(progress, global = false) {
+  return `<ol class="level-medals" role="list" aria-label="${global ? 'Medallas de la lección' : 'Medallas del ejercicio'}">${progress.stages.map(stage => {
+    const current = !progress.finished && stage.level === progress.level;
+    return `<li data-earned="${stage.passed}" class="lesson-level-${stage.level}" ${current ? 'aria-current="step"' : ''}>
+      <span class="level-medal">${artwork('study-medal')}${stage.passed ? icon('check', 13) : current ? '' : icon('lock', 13)}</span>
+      <strong>${stage.label}</strong><span class="medal-state">${stage.passed ? 'Ganada' : current ? 'Ahora' : 'Después'}</span>
+      ${global ? `<span class="medal-count">${stage.completed}/${stage.target} ejercicios</span>` : ''}
+    </li>`;
+  }).join('')}</ol>`;
+}
+
+function renderMedalRequirement(iconName, label, value, total) {
+  const count = Math.min(value, total);
+  return `<div class="medal-requirement" data-met="${count === total}">
+    ${icon(count === total ? 'check' : iconName, 16)}
+    <span>${label}</span><b>${count} de ${total}</b>
+    <progress value="${count}" max="${total}" aria-label="${label}"></progress>
+  </div>`;
+}
+
+function renderExerciseMedals(progress, table) {
+  const questionsLeft = Math.max(0, progress.target - progress.distinct);
+  const roundsLeft = Math.max(0, MEDAL_ROUNDS - progress.rounds);
+  const missingRound = roundsLeft === 1 ? 'Termina 1 ronda más.' : `Termina ${roundsLeft} rondas.`;
+  const questionType = table ? 'multiplicación' : 'pregunta';
+  const missingAnswer = questionsLeft === 1 ? `Te falta acertar 1 ${questionType} diferente.` :
+    `Te falta acertar ${questionsLeft} ${table ? 'multiplicaciones' : 'preguntas'} diferentes.`;
+  return `${renderMedals(progress)}
+    ${progress.finished ? `<p class="lesson-complete">${icon('check', 16)} Ejercicio completado</p>`
+      : `<div class="medal-goal lesson-level-${progress.level}">
+        <strong>Para ganar ${progress.label}</strong>
+        ${renderMedalRequirement('target', table ? 'Acierta multiplicaciones diferentes' : 'Acierta preguntas diferentes', progress.distinct, progress.target)}
+        ${renderMedalRequirement('layers', 'Termina rondas', progress.rounds, MEDAL_ROUNDS)}
+        <p>${questionsLeft ? missingAnswer : ''} ${roundsLeft ? missingRound : ''}</p>
+        <p>${roundsLeft ? 'Una ronda es un grupo de preguntas. Acierta al menos una para que cuente.' : 'Ya has terminado las rondas que necesitas.'}
+          ${questionsLeft ? 'Cada pregunta cuenta una vez.' : ''}</p>
+      </div>`}`;
+}
+
+function renderLessonMedals(progress) {
+  return `<section class="lesson-medals blue-panel ${lessonLevelClass(progress)}" aria-labelledby="lesson-medals-title">
+    <h2 id="lesson-medals-title">Medallas de la lección</h2>
+    <p>${progress.finished ? '¡Has conseguido las tres medallas!' : 'Cuando ganas la misma medalla en todos los ejercicios, la ganas también en la lección. ¡Consigue las tres para completarla!'}</p>
+    ${renderMedals(progress, true)}
   </section>`;
 }
 
@@ -584,7 +668,7 @@ function renderLevelOverview(subject, table, compact = false) {
   if (!lessons.length) return '';
   const row = lesson => {
     const progress = lessonProgress(history, lesson.table ?? lesson.id);
-    return `<li><a href="${topicPath(lesson)}"><span>${lesson.label}</span><strong data-level="${progress.level}">${progress.label}${progress.stages.every(stage => stage.passed) ? ' ✓' : ''}</strong>${icon('chevron',16)}</a></li>`;
+    return `<li><a href="${topicPath(lesson)}" class="${lessonLevelClass(progress)}"><span>${lesson.label}</span><strong>${progress.finished ? 'Completada' : progress.label}</strong>${icon('chevron',16)}</a></li>`;
   };
   const relevant = compact ? [...lessons].sort((a,b) => Number(history.some(entry => (entry.lesson ?? String(entry.table)) === lessonFilterValue(b))) - Number(history.some(entry => (entry.lesson ?? String(entry.table)) === lessonFilterValue(a)))) : lessons;
   return `<section class="section-block level-overview"><h2>${icon('layers')} Niveles por lección</h2><ul>${relevant.slice(0, compact ? 2 : undefined).map(row).join('')}</ul>
@@ -617,36 +701,43 @@ function renderSubject() {
   const english = subject.id === 'ingles';
   const language = subject.id === 'lengua';
   const groups = [...lessonsByUnit(subject)];
+  const progressByLesson = new Map(subject.lessons.map(lesson => [lesson.id, lessonProgress(study.attempts, lesson.id)]));
+  const pending = subject.lessons.filter(lesson => !progressByLesson.get(lesson.id).finished).length;
+  const openModules = [...document.querySelectorAll('.mission-module')];
   return `<section class="mission-heading subject-heading subject-${subject.id}">
     ${language ? '<p class="eyebrow mission-rule">Archivo de J.A.R.V.I.S.</p>' : english ? '<p class="eyebrow mission-rule">Comunicaciones Stark</p>' : ''}
     <h1>${subject.label}</h1>
-    <p>${subject.lessons.length} lecciones${english ? ` · ${groups.length} módulos` : language ? ' para comunicarte mejor' : ''}</p>
+    <p>${pending === 0 ? '¡Has completado todas las lecciones!' : pending === 1 ? 'Te queda 1 lección.' : `Te quedan ${pending} lecciones.`}</p>
     ${artwork(english ? 'antenna' : language ? 'book' : 'microscope')}
   </section>
-  ${groups.map(([unit, lessons]) => {
-    const cards = lessons.map(lesson => {
-      const progress = lessonProgress(study.attempts, lesson.id);
+  ${groups.map(([unit, lessons], groupIndex) => {
+    const ranked = [...lessons].sort((a, b) => Number(progressByLesson.get(a.id).finished) - Number(progressByLesson.get(b.id).finished));
+    const cards = ranked.map(lesson => {
+      const progress = progressByLesson.get(lesson.id);
       const art = lessonArtwork[lesson.id];
-      return `<a class="mission-topic ${english ? 'blue-panel' : 'armor'}" href="${topicPath(lesson)}">
+      return `<a class="mission-topic ${english ? 'blue-panel' : 'armor'} ${lessonLevelClass(progress)}" href="${topicPath(lesson)}">
         <span class="topic-emblem">${artwork(art)}</span>
         <div><strong>${lesson.label}</strong>${!english ? `<p>${lesson.scene}</p>` : ''}
-          <span class="topic-meta">${progress.label} · ${lesson.modes.length} ejercicios</span>
+          <span class="topic-meta">${progress.finished ? `${icon('check', 14)} Completada` : `Nivel ${progress.label}`}</span>
+          <span class="topic-medal-count">${progress.stages.filter(stage => stage.passed).length} de ${LEVELS.length} medallas</span>
         </div>${icon('chevron', 20)}
       </a>`;
     }).join('');
     if (!english) return `<section class="subject-missions" aria-label="Lecciones">${cards}</section>`;
     const module = unit || 'Verbo to be';
     const emblem = unit === 'Bedroom' ? 'bed' : unit === 'Animals' ? 'frog' : unit ? lessonArtwork[lessons[0].id] : 'radio';
-    const lessonCount = lessons.length === 1 ? '1 lección' : `${lessons.length} lecciones`;
-    return `<details class="mission-module armor" data-module="${module}" ${[...document.querySelectorAll('.mission-module[open]')].some(element => element.dataset.module === module) ? 'open' : ''}><summary><span class="module-emblem">${artwork(emblem)}</span>
-      <span><strong>${module}</strong><small>${lessonCount}${unit ? '' : ` · ${lessons[0].modes.length} ejercicios`}</small></span>${icon('down', 22)}</summary>
+    const remaining = ranked.filter(lesson => !progressByLesson.get(lesson.id).finished).length;
+    const moduleOpen = openModules.length ? openModules.some(element => element.open && element.dataset.module === module) : groupIndex === 0;
+    return `<details class="mission-module armor" data-module="${module}" ${moduleOpen ? 'open' : ''}><summary><span class="module-emblem">${artwork(emblem)}</span>
+      <span><strong>${module}</strong><small>${remaining ? `${remaining} por terminar` : 'Completado'}</small></span>${icon('down', 22)}</summary>
       <div class="subject-missions">${cards}</div></details>`;
   }).join('')}
-  ${language ? briefing('<p>Elige una lección para empezar.</p>') : english ? '<p class="mission-module-note">Abre un módulo y elige tu misión.</p>' : ''}`;
+  `;
 }
 
 function renderTopic() {
   const lesson = route.lesson;
+  const progress = lessonProgress(study.attempts, lesson.id);
   const selectedTab = document.querySelector(`[data-lesson-tabs=${lesson.id}] [aria-pressed=true]`)?.dataset.value ?? 'learn';
   const exams = EXAMS.filter(exam => exam.lesson === lesson.id);
   const bedroom = lesson.id === 'bedroom';
@@ -658,21 +749,20 @@ function renderTopic() {
     ['steam','Evaporación','El calor favorece que el agua líquida se evapore.'],
     ['rain','Condensación y lluvia','Al enfriarse, el vapor puede condensarse en gotas. Si las gotas crecen, caen como lluvia. Parte del agua vuelve a ríos y mares.']
   ] : [];
-  const cards = renderActivityCards(null, lesson.modes.map(mode => [mode, activityFor(mode)]));
+  const cards = renderActivityCards(null, lesson.modes.map(mode => [mode, activityFor(mode)]), progress);
   const statsPath = `#/progreso?asignatura=${lesson.subject}&leccion=${lesson.id}`;
-  const lead = lesson.modes[0];
-  const leadRound = study.rounds[exerciseKey(null, lead)];
   const example = `<div class="lesson-example blue-panel"><span class="eyebrow">Ejemplo</span><p ${english ? 'lang="en"' : ''}>${lesson.guide[1]}</p>${bedroom ? '<div lang="en">Yes, I have.<br>No, I haven’t.</div>' : ''}</div>`;
   const guide = lesson.positions ? renderPositionGuide(lesson) : bedroom ? `<h2>8 palabras del dormitorio</h2><ul class="vocabulary-grid">${bedroomVocabulary.map(([word, art]) => `<li class="blue-panel" lang="en">${artwork(art)}<strong>${word}</strong></li>`).join('')}</ul>${example}<p>Pregunta por dos objetos del dormitorio.</p>`
     : `<h2>Aprende con JARVIS</h2>${topicFacts.length ? `<div class="topic-facts">${topicFacts.map(([art, label, description]) => `<article class="blue-panel"><span>${artwork(art)}</span><div><h3>${label}</h3><p>${description}</p></div></article>`).join('')}</div>` : `<p>${lesson.guide[0]}</p>`}
-    ${lesson.reading ? `<h3>${lesson.reading.title}</h3><div lang="en">${lesson.reading.text.map(line => `<p>${line}</p>`).join('')}</div>
-      <button type="button" class="button secondary compact unit-play" data-action="english-audio" data-value="${lesson.reading.audio}">${icon('volume', 18)} Escuchar</button>` : ''}`;
-  return `<section class="mission-heading topic-heading${bedroom ? ' centered' : ''}">
+    ${lesson.reading ? `<h3>${lesson.reading.title}</h3><div lang="es">${lesson.reading.text.map(line => `<p>${line}</p>`).join('')}</div>
+      <button type="button" class="button secondary compact unit-play" data-action="english-audio" data-value="${lesson.reading.audio}">${icon('volume', 18)} Escuchar en castellano</button>` : ''}`;
+  return `<section class="mission-heading topic-heading${bedroom ? ' centered' : ''} ${lessonLevelClass(progress)}">
     ${backLink(`#/${lesson.subject}`, subjectFor(lesson.subject).label, icon)}
     <h1>${title}</h1>${bedroom ? '<p class="eyebrow mission-rule">Vocabulario</p>' : `<p>${lesson.scene}</p>`}
+    ${renderLessonStatus(progress)}
     ${artwork(lessonArtwork[lesson.id], 'topic-heading-art')}
   </section>
-  ${renderLevels(lessonProgress(study.attempts, lesson.id), true)}
+  ${renderLessonGoal(progress)}
   <div class="lesson-tabs" data-lesson-tabs="${lesson.id}">
     <div class="mission-tabs" role="group" aria-label="Contenido de la lección">
       ${(studyTabs ? [['learn','Aprender','book'],['exercises',`Ejercicios · ${lesson.modes.length}`,'list'],['progress','Progreso','chart']]
@@ -683,36 +773,42 @@ function renderTopic() {
       : `<div data-lesson-panel="example" ${selectedTab === 'example' ? '' : 'hidden'}>${briefing(example)}</div><div data-lesson-panel="mission" ${selectedTab === 'mission' ? '' : 'hidden'}>${briefing(`<h2>Tu misión</h2><p>${lesson.mission}</p>`)}</div>`}
   </div>
   ${exams.map(exam => renderExamCard(exam, study.attempts, study.rounds, icon)).join('')}
-  ${studyTabs ? `<section class="lesson-continue blue-panel"><strong>${icon('headphones')} ${activityFor(lead).label}${leadRound && leadRound.status !== 'complete' ? ` · ${leadRound.attempts.length}/${leadRound.questions.length}` : ''}</strong>
-      <a class="button primary" href="${exercisePath(null, lead)}" data-exercise-link>${icon('play')} ${leadRound?.status === 'complete' || !leadRound ? 'Empezar escucha' : 'Continuar escucha'}</a></section>
-      <button type="button" class="text-link lesson-all" data-action="lesson-tab" data-value="exercises">Ver los ${lesson.modes.length} ejercicios ${icon('chevron',17)}</button>`
-    : `<section class="section-block"><div class="section-heading"><h2>Ejercicios</h2><a class="text-link" href="${statsPath}">Ver progreso</a></div>${cards}</section>`}`;
+  ${studyTabs ? `<button type="button" class="text-link lesson-all" data-action="lesson-tab" data-value="exercises">Ver los ${lesson.modes.length} ejercicios ${icon('chevron',17)}</button>`
+    : `<section class="section-block"><div class="section-heading"><h2>Ejercicios</h2><a class="text-link" href="${statsPath}">Ver progreso</a></div>${cards}</section>`}
+  ${renderLessonMedals(progress)}`;
+}
+
+function renderLessonComplete() {
+  return `<p class="lesson-complete">${icon('check', 16)} Lección completada</p>`;
 }
 
 function renderEnglishLesson() {
   const progress = lessonProgress(study.attempts, ENGLISH_LESSON.id);
-  return `${renderEnglishIntro()}
-    ${renderLevels(progress, true)}
+  return `${renderEnglishIntro(lessonLevelClass(progress), renderLessonStatus(progress))}
+    ${renderLessonGoal(progress)}
     <section class="lesson-guide section-block"><h2>Tu misión</h2><p>Escucha el informe, practica cómo preguntar y responde por radio. Al final, di en voz alta un mensaje para JARVIS en el que cuentes quién eres y cómo estás.</p></section>
     <section class="section-block">
       <div class="section-heading"><div class="section-title"><span class="section-icon">${icon('target')}</span><h2>ACTIVIDADES</h2></div><a class="text-link" href="${englishHistory}">Ver progreso</a></div>
-      ${renderActivityCards(null, Object.entries(ENGLISH_ACTIVITIES))}
-    </section>`;
+      ${renderActivityCards(null, Object.entries(ENGLISH_ACTIVITIES), progress)}
+    </section>
+    ${renderLessonMedals(progress)}`;
 }
 
 function renderLesson() {
   const { table } = route;
+  const progress = lessonProgress(study.attempts, table);
   const totals = summarize(student.attempts.filter(attempt => attempt.table === table));
   return `
-    <section class="mission-heading table-heading">
+    <section class="mission-heading table-heading ${lessonLevelClass(progress)}">
       ${backLink(mathPath, 'Matemáticas', icon)}
       <h1>Tabla del <span>${table}</span></h1><p>Ayuda a los robots de Stark a organizar las piezas del taller.</p>
+      ${renderLessonStatus(progress)}
       <div class="table-hologram" aria-hidden="true">${artwork(workshopArtwork(table))}<span>${table}</span></div>
     </section>
-    ${renderLevels(lessonProgress(study.attempts, table))}
+    ${renderLessonGoal(progress, table)}
     <section class="section-block">
       <div class="section-heading"><div class="section-title"><span class="section-icon">${icon('target')}</span><h2>EJERCICIOS</h2></div></div>
-      ${renderActivityCards(table, Object.entries(EXERCISES).filter(([mode]) => mode !== 'mixed'))}
+      ${renderActivityCards(table, Object.entries(EXERCISES).filter(([mode]) => mode !== 'mixed'), progress)}
       ${runnerLink(icon, table)}
     </section>
     <details class="reference-panel armor"><summary>${icon('book', 23)} <span><strong>Tabla de referencia</strong><small>Ver las 10 multiplicaciones</small></span>${icon('down', 19)}</summary>
@@ -720,7 +816,8 @@ function renderLesson() {
     </details>
     <section class="section-block"><div class="section-heading"><div class="section-title"><span class="section-icon">${icon('chart')}</span><h2>PROGRESO DE ESTA TABLA</h2></div><a class="text-link" href="#/progreso?tabla=${table}&vista=historial">Ver historial</a></div>
       <div class="stat-grid mini">${statCard('check', 'Aciertos', totals.correct, 'accent-green')}${statCard('cross', 'Errores', totals.wrong, 'accent-red')}${statCard('target', 'Precisión', totals.accuracy === null ? '—' : `${totals.accuracy}%`)}${statCard('clock', 'Tiempo medio', seconds(totals.average))}</div>
-    </section>`;
+    </section>
+    ${renderLessonMedals(progress)}`;
 }
 
 function emptyState(symbol, title, description) {
@@ -968,22 +1065,36 @@ function renderExercise() {
   const backPath = exam ? examPath(exam) : lesson ? topicPath(lesson) : english ? englishPath : mixed ? mathPath : lessonPath(round.table);
   const backLabel = exam ? 'Volver al recorrido' : mixed ? 'Elegir tablas' : 'Volver a la lección';
   const historyPath = lesson ? `#/progreso?asignatura=${lesson.subject}&leccion=${lesson.id}&ejercicio=${round.mode}` : english ? `${englishHistory}&ejercicio=${round.mode}` : `#/progreso?asignatura=matematicas&ejercicio=${round.mode}${mixed ? '' : `&tabla=${round.table}`}`;
-  const header = `<div class="game-heading"><div><p class="eyebrow">${roundLabel}${mixed ? '' : round.review ? ' · Repaso' : ` · ${LEVELS[(round.level ?? 1) - 1]}`}</p><h1>${mode.label}</h1></div></div>`;
+  const levelLabel = round.review ? 'Repaso' : LEVELS[(round.level ?? 1) - 1];
+  const header = `<div class="game-heading"><div><p class="eyebrow">${roundLabel}${mixed ? '' : ` · ${levelLabel}`}</p><h1>${mode.label}</h1></div></div>`;
   if (round.status === 'complete') {
-    const nextLevel = mixed || exam ? 0 : lessonProgress(study.attempts, round.lesson ?? round.table).level;
+    const lessonKey = round.lesson ?? round.table;
+    const progress = mixed || exam ? null : exerciseProgress(study.attempts, lessonKey, round.mode);
+    const previous = progress && exerciseProgress(study.attempts.filter(entry => entry.round !== round.id), lessonKey, round.mode);
+    const earned = progress?.stages.filter((stage, index) => stage.passed && !previous.stages[index].passed) ?? [];
+    const lessonMedals = earned.length ? lessonProgress(study.attempts, lessonKey) : null;
     const examStages = exam ? examProgress(exam, study.attempts, study.rounds, { unlockAll: isReview() }) : [];
     const nextStage = examStages.find(stage => stage.unlocked && !stage.passed);
     const passed = exam && totals.correct >= mode.goal;
-    return `<section class="game-layout">${header}<div class="round-complete"><span class="medal">${artwork('study-medal')}</span><h2>${exam ? passed ? '¡ETAPA SUPERADA!' : '¡RONDA TERMINADA!' : '¡RONDA COMPLETADA!'}</h2>
+    const nextLevel = progress && LEVELS[exerciseRoundLevel(configFor(round.table, round.mode), progress) - 1];
+    const anotherRound = !progress?.finished;
+    const roundMark = progress && !earned.length ? `<span class="medal round-check">${icon('check', 36)}</span>` : `<span class="medal">${artwork('study-medal')}</span>`;
+    return `<section class="game-layout">${header}<div class="round-complete">${roundMark}<h2>${exam ? passed ? '¡ETAPA SUPERADA!' : '¡RONDA TERMINADA!' : '¡RONDA COMPLETADA!'}</h2>
       <p>${exam ? `${totals.correct}/${mode.count} aciertos · Objetivo ${mode.goal}/${mode.count}` : totals.correct === totals.total ? '¡Pleno de aciertos, Hugo!' : '¡Bien entrenado, Hugo! Sigue practicando a tu ritmo.'}</p>
       <div class="round-summary">${statCard('check','Aciertos',totals.correct,'accent-green')}${statCard('cross','Errores',totals.wrong,'accent-red')}${statCard('clock','Tiempo medio',seconds(totals.average))}</div>
       <p class="level-unlock">+${career(round.attempts).points} puntos${isReview() ? ' de prueba' : ` · Nivel global ${career(student.attempts).level}`}</p>
-      ${nextLevel > (round.level ?? 1) && !round.review ? `<p class="level-unlock">¡Has desbloqueado el nivel ${LEVELS[nextLevel - 1]}!</p>` : ''}
+      ${earned.map(stage => `<p class="lesson-complete">${icon('check', 16)} ¡Has ganado la medalla ${stage.label}!</p>`).join('')}
+      ${earned.filter(stage => lessonMedals.stages[stage.level - 1].passed).map(stage =>
+        `<p class="lesson-complete">${icon('check', 16)} ¡Medalla ${stage.label} de la lección conseguida!</p>`).join('')}
+      ${lessonMedals?.finished ? renderLessonComplete() : ''}
+      ${earned.length && progress.level > previous.level ? `<p class="level-unlock">¡Ya puedes jugar en ${progress.label}!</p>` : ''}
+      ${progress ? `<div class="round-medals">${renderExerciseMedals(progress, round.table)}</div>` : ''}
       ${round.mode === 'dialogue' ? '<p class="english-wrap-up">Envía un mensaje de voz imaginario a JARVIS. Usa <b lang="en">Hi, I’m …</b> y <b lang="en">I am …</b> para decir tu nombre y cómo estás.</p>' : ''}
       <div class="complete-actions">
-        ${!exam && text && totals.wrong ? `<button class="button primary" type="button" data-action="english-review">${icon('target', 18)} Repasar errores</button>` : ''}
+        ${anotherRound && !exam && text && totals.wrong ? `<button class="button primary" type="button" data-action="english-review">${icon('target', 18)} Repasar errores</button>` : ''}
         ${passed && nextStage && nextStage.mode !== round.mode ? `<button class="button primary" type="button" data-action="exam-stage" data-mode="${nextStage.mode}">Siguiente etapa</button>` : ''}
-        <button class="button ${passed && nextStage || !exam && text && totals.wrong ? 'secondary' : 'primary'}" type="button" data-action="restart">${icon('refresh', 18)} ${exam ? 'Entrenar otra vez' : 'Nueva ronda'}</button><a class="button secondary" href="${backPath}">${backLabel}</a>
+        ${anotherRound ? `<button class="button ${passed && nextStage || !exam && text && totals.wrong ? 'secondary' : 'primary'}" type="button" data-action="restart">${icon('refresh', 18)} ${exam ? 'Entrenar otra vez' : nextLevel ? `Jugar ${nextLevel}` : 'Nueva ronda'}</button>` : ''}
+        <a class="button ${anotherRound ? 'secondary' : 'primary'}" href="${backPath}">${backLabel}</a>
       </div>
       <a class="text-link" href="${historyPath}">Ver historial del ejercicio</a>
     </div>${simulation ? renderSimulationAnswers(round, textItem) : ''}</section>`;
@@ -996,7 +1107,7 @@ function renderExercise() {
       <a class="text-link stark-return" href="${backPath}">${backLabel}</a>
     </section>`;
   }
-  return renderMathPractice({ title: mode.label, tables: roundLabel, backPath, backLabel, art: workshopArtwork(round.table) }, icon);
+  return renderMathPractice({ title: mode.label, tables: mixed ? roundLabel : `${roundLabel} · ${levelLabel}`, backPath, backLabel, art: workshopArtwork(round.table) }, icon);
 }
 
 function drawQuestion({ focus = false } = {}) {
@@ -1008,7 +1119,8 @@ function drawQuestion({ focus = false } = {}) {
     const isQuestion = round.status === 'question';
     panel.dataset.feedback = isQuestion ? '' : round.status;
     const clock = round.settings.timer ? `<span class="game-timer" role="timer" aria-label="Tiempo transcurrido">${icon('clock', 17)} <strong id="elapsed">${duration(activeTime(round))}</strong></span>` : '';
-    document.querySelector('#game-progress').innerHTML = `<div class="stark-progress-row"><span>Pregunta <strong>${round.index + 1} de ${round.questions.length}</strong></span>${clock}</div>${roundSegments(round)}`;
+    const level = round.review ? 'Repaso' : LEVELS[(round.level ?? 1) - 1];
+    document.querySelector('#game-progress').innerHTML = `<div class="stark-progress-row"><span>Pregunta <strong>${round.index + 1} de ${round.questions.length}</strong>${route.exam ? '' : ` · ${level}`}</span>${clock}</div>${roundSegments(round)}`;
     const item = textItem(round.mode, round.questions[round.index]);
     const transcriptOpen = panel.dataset.item === item.id && panel.querySelector('.english-transcript')?.open;
     panel.innerHTML = renderEnglishQuestion(item, round, icon, LESSONS[round.lesson], studyActivity(round.mode));
@@ -1405,9 +1517,10 @@ function renderExerciseSettings(mode, table) {
   const active = study.rounds[exerciseKey(table, mode)];
   const examActivity = studyActivity(mode)?.exam ? studyActivity(mode) : null;
   const simulation = examActivity?.kind === 'simulation';
+  const unlocked = isReview() ? LEVELS.length : english && !examActivity
+    ? exerciseProgress(study.attempts, studyActivity(mode)?.lesson ?? ENGLISH_LESSON.id, mode).level : 1;
   const difficulty = examActivity || (!english && !isReview()) ? '' : `<label>Dificultad<select name="difficulty"><option value="auto" ${!config.difficulty || config.difficulty === 'auto' ? 'selected' : ''}>Según tu progreso</option>${LEVELS.map((label, index) => {
     const value = String(index + 1);
-    const unlocked = isReview() ? LEVELS.length : lessonProgress(study.attempts, studyActivity(mode)?.lesson ?? ENGLISH_LESSON.id).level;
     return `<option value="${value}" ${config.difficulty === value ? 'selected' : ''} ${index + 1 > unlocked ? 'disabled' : ''}>${label}</option>`;
   }).join('')}</select></label>`;
   const canRestart = active && active.status !== 'complete' && (english || route.page !== 'math');
@@ -1540,7 +1653,8 @@ document.addEventListener('click', async event => {
     if (link?.hasAttribute('data-exercise-link') && !event.defaultPrevented &&
         event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
       event.preventDefault();
-      enterExercise(link.hash);
+      if (link.dataset.newRound) newRound(link.dataset.newRound);
+      else enterExercise(link.hash);
     } else if (menuOpen && link) {
       setMenu(false);
       resumeRound();

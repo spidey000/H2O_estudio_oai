@@ -60,14 +60,26 @@ const questions = [
     'Tony pega una pegatina en un lado de la caja.', 'On también indica contacto con una superficie vertical.', 'above', 'in']
 ];
 
+const extraQuestions = [
+  ['The helmet is', 'in', 'the cupboard.', 'El casco está dentro del armario.',
+    'Pepper abre el armario y mete el casco.', 'In dice que está dentro.', 'on', 'next to'],
+  ['The clock is', 'behind', 'the speaker.', 'El reloj está detrás del altavoz.',
+    'Peter mira de frente. El altavoz le tapa casi todo el reloj.', 'Behind indica que el reloj queda detrás del altavoz.', 'in front of', 'under'],
+  ['The mark is', 'above', 'the door.', 'La marca está más arriba que la puerta.',
+    'Shuri pega la marca en la pared. Queda más alta que la puerta y un poco a la derecha.', 'Above compara alturas aunque la marca esté hacia un lado.', 'below', 'under']
+];
+
+const positionRow = ([before, answer, after, translation, , , ...other]) => [
+  `${before} ${answer} ${after}`, translation, `${before} ___ ${after}`, answer, ...other
+];
+
 export const positionsLesson = [
   'preposiciones-de-lugar', 'Preposiciones de lugar', 'Ayuda a JARVIS a encontrar la pelota de prueba.',
   'Piensa dónde está la pelota con respecto al objeto. Fíjate si toca la superficie, si queda dentro, si está más alta o más baja, o si pasa por encima.',
   'The ball is on the box.',
   'Pon una pelota en tres sitios distintos y pregunta «Where is the ball?». Responde en voz alta con «The ball is…». Luego ponla entre dos cajas y explica dónde está.',
   ['Escucha las posiciones', 'Elige la preposición', 'Ordena y di la frase'],
-  questions.map(([before, answer, after, translation, , , ...other]) => [
-    `${before} ${answer} ${after}`, translation, `${before} ___ ${after}`, answer, ...other
-  ]),
-  { positions, contrasts, itemsPerLevel: 5, practiceNotes: questions.map(([, , , , clue, tip]) => ({ clue, tip })) }
+  questions.map(positionRow),
+  { positions, contrasts, itemsPerLevel: 5, extraRows: extraQuestions.map(positionRow),
+    practiceNotes: [...questions, ...extraQuestions].map(([, , , , clue, tip]) => ({ clue, tip })) }
 ];

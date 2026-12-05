@@ -662,11 +662,6 @@ body { background: radial-gradient(ellipse at 70% 0, #182635, transparent 47rem)
 .english-hero h1 span, .english-guide summary { color: var(--cyan); }
 .english-guide { background: #15222d; border-color: #3a5666; }
 .english-guide summary { min-height: 2.75rem; }
-.level-strip { border: 1px solid var(--line); border-radius: .65rem; padding: .55rem; margin-top: .65rem; background: #131d28; }
-.level-strip ol { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .32rem; margin: 0; padding: 0; list-style: none; }
-.level-strip li { display: flex; align-items: center; justify-content: center; gap: .22rem; border: 1px solid var(--line); border-radius: .32rem; padding: .35rem .15rem; color: var(--muted); font-size: .76rem; }
-.level-strip li[data-current="true"] { border-color: var(--cyan); background: #1d3744; color: var(--cyan); font-weight: 750; }
-.level-strip p { padding: .4rem .1rem 0; color: var(--muted); font-size: .82rem; }
 .level-overview h2 { font: 800 1.55rem/1.1 var(--heading); }
 .level-overview ul { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap: .35rem; margin: .5rem 0 0; padding: 0; list-style: none; }
 .level-overview a { display: flex; justify-content: space-between; align-items: center; gap: .4rem; border: 1px solid var(--line); border-radius: .4rem; min-height: 2.75rem; padding: .35rem .55rem; font-size: .85rem; }
@@ -760,7 +755,6 @@ body { background: radial-gradient(ellipse at 70% 0, #182635, transparent 47rem)
   font-size: 1.02rem; line-height: 1.45;
 }
 .english-instructions { margin: .2rem auto .45rem; max-width: 37ch; color: var(--muted); }
-.activity-progress { color: var(--muted); font-size: .82rem; }
 .spaced-review { align-self: flex-start; margin-top: .5rem; }
 .exercise-card .review-date { margin-top: .45rem; color: var(--muted); font-size: .82rem; }
 .nav-unit { font-weight: 750; color: var(--gold); }

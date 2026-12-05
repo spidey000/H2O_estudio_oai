@@ -189,13 +189,85 @@ body { background: var(--mission-bg); }
 .table-heading h1 span { color: var(--mission-cyan); }
 .table-hologram { position: absolute; right: 0; top: 2.4rem; bottom: .1rem; width: 28%; display: grid; place-items: center; font-size: clamp(3rem,15vw,6rem); font-weight: 850; color: #43eff8; text-shadow: 0 0 15px #25e3f6; background: url('/assets/stark/arm.webp') center / contain no-repeat; z-index: -1; }
 .table-hologram .stark-reactor { width: 100%; height: 100%; opacity: .4; }
-.level-strip { border: 0; background: none; padding: 0; margin: .65rem 0; }
-.level-strip ol { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .34rem; padding: 0; }
-.level-strip li { display: flex; justify-content: center; text-align: center; min-height: 33px; padding: .24rem .12rem; font-size: .73rem; border: 1px solid #4f6578; border-radius: 8px; background: var(--blue-panel); }
-.level-strip li[data-current=true] { border-color: #2ae5f3; background: #0e3946; color: #8bf9fc; box-shadow: inset 0 0 8px #15abcf46; }
-.level-counts { margin-top: .45rem; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .35rem; }
-.level-counts > span { border: 1px solid #536e7e; border-radius: 8px; background: #0c202a; text-align: center; padding: .35rem .2rem; font-size: .7rem; }
-.level-counts svg { color: #67ecd9; width: 16px; }
+.level-medals {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .35rem;
+  margin: .65rem 0 .45rem; padding: 0; list-style: none;
+}
+.level-medals li {
+  display: grid; justify-items: center; align-content: start; gap: .22rem;
+  min-width: 0; border: 1px solid #4b5360; border-radius: 8px; padding: .35rem .15rem;
+  background: #131a23; color: var(--stark-muted); text-align: center; font-size: .76rem; overflow-wrap: anywhere;
+}
+.lesson-level-1 { --level-ink: var(--stark-cyan); --level-surface: #153340; }
+.lesson-level-2 { --level-ink: var(--stark-gold-light); --level-surface: #3a2c19; }
+.lesson-level-3 { --level-ink: #d3bfff; --level-surface: #302544; }
+.lesson-finished { --level-ink: var(--stark-success); --level-surface: #16362e; }
+.level-medals li[data-earned=true], .level-medals li[aria-current] {
+  border-color: var(--level-ink); background: var(--level-surface); color: var(--level-ink);
+}
+.medal-state { font-size: .73rem; }
+.level-medal { display: block; position: relative; width: 38px; height: 38px; }
+.level-medal .mission-art { width: 100%; height: 100%; }
+.level-medals li[data-earned=false] .mission-art { filter: grayscale(1) brightness(.7); }
+.level-medal svg {
+  position: absolute; right: -.2rem; bottom: -.08rem; box-sizing: content-box; padding: 2px;
+  border: 1px solid var(--stark-success); border-radius: 50%; background: var(--stark-bg); color: var(--stark-success);
+}
+.level-medals li[data-earned=false] .level-medal svg { border-color: #687686; color: var(--stark-muted); }
+.lesson-goal,.medal-goal { text-align: left; }
+.lesson-goal { padding: .8rem; margin: .65rem 0; }
+.lesson-goal h2 { color: var(--level-ink); margin: 0 0 .25rem; }
+.lesson-goal > p { font-size: .91rem; line-height: 1.4; }
+.lesson-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem; margin-top: .65rem; }
+.lesson-next > span { flex: 1 1 8rem; }
+.lesson-next small,.lesson-next strong { display: block; }
+.lesson-next small { color: var(--stark-muted); font-size: .78rem; }
+.lesson-next strong { font-size: .9rem; }
+.lesson-next .button { min-height: 44px; }
+.medal-goal {
+  margin: .55rem 0; padding: .55rem; background: var(--stark-bg); border-radius: 8px; color: var(--stark-text);
+}
+.medal-goal > strong { color: var(--level-ink); }
+.medal-goal > p,.exercise-card .medal-goal p,.lesson-medals > p {
+  color: var(--stark-muted); font-size: .83rem; line-height: 1.4;
+}
+.medal-requirement { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .2rem .4rem; margin: .45rem 0; font-size: .82rem; }
+.medal-requirement b { white-space: nowrap; }
+.medal-requirement svg { color: var(--level-ink); }
+.medal-requirement progress {
+  grid-column: 2 / -1; width: 100%; height: 5px; border: 0; border-radius: 99px;
+  background: #33404e; color: var(--level-ink); accent-color: var(--level-ink);
+}
+.medal-requirement progress::-webkit-progress-bar { background: #33404e; border-radius: inherit; }
+.medal-requirement progress::-webkit-progress-value { background: currentColor; border-radius: inherit; }
+.medal-requirement progress::-moz-progress-bar { background: currentColor; border-radius: inherit; }
+.medal-requirement[data-met=true] :is(svg,progress) { color: var(--stark-success); }
+.lesson-medals { padding: .85rem; margin-top: 1rem; }
+.lesson-medals h2 { margin: 0 0 .2rem; }
+.lesson-medals .level-medal { width: 60px; height: 60px; }
+.lesson-medals .level-medals { margin-bottom: 0; }
+.lesson-medals .level-medals li { padding-block: .5rem; }
+.medal-count { font-size: .74rem; }
+.round-medals { margin-block: .6rem; }
+:is(.mission-heading,.english-hero,.lesson-medals,.mission-topic,.table-tile,.level-overview a,.lesson-goal):is(.lesson-level-1,.lesson-level-2,.lesson-level-3,.lesson-finished) {
+  --armor-trim: var(--level-ink);
+  border-color: var(--level-ink);
+  background: linear-gradient(140deg,var(--level-surface),var(--stark-panel) 84%);
+}
+.lesson-rank svg,.lesson-complete svg,.topic-meta svg { vertical-align: middle; }
+.mission-heading p.lesson-rank,.english-hero p.lesson-rank,.mission-topic .topic-meta,.level-overview a strong,.table-level { color: var(--level-ink); }
+.mission-topic .topic-meta { border-color: var(--level-ink); background: var(--level-surface); }
+.topic-medal-count { display: inline-block; margin-left: .3rem; color: var(--stark-muted); font-size: .74rem; }
+.lesson-finished :is(h1,h2,.table-label),
+.lesson-finished .table-hologram span,.lesson-finished.table-heading h1 span,
+.mission-heading p.lesson-complete,.english-hero p.lesson-complete,.round-complete p.lesson-complete,.exercise-card p.lesson-complete {
+  color: var(--stark-success);
+}
+.table-level { font-size: .65rem; font-weight: 800; }
+.round-complete .round-check { color: var(--stark-success); background: #16362e; border-color: var(--stark-success); }
+.exercise-card.exercise-finished { border-color: var(--stark-success); }
+.nav-lesson.study-completed { color: var(--stark-success); cursor: default; }
+.table-level svg { vertical-align: middle; }
 .topic-facts { display: grid; gap: .35rem; }
 .topic-facts article { display: grid; grid-template-columns: 41px minmax(0,1fr); gap: .5rem; align-items: center; padding: .45rem; }
 .topic-facts article > span { display: grid; place-items: center; min-height: 32px; color: var(--mission-cyan); border-right: 1px solid #4c7a8a; }
@@ -208,9 +280,6 @@ body { background: var(--mission-bg); }
 .lesson-example .eyebrow { color: var(--mission-gold); font-size: .64rem; }
 .lesson-example p { font-weight: 800; color: #f5f8fc; }
 .lesson-example div { border-left: 2px solid #3fe9f3; padding-left: .4rem; font-size: .78rem; margin-top: .25rem; }
-.lesson-continue { padding: .55rem .65rem; margin: .6rem 0; display: grid; gap: .4rem; }
-.lesson-continue strong { font-size: .94rem; }
-.lesson-continue svg { color: #92f7d8; margin-right: .2rem; }
 .lesson-all { display: flex; align-items: center; justify-content: center; gap: .35rem; border: 0; background: none; color: #8aebfc; min-height: 40px; margin-inline: auto; }
 .exercise-grid { gap: .5rem; }
 .exercise-card { position: relative; padding: .55rem .65rem; background: var(--blue-panel); border-color: #597d8e; border-radius: 12px; }
@@ -459,7 +528,7 @@ body { background: var(--mission-bg); }
 .exercise-card-top .section-icon { margin-top: .13rem; }
 .exercise-card h3 { margin-top: .21rem; }
 .exercise-card p { margin: .17rem 0 .24rem; }
-#view[data-page=lesson] .exercise-card:first-child { border-color: #4df4ff; box-shadow: inset 0 0 0 1px #46dcea,0 0 10px #13d5ef66; }
+#view[data-page=lesson] .exercise-card:first-child:not(.exercise-finished) { border-color: #4df4ff; box-shadow: inset 0 0 0 1px #46dcea,0 0 10px #13d5ef66; }
 #view[data-page=lesson] .section-heading h2 { color: #fff2ef; font-size: 1.02rem; }
 #view[data-page=lesson] .section-heading:has(.section-title) { border-bottom: 1px solid #e4a95c; padding-bottom: .28rem; }
 #view[data-page=lesson] .table-hologram { width: 35%; background-image: linear-gradient(90deg,#0c1924,transparent 45%),url('/assets/stark/arm.webp'); }

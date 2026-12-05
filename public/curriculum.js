@@ -1,6 +1,7 @@
 import { ENGLISH_ACTIVITIES, ENGLISH_LESSON, englishItem } from './english.js';
 import { EXAM_ACTIVITIES } from './exams.js';
 import { UNIT_LESSONS, UNIT_ACTIVITIES } from './english-units.js';
+import { extraTopicQuestions } from './topic-questions.js';
 
 export const STUDY_DEFAULTS = { count: 3, order: 'random', timer: false, hints: true, explanations: true, difficulty: 'auto', shuffleChoices: true };
 
@@ -231,10 +232,10 @@ for (const [subject, , , lessons] of topics) for (const [id, label, scene, guide
     const mode = modes[index];
     STUDY_ACTIVITIES[mode] = {
       label: name, description, icon: index ? 'edit' : 'target', lesson: id, subject,
-      bank: questions.map(([prompt, solution, wrongA, wrongB, tip], index) => {
+      bank: [...questions, ...extraTopicQuestions[id][index]].map(([prompt, solution, wrongA, wrongB, tip], index) => {
         const labels = [solution, wrongA, wrongB];
         const positions = [0, 1, 2].map(offset => (index + offset) % 3);
-        return { id: String(index + 1), level: Math.floor(index / 3) + 1, prompt, solution, tip,
+        return { id: String(index + 1), level: Math.floor((index % questions.length) / 3) + 1, prompt, solution, tip,
           choices: positions.map(position => ({ label: labels[position] })), correct: positions.indexOf(0) };
       })
     };

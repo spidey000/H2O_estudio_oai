@@ -15,6 +15,8 @@
 
 > La imagen es una referencia de diseño, no la interfaz implementada. Esta ficha describe el ejemplo observado y la reorganización propuesta. La guía canónica prevalece sobre la imagen y el prompt.
 
+La [variante de medallas](../variants/06-water-medals.md) documenta el progreso por ejercicio y lección en la implementación actual.
+
 ## Variantes de información y acciones · 3 de diciembre de 2026
 
 La [comparación A/B](../variants/06-water-information-actions.md) conserva esta imagen canónica y su estado de catálogo. A presenta información en tarjetas de dorado suave; B usa texto sin cajas para niveles, hitos y teoría. Ambas mantienen navegación azul/cian y «Practicar» en rojo/burdeos. **Son propuestas para comparar, sin aprobación ni implementación**; la recomendación de B en la ficha no implica una elección del usuario.

@@ -69,6 +69,30 @@
       "source_date": "2026-12-03"
     },
     {
+      "path": "captures/06-water-levels-advanced.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 179130,
+      "sha256": "8d26b8f2a2ee4020414055e60a18fac6475bd0faeb72e7113d47356dcd1eee0f"
+    },
+    {
+      "path": "captures/06-water-levels-complete.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 119711,
+      "sha256": "442988cdb90c59dcab9e7acac85a32d2b904b52c16094531ea5a4c8299d9ba01"
+    },
+    {
+      "path": "captures/06-water-medals-complete.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 120126,
+      "sha256": "934dbb540ff4ad5d9f433ff143905552e206921023c64403a874f54e20fcc9ab"
+    },
+    {
+      "path": "captures/06-water-medals-partial.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 120909,
+      "sha256": "5002d98e345f5286495526b0e11097992c325423881f54770c8e08443a74693c"
+    },
+    {
       "path": "captures/07-ejercicio-ciencias.jpg",
       "role": "original-mobile-capture",
       "bytes": 120404,
@@ -1317,6 +1341,14 @@
       "source_date": "2026-12-03",
       "approval_status": "not-approved",
       "spec": "variants/06-water-information-actions.md"
+    },
+    {
+      "path": "references/variants/06-water-medals.png",
+      "role": "generated-visual-reference",
+      "bytes": 1749382,
+      "sha256": "796280350ea2ddc35146c43e263dfd2aa0be3df12366a651dde164b59d2ee479",
+      "width": 853,
+      "height": 1844
     }
   ]
 }
