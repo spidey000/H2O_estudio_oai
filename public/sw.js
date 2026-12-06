@@ -5,7 +5,12 @@ const CACHE = 'h2o-shell-' + VERSION;
 const MEDIA = 'h2o-media-v1';
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL.map(path => new Request(path, { cache: 'reload' })))));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(SHELL.map(path => new Request(path, { cache: 'reload' })));
+    // Let the next navigation use the complete update even if another tab is still open.
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
