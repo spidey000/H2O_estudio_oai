@@ -2,6 +2,7 @@
 import argparse
 import os
 from pathlib import Path
+import signal
 import tempfile
 from urllib.parse import urlparse
 
@@ -149,11 +150,20 @@ def test_inflight(playwright, base, _artifacts):
         other.wait_for_function(f'async () => (await ({COLLECT})("queue")).length === 2')
         identifiers = {op['data']['entries'][0]['id'] for op in queue(other)}
         assert first in identifiers
-        crash = context.new_cdp_session(other)
-        try:
-            crash.send('Browser.crash')
-        except Error:
-            pass
+        flag = f'--user-data-dir={home}'.encode()
+        for process in Path('/proc').iterdir():
+            if not process.name.isdigit():
+                continue
+            try:
+                command = (process / 'cmdline').read_bytes().split(b'\0')
+            except OSError:
+                continue
+            if flag in command and not any(arg.startswith(b'--type=') for arg in command):
+                os.kill(int(process.name), signal.SIGKILL)
+                break
+        else:
+            raise AssertionError('Could not identify the isolated Chromium process.')
+
         try:
             context.close()
         except Error:
@@ -183,7 +193,7 @@ def test_medal(playwright, base, _artifacts):
             answer(page, left * right)
         if round_index == 0:
             page.locator('[data-action="restart"]').click()
-    expect(page.locator('#view')).to_contain_text('Medalla')
+    expect(page.get_by_text('¡Has ganado la medalla Inicial!')).to_be_visible()
     operations = queue(page)
     assert sum(len(op['data'].get('entries', [])) for op in operations) == 20
     assert sum(op['priority'] for op in operations) >= 2

@@ -78,3 +78,7 @@ La simulación mensual admite `--minutes 30,60,120,180`, `--days`, `--games`, `-
 La app puede reabrirse sin conexión una vez instalado el service worker. Las ilustraciones, voces y recursos 3D adicionales dependen del caché disponible. En un navegador que deniega o borra el almacenamiento, el dispositivo no puede garantizar la recuperación de los datos. Mantén la aplicación abierta si el navegador avisa de un error al guardar. El JSON de respaldo sirve para conservar e inspeccionar operaciones y no se importa automáticamente.
 
 El contenido consolidado es un documento único. Los lotes limitan el tamaño de las peticiones y se vacían gradualmente. El tamaño del perfil completo y el de una partida Sin fin están sujetos al límite de respuesta y petición de Vercel Functions. Si el historial o una partida se acercan a 4 MB, hará falta paginar la respuesta o segmentar el registro. Las escrituras de rutas de juego simultáneas conservan los resultados por identificador, mientras la interfaz presenta un único punto de reanudación por ejercicio.
+
+## Revisión móvil
+
+El panel de perfil se comprobó con Chromium usando el servidor simulado. Las capturas muestran [cambios pendientes a 390 × 844](capturas/persistencia/perfil-390.png) y [nube suspendida a 320 × 740](capturas/persistencia/perfil-suspendido-320.png). La captura de suspensión corresponde a un dispositivo que todavía no tiene el historial inicial.
