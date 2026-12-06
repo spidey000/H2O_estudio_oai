@@ -309,6 +309,10 @@ export function createProgressHandler({ storage, code, production = false, limit
     const sync = req.query?.sync === '1';
     const cookie = (req.headers.cookie ?? '').split(';').map(value => value.trim()).find(value => value.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1);
     try {
+      if (req.method === 'HEAD' && sync) {
+        setCookie(req, res, session, sessionAge);
+        return respond(200, {});
+      }
       if (req.method === 'GET') {
         const after = String(req.query?.after ?? '');
         if (after && !/^[a-f0-9-]{36}:\d{1,9}$/.test(after)) return respond(400, { error: 'Cursor inválido.' });
@@ -321,7 +325,7 @@ export function createProgressHandler({ storage, code, production = false, limit
         return respond(200, { entries, next, ...(!req.query?.page ? { rounds: state.rounds, settings: state.settings, runnerRecords:state.runnerRecords ?? [] } : {}) });
       }
       if (req.method !== 'POST') {
-        res.setHeader('Allow', 'GET, POST');
+        res.setHeader('Allow', 'GET, HEAD, POST');
         return respond(405, { error: 'Método no admitido.' });
       }
       if (!cookie || !equalSecret(cookie, session)) return respond(401, { error: 'Abre el perfil de Hugo.' });

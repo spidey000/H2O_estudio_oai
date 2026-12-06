@@ -29,7 +29,7 @@ function system({ production = false, limits } = {}) {
     return { status, data, headers, cookie: headers['Set-Cookie']?.split(';')[0] };
   }
   return {
-    blob, get: () => invoke('GET'), clock: () => time, advance: ms => { time += ms; },
+    blob, get: () => invoke('GET'), session: () => invoke('HEAD'), clock: () => time, advance: ms => { time += ms; },
     post: (changes, cookie, sync) => invoke('POST', { schema: 1, batch: crypto.randomUUID(), ...changes }, cookie, sync)
   };
 }
@@ -70,6 +70,14 @@ test('production route preserves legacy history and refuses missing or malformed
   const next = await env.post({ entries: [answer()] }, remote.cookie);
   assert.equal(next.data.entries.length, 2);
   assert.deepEqual([...env.blob.files.keys()], [HUGO_PATH]);
+});
+
+test('session renewal through HEAD touches no stored profile', async () => {
+  const env = system({ production: true });
+  const renewed = await env.session();
+  assert.equal(renewed.status, 200);
+  assert(renewed.cookie);
+  assert.deepEqual(env.blob.count, { simple: 0, advanced: 0, bytes: 0 });
 });
 
 test('mock isolation, timeout retry and idempotent writes after an acknowledgment is lost', async () => {

@@ -16,7 +16,7 @@ La base `h2o-progress` tiene cuatro depósitos. `queue` conserva identificador, 
 
 El intervalo ordinario es de cinco minutos con cambios. Terminar una ronda, lección, examen o partida, ganar una medalla o guardar ajustes solicita prioridad. La prioridad agrupa tras cinco segundos desde el comienzo del lote y mantiene al menos dos minutos entre escrituras en estado normal. La petición manual comparte el mismo intervalo mínimo, la espera por fallos y los límites. Los borradores y el tiempo capturado durante una pausa se quedan en el dispositivo. Al ocultar o cerrar la pestaña se actualiza el punto local cuando corresponde. La persistencia de los resultados se inicia cuando se registra cada evento.
 
-Web Locks coordina el envío de pestañas y BroadcastChannel difunde los cambios. Como alternativas se usan un arrendamiento en IndexedDB con caducidad y eventos de almacenamiento. Los cierres de pestañas liberan Web Locks de forma automática. Una revisión de la cola se elimina solo al confirmar su lote. Un punto de guardado más reciente, generado durante el envío, permanece en la cola. Las solicitudes fallidas aplican espera exponencial con jitter y la cabecera `Retry-After`. Ante suspensión, la primera pausa es de al menos seis horas y se conserva al recargar la app.
+Web Locks coordina el envío de pestañas y BroadcastChannel difunde los cambios. Como alternativas se usan un arrendamiento en IndexedDB con caducidad y eventos de almacenamiento. Los cierres de pestañas liberan Web Locks de forma automática. Una revisión de la cola se elimina solo al confirmar su lote. Si se pierde la cookie tras un cierre forzado, la API la renueva mediante HEAD sin acceder a Blob. Un punto de guardado más reciente, generado durante el envío, permanece en la cola. Las solicitudes fallidas aplican espera exponencial con jitter y la cabecera `Retry-After`. Ante suspensión, la primera pausa es de al menos seis horas y se conserva al recargar la app.
 
 ## Fusión y compatibilidad
 
@@ -56,9 +56,10 @@ node scripts/simulate-blob.mjs
 PORT=3200 npm run dev
 python scripts/check-persistence-browser.py --case tabs
 python scripts/check-persistence-browser.py --case outage
+python scripts/check-persistence-browser.py --case medal
 ```
 
-Para las pruebas de navegador instala Playwright para Python y usa Chromium. Reinicia el servidor simulado entre escenarios. La prueba familiar usa `H2O_DEV_CLOCK_RATE=180 PORT=3200 node dev.mjs` y `python scripts/check-runner-family-browser.py http://localhost:3200 /tmp/h2o-runner`. El reloj acelerado actúa exclusivamente en el servidor local de pruebas. Preview usa el mismo adaptador aislado en memoria. En producción, verifica primero el SHA y usa una sola lectura del perfil sin publicar respuestas de prueba.
+Para las pruebas de navegador instala Playwright para Python y usa Chromium. Reinicia el servidor simulado entre escenarios. La prueba familiar usa `H2O_DEV_CLOCK_RATE=180 PORT=3200 node dev.mjs` y `python scripts/check-runner-family-browser.py http://localhost:3200 /tmp/h2o-runner`. Usa el mismo reloj acelerado para `python scripts/check-persistence-browser.py --case inflight`. Actúa exclusivamente en el servidor local de pruebas. Preview usa el mismo adaptador aislado en memoria. En producción, verifica primero el SHA y usa una sola lectura del perfil sin publicar respuestas de prueba.
 
 La simulación mensual admite `--minutes 30,60,120,180`, `--days`, `--games`, `--answers`, `--devices`, `--interval`, `--priorities`, `--error-rate`, `--retries`, `--profile-bytes` y `--game-events`. El escenario predeterminado supone 30 días, dos dispositivos, dos respuestas por minuto, 50 hitos por partida y perfil de 143 KiB. La estimación anterior cuenta guardados separados por respuesta e hito. Una sesión real con varias acciones dentro del antiguo debounce puede haber consumido menos. Las cifras de transferencia son del tramo Blob a función. El tráfico de la función al navegador y de la caché se mide aparte.
 

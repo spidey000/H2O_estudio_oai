@@ -217,10 +217,10 @@ export class SyncManager {
     const writable = !policy.blocked && now >= (this.meta.lastWrite ?? 0) + gap;
     const due = this.pending.length && (manual || now >= this.pending[0].created + (important ? 5000 : policy.interval));
     const { body, selected } = writable && due ? batchOperations(this.pending) : { selected: [] };
-    const upload = Boolean(this.profile && !this.meta.refreshSession && selected.length);
+    const upload = Boolean(this.profile && selected.length);
     // Cold start/recovery checks still run with an exhausted write budget.
     const recheck = policy.blocked && now >= (this.meta.recheck ?? 0);
-    const freshProfile = !this.profile || this.meta.refreshSession || recheck || refresh && now >= (this.meta.last ?? 0) + HISTORY_REFRESH;
+    const freshProfile = !this.profile || recheck || refresh && now >= (this.meta.last ?? 0) + HISTORY_REFRESH;
     if (!upload && !freshProfile) {
       if (writable && due && !selected.length) await this.finish({ status: 'error', next: now + DAY });
       return false;
@@ -229,10 +229,16 @@ export class SyncManager {
     const cost = { simple: 1 + Number(upload && Boolean(body.legacyCode)), advanced: Number(upload), bytes: 0 };
     try {
       if (upload) body.batch = crypto.randomUUID();
-      response = await fetch(this.endpoint, {
-        ...(upload ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
-        cache: 'no-store', signal: AbortSignal.timeout(20_000)
-      });
+      const request = { cache: 'no-store', signal: AbortSignal.timeout(20_000) };
+      const send = () => fetch(this.endpoint, upload ? {
+        ...request, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      } : request);
+      response = await send();
+      if (upload && response.status === 401) {
+        // A browser crash or session expiry can leave IndexedDB intact but lose the cookie.
+        const session = await fetch(this.endpoint, { ...request, method: 'HEAD' });
+        response = session.ok ? await send() : session;
+      }
       const simple = response.headers.get('X-H2O-Blob-Simple');
       const advanced = response.headers.get('X-H2O-Blob-Advanced');
       const bytes = response.headers.get('X-H2O-Blob-Bytes');
@@ -244,7 +250,7 @@ export class SyncManager {
       if (!Array.isArray(result.entries) || !result.rounds || !result.settings || upload && result.ack !== body.batch) throw new Error('Confirmación incompleta');
       await this.finish({ status: 'available', next: 0, failures: 0, last: Date.now(),
         ...(cost.advanced ? { lastWrite: now } : {}),
-        budget: { ...result.budget, at: now }, refreshSession: false,
+        budget: { ...result.budget, at: now },
         ...(policy.blocked ? { recheck: this.budgetRecheck(now) } : {}) }, cost, result, upload ? selected : []);
       return upload || !this.pending.length;
     } catch (error) {
@@ -254,7 +260,7 @@ export class SyncManager {
         ['cooldown', 'conflict'].includes(code) ? 'pending' : navigator.onLine ? 'error' : 'offline';
       const failures = (this.meta.failures ?? 0) + 1;
       const next = now + retryDelay(failures, response?.headers.get('Retry-After'), status, now);
-      await this.finish({ status, next, failures, ...(response?.status === 401 ? { refreshSession: true } : {}),
+      await this.finish({ status, next, failures,
         ...(cost.advanced ? { lastWrite: now } : {}) }, cost, null, [], upload ? selected : []);
       return false;
     }

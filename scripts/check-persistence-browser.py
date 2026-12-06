@@ -41,7 +41,9 @@ def wait_queue(page, test, timeout=10_000):
         if test(operations):
             return operations
         page.wait_for_timeout(100)
-    raise AssertionError(f'Unexpected pending operations: {len(operations)}')
+    meta = page.evaluate(COLLECT, 'meta')
+    detail = next((item for item in meta if 'days' in item), {})
+    raise AssertionError(f'Unexpected pending operations: {len(operations)}. Sync metadata: {detail}')
 
 
 def open_page(context, base, path):
