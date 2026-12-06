@@ -1221,6 +1221,162 @@
       "sha256": "6b48dec0216bf9a667c5a6dbe65e3991481fb75277c582ef5b3c41ab32303be0"
     },
     {
+      "path": "captures/stark-aeace35/01-inicio.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 90974,
+      "sha256": "490e334b3046cd381a7f6a86a6e71d5569fd20cae3c615accbdd35561708f8c6"
+    },
+    {
+      "path": "captures/stark-aeace35/02-matematicas.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 66490,
+      "sha256": "24078f3d82051c0ed901cefffa3ea15e62433936f127371135e57261655b26bb"
+    },
+    {
+      "path": "captures/stark-aeace35/03-ajustes.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 56181,
+      "sha256": "ccac805564781b676fca5d677644f27687d3b75c8aabbbe5c228291f4f0b974c"
+    },
+    {
+      "path": "captures/stark-aeace35/04-tabla-6.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 76571,
+      "sha256": "7841930a1408785e4e6e7fae5571d504d6146289e5d4aa2944b9a251911aead7"
+    },
+    {
+      "path": "captures/stark-aeace35/05-ciencias-nube-en-pausa-320.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 70030,
+      "sha256": "ca46dcb26d57e0e113d4c2f67754a5f45241f2120453fd728c5d0b36155af81b"
+    },
+    {
+      "path": "captures/stark-aeace35/05-ciencias.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 73178,
+      "sha256": "8d9aea3cf13aae6d8fafc9ff71c4a0eb24a9ab663446471307a68f88391af935"
+    },
+    {
+      "path": "captures/stark-aeace35/06-agua.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 81687,
+      "sha256": "b90955f209f3e59e4ee7de7045f0bdb10836070776302b06f182a879b9b59406"
+    },
+    {
+      "path": "captures/stark-aeace35/06-ejercicios.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 81792,
+      "sha256": "2092a70d2240d60e9463e19e05d8ef7ce01613a0934e07c119fafdead2b92807"
+    },
+    {
+      "path": "captures/stark-aeace35/06-leccion-completada-320.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 72965,
+      "sha256": "60aba1a59e181529372234abad9852598877ad0288250bb49402de9dec1eddb0"
+    },
+    {
+      "path": "captures/stark-aeace35/07-pregunta-ciencias.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 53620,
+      "sha256": "cc4fe4820ee7e19b98e71ed74d9492d97e248aa45fa96f53b2512650f7ac2750"
+    },
+    {
+      "path": "captures/stark-aeace35/07-resultado-medalla.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 68303,
+      "sha256": "17e51e2c54014758b26b82bc43c68164b07babbc6ce48332622662d14867cab9"
+    },
+    {
+      "path": "captures/stark-aeace35/08-lengua.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 76743,
+      "sha256": "aa695a3a81c78fccae57a7462cf24bdeca062328d58ae5d178bae839e39ac693"
+    },
+    {
+      "path": "captures/stark-aeace35/08-mision-lectura.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 77573,
+      "sha256": "6f2dfec89bc14fc965a9ad2f0e2e633fda51b253450a71ed523d519313dd6a2a"
+    },
+    {
+      "path": "captures/stark-aeace35/09-ingles.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 57228,
+      "sha256": "1b614d7ae48ee683ffeb748c0e29dbaa6c8ba567b8cd72aae47291ea9f112aab"
+    },
+    {
+      "path": "captures/stark-aeace35/10-bedroom.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 73907,
+      "sha256": "0d3020aca96303f40ff49f18fc4f9882f8c34d81bdd8c2ce86fb0bcf656c2400"
+    },
+    {
+      "path": "captures/stark-aeace35/10-lectura-castellano.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 84161,
+      "sha256": "7ca3098fcd99b40099e0cb18a9b477766a9c4c7ed229f7c474071de65511dc01"
+    },
+    {
+      "path": "captures/stark-aeace35/11-escucha.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 56174,
+      "sha256": "bea35926d2a624ca6df761443e8d0e76719a61f5cff07859410b27f0cecec0f8"
+    },
+    {
+      "path": "captures/stark-aeace35/12-examenes.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 68357,
+      "sha256": "51b38b860fb59e80f6f2120ee2918197ebe6f8ebeddd6e6b88c368f8c3e8218f"
+    },
+    {
+      "path": "captures/stark-aeace35/13-recorrido.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 82249,
+      "sha256": "f2f51841319071f98a4b34f01560abccc090834ad1f4578a0f3cb7bc938c265f"
+    },
+    {
+      "path": "captures/stark-aeace35/14-progreso.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 74370,
+      "sha256": "d41f97777d9abeb89dcb9beea39821a51e36a98cff0a0ca786de36a7725a4e96"
+    },
+    {
+      "path": "captures/stark-aeace35/15-perfil-nube-en-pausa-320.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 53594,
+      "sha256": "897ea16dcd868c885978f21d2e976ec67933bf7e6ee8a1966e4dfc916fd31150"
+    },
+    {
+      "path": "captures/stark-aeace35/15-perfil.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 55279,
+      "sha256": "d560b5ec91762506c7e2c1273af314c900400fbb4bb6960f030c259805de38f6"
+    },
+    {
+      "path": "captures/stark-aeace35/16-multiplicar.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 61275,
+      "sha256": "6538744c5c0740e21a11f72efe75b1c1d8adae4124ed8c18a789cbb711de2019"
+    },
+    {
+      "path": "captures/stark-aeace35/17-administrador.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 57623,
+      "sha256": "2fc74276ab4edeb49aa13816ff402b39273a65ae0b41002c5c7d8e2e2885215b"
+    },
+    {
+      "path": "captures/stark-aeace35/19-preposiciones.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 74032,
+      "sha256": "0602f30ba06e49d39b2d1910d4b32f16d3b00214790582213026e7edef14532b"
+    },
+    {
+      "path": "captures/stark-aeace35/20-preposiciones-escucha.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 56883,
+      "sha256": "aa46393ead526826756af4b203026986e47777f33b4641af6fd9e76100af81af"
+    },
+    {
       "path": "references/00-approved-direction.png",
       "role": "initial-user-approved-style-direction",
       "bytes": 1620204,

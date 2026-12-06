@@ -1,5 +1,7 @@
 # 05 · Ciencias · Elegir lección
 
+[Captura vigente](../captures/stark-aeace35/05-ciencias.jpg) · [Galería actual](../GALLERY.md#capturas-vigentes)
+
 | Campo | Valor |
 | --- | --- |
 | ID | 05 |

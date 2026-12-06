@@ -1,5 +1,7 @@
 # 07 · Ejercicio de Ciencias
 
+[Captura vigente](../captures/stark-aeace35/07-pregunta-ciencias.jpg) · [Galería actual](../GALLERY.md#capturas-vigentes)
+
 | Campo | Valor |
 | --- | --- |
 | ID | 07 |

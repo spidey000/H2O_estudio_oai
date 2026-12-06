@@ -1,5 +1,7 @@
 # 14 · Mi progreso
 
+[Captura vigente](../captures/stark-aeace35/14-progreso.jpg) · [Galería actual](../GALLERY.md#capturas-vigentes)
+
 | Campo | Valor |
 | --- | --- |
 | ID | 14 |

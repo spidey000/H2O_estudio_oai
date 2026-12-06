@@ -1,5 +1,7 @@
 # 08 · Asignatura de Lengua
 
+[Captura vigente](../captures/stark-aeace35/08-lengua.jpg) · [Galería actual](../GALLERY.md#capturas-vigentes)
+
 | Campo | Valor |
 | --- | --- |
 | ID | 08 |

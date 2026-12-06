@@ -2,7 +2,7 @@
 
 Para crear lecciones o ejercicios en cualquiera de las cuatro asignaturas, sigue la [guía común de misiones Stark](../../CREAR_MISIONES_STARK.md).
 
-La referencia de trabajo es una [captura real de la versión anterior](../captures/06-water-medals-partial.jpg) en `#/ciencias/agua`. La [lámina maestra](../references/00-style-master.png) aporta los componentes Stark y la [propuesta visual anterior](../references/variants/06-water-medals.png) queda archivada.
+La referencia vigente muestra el nivel Avanzado activo en `#/ciencias/agua`. La lámina maestra aporta los componentes Stark y la propuesta inicial conserva el origen del diseño. [Captura vigente](../captures/stark-aeace35/06-agua.jpg) · [Lámina maestra](../references/00-style-master.png) · [Propuesta inicial](../references/variants/06-water-medals.png)
 
 | Lugar | Qué ve Hugo |
 |---|---|
@@ -23,7 +23,15 @@ En un ejercicio terminado queda visible «Ejercicio completado» con las tres me
 
 El historial alimenta `exerciseProgress` y `lessonProgress` en `public/model.js`. Para actualizar la interfaz, reutiliza esos selectores. El chequeo `node scripts/check-medals.mjs` cubre el banco de preguntas, las rondas históricas y las medallas por nivel.
 
-## Capturas reales de implementación
+## Capturas reales vigentes
+
+Se tomaron en Chromium con la revisión publicada `aeace35` ejecutada en local y con perfiles de prueba. Se revisó el layout a 390 y 320 px y se jugó una ronda para comprobar el aviso de medalla ganada.
+
+- [Nivel Avanzado con la meta y las tres medallas arriba](../captures/stark-aeace35/06-agua.jpg) · [Ejercicios con requisitos pendientes](../captures/stark-aeace35/06-ejercicios.jpg) · [Resultado tras ganar la medalla](../captures/stark-aeace35/07-resultado-medalla.jpg)
+- [Lección completada en verde, con las tres medallas arriba, a 320 px](../captures/stark-aeace35/06-leccion-completada-320.jpg)
+- [Misiones de Matemáticas](../captures/stark-aeace35/02-matematicas.jpg) · [Tabla del 6](../captures/stark-aeace35/04-tabla-6.jpg) · [Lectura y comprensión](../captures/stark-aeace35/08-mision-lectura.jpg) · [Bedroom](../captures/stark-aeace35/10-bedroom.jpg)
+
+## Capturas de revisiones anteriores
 
 - [Meta y medallas en el mismo bloque a 390 px](../captures/06-meta-y-medallas-390.jpg) y [lección completada a 320 px](../captures/06-meta-y-medallas-completada-320.jpg).
 - [Medallas conectadas a 390 px](../captures/06-medallas-conectadas-390.jpg) y [a 320 px](../captures/06-medallas-conectadas-320.jpg).
@@ -32,10 +40,6 @@ El historial alimenta `exerciseProgress` y `lessonProgress` en `public/model.js`
 - [Catálogo de misiones de Matemáticas](../captures/02-misiones-tablas.jpg) y [misión de la tabla del 6](../captures/04-mision-tabla6.jpg).
 - [Misión de Lectura y comprensión](../captures/08-mision-lengua.jpg) y [misión de Bedroom](../captures/10-mision-bedroom.jpg).
 
-Las capturas de la aplicación usan Chromium a 390 px CSS con perfiles de prueba. A 390 y 320 px se comprobaron las cuatro asignaturas y el recorrido desde una ronda inicial hasta la tercera medalla, incluida la recuperación del progreso en una sesión nueva.
-
 ## Verificación
 
-El 5 de diciembre de 2026 se comprobó en Vercel el despliegue de producción de `28730fa` y la entrega del código nuevo en el dominio público. El perfil devolvía 503 tanto en ese despliegue como en el anterior. Los registros del despliegue `db2bb96` mostraron que Vercel Blob devolvía 403. El almacén privado del perfil estaba suspendido por superar su cuota.
-
-Cuando el almacén vuelva a estar disponible, repite la lectura del perfil en el dominio público y verifica el guardado con un perfil aislado. Usa la [lista de comprobación de producción](../../../README.md#verificación-en-producción).
+La última comprobación de `aeace35` en Vercel confirmó que el dominio público servía el código publicado. El perfil seguía devolviendo 503 por la suspensión del almacén privado. Para reproducir las señales de guardado local y comprobar la sincronización al volver la nube, usa el contrato de persistencia y un perfil aislado. [Persistencia y sincronización](../../PERSISTENCE_AND_SYNC.md) · [Verificación en producción](../../../README.md#verificación-en-producción)

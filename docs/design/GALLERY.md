@@ -2,7 +2,39 @@
 
 [Volver al índice](README.md) · [Guía canónica](STYLE_GUIDE.md) · [Reglas para nuevas pantallas](GENERATION.md)
 
-Las imágenes de esta galería son propuestas visuales. La guía y los tokens normalizan sus variaciones. Pulsa una imagen para verla completa; cada ficha conserva también su contenido, estado y prompt de origen.
+## Capturas vigentes
+
+Capturas reales del 6 de diciembre de 2026, tomadas en Chromium sobre una copia local de la revisión publicada `aeace35`. Se usaron perfiles de prueba para mostrar distintos estados de progreso y simular la nube en pausa. Las vistas son de 390 × 844 px CSS, salvo las marcadas a 320 px. Las dos imágenes de Carrera proceden de su verificación anterior en Vercel.
+
+### Misiones, niveles y medallas
+
+| Meta y medallas juntas | Ejercicios compactos | Lección completada a 320 px |
+|---|---|---|
+| <a href="captures/stark-aeace35/06-agua.jpg"><img src="captures/stark-aeace35/06-agua.jpg" width="220" alt="Nivel Avanzado activo, medalla Inicial ganada y meta con el próximo ejercicio"></a> | <a href="captures/stark-aeace35/06-ejercicios.jpg"><img src="captures/stark-aeace35/06-ejercicios.jpg" width="220" alt="Tarjetas con medallas conectadas, candados y requisitos pendientes"></a> | <a href="captures/stark-aeace35/06-leccion-completada-320.jpg"><img src="captures/stark-aeace35/06-leccion-completada-320.jpg" width="180" alt="Cabecera verde y las tres medallas ganadas arriba, sin botón de continuar"></a> |
+
+- En Inicio se indica la próxima misión. En el resultado de la ronda se anuncia la medalla ganada. [Inicio](captures/stark-aeace35/01-inicio.jpg) · [Resultado de Ciencias](captures/stark-aeace35/07-resultado-medalla.jpg) · [Ficha de niveles y medallas](variants/06-water-medals.md)
+
+### Asignaturas y práctica
+
+| Asignatura | Catálogo | Lección y práctica |
+|---|---|---|
+| Matemáticas | [Una tabla](captures/stark-aeace35/02-matematicas.jpg) | [Tabla del 6](captures/stark-aeace35/04-tabla-6.jpg) · [Multiplicación con teclado](captures/stark-aeace35/16-multiplicar.jpg) |
+| Ciencias | [Misiones](captures/stark-aeace35/05-ciencias.jpg) | [Ciclo del agua](captures/stark-aeace35/06-agua.jpg) · [Pregunta](captures/stark-aeace35/07-pregunta-ciencias.jpg) |
+| Lengua | [Misiones](captures/stark-aeace35/08-lengua.jpg) | [Lectura y comprensión](captures/stark-aeace35/08-mision-lectura.jpg) |
+| Inglés | [Módulos](captures/stark-aeace35/09-ingles.jpg) | [Bedroom](captures/stark-aeace35/10-bedroom.jpg) · [Informe de Laguna en castellano](captures/stark-aeace35/10-lectura-castellano.jpg) · [Escucha con transcripción abierta](captures/stark-aeace35/11-escucha.jpg) · [Preposiciones](captures/stark-aeace35/19-preposiciones.jpg) · [Escucha de preposiciones](captures/stark-aeace35/20-preposiciones-escucha.jpg) |
+
+### Ajustes, exámenes y Carrera
+
+- [Ajustes](captures/stark-aeace35/03-ajustes.jpg) · [Modo Administrador](captures/stark-aeace35/17-administrador.jpg)
+- [Exámenes](captures/stark-aeace35/12-examenes.jpg) · [Recorrido por etapas](captures/stark-aeace35/13-recorrido.jpg) · [Progreso](captures/stark-aeace35/14-progreso.jpg)
+- Combate cuerpo a cuerpo en Carrera, verificado en Vercel en la revisión `d2b3c64` con perfil aislado. [Vista 3D a 390 px](captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-390.jpg) · [Vista simplificada a 320 px](captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-320.jpg) · [Ficha de Carrera](screens/18-carrera-refuerzos.md)
+
+### Perfil y sincronización
+
+- [Perfil con cambios pendientes después de una ronda de prueba](captures/stark-aeace35/15-perfil.jpg)
+- Nube en pausa simulada a 320 px. La práctica se puede guardar en el dispositivo mientras falta el historial de la nube. [Aviso al entrar en Ciencias](captures/stark-aeace35/05-ciencias-nube-en-pausa-320.jpg) · [Detalle en el perfil](captures/stark-aeace35/15-perfil-nube-en-pausa-320.jpg) · [Contrato de guardado y recuperación](../PERSISTENCE_AND_SYNC.md)
+
+Las referencias de diseño y capturas anteriores se conservan a continuación. Sus fichas documentan el contenido, el estado y el prompt de origen.
 
 ## Dirección del sistema
 
@@ -14,7 +46,7 @@ Las imágenes de esta galería son propuestas visuales. La guía y los tokens no
 
 La revisión del 3 de diciembre de 2026 añadió 48 imágenes generadas. La ficha de cobertura enlaza el arte de las 32 lecciones y las capturas móviles de los cambios en Vercel. [Cobertura de ilustraciones](ILLUSTRATIONS.md) · [Lámina de las nuevas imágenes](references/ilustraciones-stark-2026-12-03.jpg)
 
-## Comparación con el rediseño desplegado
+## Comparación histórica con el rediseño desplegado
 
 Capturas de Vercel del código de la revisión `f32408a`, a 390 × 844 px CSS. Las rondas, los ajustes y los resultados de las imágenes proceden de una sesión de prueba. En cada lámina se ve arriba la referencia y abajo la pantalla implementada.
 
@@ -31,7 +63,7 @@ Cada ficha enlaza la captura individual del despliegue.
 
 ## Comparación A/B · Información y acciones en el ciclo del agua
 
-[Ficha de las variantes](variants/06-water-information-actions.md) · [Captura aportada por el usuario](captures/06-water-affordance-user-2026-12-03.png). Son propuestas del 3 de diciembre de 2026 para comparar; **ninguna está aprobada ni implementada**. La referencia canónica 06 permanece vigente. La ficha recomienda B por la diferencia de forma entre información y controles, pendiente de elección.
+Propuestas de exploración del 3 de diciembre de 2026. La ruta publicada se documenta en las capturas vigentes de la lección. [Ficha de las variantes](variants/06-water-information-actions.md) · [Captura aportada por el usuario](captures/06-water-affordance-user-2026-12-03.png) · [Ruta vigente](#misiones-niveles-y-medallas)
 
 | A · Información en dorado suave | B · Información como texto |
 |---|---|
@@ -42,11 +74,13 @@ Cada ficha enlaza la captura individual del despliegue.
 - [Ficha de la lección](screens/19-preposiciones.md) · [Maqueta](references/19-preposiciones.png)
 - [Ficha de la práctica de escucha](screens/20-preposiciones-escucha.md) · [Maqueta](references/20-preposiciones-escucha.png)
 
-## Ruta de niveles y medallas
+## Evolución de la ruta de niveles y medallas
+
+Estas capturas corresponden a revisiones anteriores de la ruta. [Ver capturas vigentes](#misiones-niveles-y-medallas)
 
 - [Meta y medallas en un solo bloque](captures/06-meta-y-medallas-390.jpg) · [Lección completada en móvil estrecho](captures/06-meta-y-medallas-completada-320.jpg)
 - [Medallas conectadas en móvil](captures/06-medallas-conectadas-390.jpg) · [Móvil estrecho](captures/06-medallas-conectadas-320.jpg)
-- [Ficha](variants/06-water-medals.md) · [Captura real de referencia](captures/06-water-medals-partial.jpg) · [Nivel Avanzado](captures/06-water-levels-advanced.jpg) · [Lección completada](captures/06-water-levels-complete.jpg)
+- [Captura anterior con progreso parcial](captures/06-water-medals-partial.jpg) · [Nivel Avanzado](captures/06-water-levels-advanced.jpg) · [Lección completada](captures/06-water-levels-complete.jpg)
 
 ## Las 16 propuestas
 
@@ -157,4 +191,4 @@ Registro de una partida de prueba con victoria ante la patrulla y derrota ante U
 
 Combate cuerpo a cuerpo contra Ultrón. [Partida nueva en 3D a 390 px](captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-390.jpg) · [Partida anterior reanudada en vista simplificada a 320 px](captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-320.jpg)
 
-Ciencias durante la suspensión de Blob. El aviso «Práctica sin guardar» se muestra también en las demás asignaturas mientras la nube no responde. [390 px](captures/deploy-9475790/05-ciencias-practica-temporal-390.jpg) · [320 px](captures/deploy-9475790/05-ciencias-practica-temporal-320.jpg)
+Ciencias durante la primera respuesta a la suspensión de Blob, en la revisión `9475790`. Entonces se mostraba el aviso «Práctica sin guardar». [390 px](captures/deploy-9475790/05-ciencias-practica-temporal-390.jpg) · [320 px](captures/deploy-9475790/05-ciencias-practica-temporal-320.jpg) · [Estado vigente](#perfil-y-sincronización)

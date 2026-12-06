@@ -1,5 +1,7 @@
 # 16 · Práctica matemática con teclado integrado
 
+[Captura vigente](../captures/stark-aeace35/16-multiplicar.jpg) · [Galería actual](../GALLERY.md#capturas-vigentes)
+
 | Campo | Valor |
 | --- | --- |
 | ID | 16 |

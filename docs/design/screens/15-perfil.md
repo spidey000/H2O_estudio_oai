@@ -1,5 +1,7 @@
 # 15 · Perfil y sincronización
 
+[Captura vigente](../captures/stark-aeace35/15-perfil.jpg) · [Galería actual](../GALLERY.md#capturas-vigentes)
+
 | Campo | Valor |
 | --- | --- |
 | ID | 15 |

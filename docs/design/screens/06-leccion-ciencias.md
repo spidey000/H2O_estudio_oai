@@ -1,5 +1,7 @@
 # 06 · El ciclo del agua · Aprender y practicar
 
+[Captura vigente](../captures/stark-aeace35/06-agua.jpg) · [Galería actual](../GALLERY.md#capturas-vigentes)
+
 | Campo | Valor |
 | --- | --- |
 | ID | 06 |

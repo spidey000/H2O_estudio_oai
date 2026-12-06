@@ -1,5 +1,7 @@
 # 12 · Exámenes
 
+[Captura vigente](../captures/stark-aeace35/12-examenes.jpg) · [Galería actual](../GALLERY.md#capturas-vigentes)
+
 | Campo | Valor |
 | --- | --- |
 | ID | 12 |

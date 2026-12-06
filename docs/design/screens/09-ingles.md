@@ -1,5 +1,7 @@
 # 09 · Asignatura de Inglés
 
+[Captura vigente](../captures/stark-aeace35/09-ingles.jpg) · [Galería actual](../GALLERY.md#capturas-vigentes)
+
 | Campo | Valor |
 | --- | --- |
 | ID | 09 |

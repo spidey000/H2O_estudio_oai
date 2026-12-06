@@ -1,6 +1,6 @@
 # Crear misiones en H2O Estudio
 
-Esta guía se aplica a Matemáticas, Ciencias, Lengua e Inglés. Usa la [ficha de niveles y medallas](design/variants/06-water-medals.md) para ver cómo se presenta el avance en la aplicación.
+Esta guía se aplica a Matemáticas, Ciencias, Lengua e Inglés. La ficha explica cómo se presenta el avance y la galería muestra el patrón en las cuatro asignaturas. [Ficha de niveles y medallas](design/variants/06-water-medals.md) · [Capturas vigentes](design/GALLERY.md#capturas-vigentes)
 
 ## Diseña la lección
 

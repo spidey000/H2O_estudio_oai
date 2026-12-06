@@ -2,7 +2,7 @@
 
 Esta es la guía canónica de presentación para **spidey000/H2O_estudio_oai**. Define cómo trasladar la identidad Iron Man/Stark a una aplicación de estudio clara para un niño de ocho años. Las dieciséis maquetas son **referencias de diseño**, no capturas de una implementación terminada ni constancias de aprobación.
 
-Para presentación, prevalecen esta guía y [tokens.json](tokens.json); después se consultan la lámina maestra y la referencia de la familia de pantalla. [tokens.css](tokens.css) documenta variables y escalas de referencia; no se importa automáticamente a la aplicación. Para contenidos, estados e interacciones, prevalecen los datos y controladores reales del proyecto. Las [capturas originales](captures/) son evidencia histórica de contenido y estado, no un patrón de estilo. [screens.json](screens.json) relaciona cada pantalla con su referencia y alcance. Usa [SCREEN_TEMPLATE.md](SCREEN_TEMPLATE.md) para documentar trabajo nuevo.
+Para presentación, aplica esta guía y los tokens. Usa la lámina maestra para los componentes y la galería vigente para ver cómo se combinan en la aplicación. Para contenidos, estados e interacciones, consulta los datos y controladores reales del proyecto. El manifiesto enlaza la captura vigente y la ficha de cada pantalla. [Tokens](tokens.json) · [Capturas vigentes](GALLERY.md#capturas-vigentes) · [Manifiesto](screens.json) · [Plantilla](SCREEN_TEMPLATE.md)
 
 ## 1. Identidad y claridad
 
@@ -78,6 +78,16 @@ Las pestañas seleccionadas usan cian. La ruta de estudio usa azul para Inicial,
 
 La multiselección de tablas puede mantener la variante burdeos/dorado con marca de selección. Para respuestas, coloca la ilustración opcional al inicio, el texto y el radio al final. Toda la tarjeta activa la opción. Un módulo plegado sigue disponible para abrir.
 
+### Misiones, lecciones y niveles
+
+- En Inicio y en el catálogo, indica cuántas lecciones quedan y cuál puede continuar Hugo. Matemáticas abre en «Una tabla» y cada tabla muestra su nivel y cuántas medallas lleva. Ciencias, Lengua e Inglés comparten la ruta de lección y sus estados.
+- En la parte superior de cada lección, reúne «Tu meta es la medalla…», las tres medallas de la lección, los ejercicios que faltan y el único botón para continuar. La misión, la teoría y los ejercicios se consultan debajo.
+- Haz que cada tarjeta de ejercicio sea compacta. Muestra las tres medallas grandes sobre una línea horizontal, sin cajas individuales. Pon los requisitos y lo que falta junto al nivel activo, con dos contadores para preguntas y rondas. Conserva los fondos con degradado sutil, un borde luminoso fino y el botón principal rojo metalizado. Los estados de las medallas y los requisitos indican cuándo avanzar.
+- Para ganar una medalla de ejercicio, hay que acertar seis preguntas diferentes de ese nivel y completar al menos dos rondas con un acierto en cada una. La medalla de la lección se concede cuando la han ganado todos sus ejercicios. Comunica la medalla recién ganada y la próxima ronda al dar el resultado.
+- Al terminar un ejercicio, muestra «Ejercicio completado» y sus tres medallas. Al reunir las tres de la lección, el bloque superior pasa a verde con «Completada». Retira las acciones de práctica terminadas y conserva el acceso a la lección, a su contenido y a las medallas.
+
+[Ficha visual con capturas reales](variants/06-water-medals.md) · [Guía para crear misiones](../CREAR_MISIONES_STARK.md)
+
 ## 7. Ejercicios, teclado y estados
 
 La práctica matemática ya dispone de `renderMathPractice`, `updateMathProgress`, `updateMathEntry` y `updateMathCard` en [public/practice-view.js](../../public/practice-view.js), con estilos en [public/practice.css](../../public/practice.css). Reutiliza estos puntos y sus eventos; no crees otro teclado superpuesto.
@@ -92,38 +102,46 @@ El tiempo visible, el tiempo de respuesta y la pausa conservan su semántica. No
 
 Presenta los diálogos existentes como hojas inferiores en móvil: fondo atenuado, título claro, cierre de 48 px, cuerpo desplazable y acción final accesible. Mantén los campos, validaciones y momento de aplicación reales. Abrir o cerrar no introduce guardado implícito. El perfil conserva identidad, información de persistencia y sincronización existente, sin añadir opciones de cuenta.
 
+El estado de nube de la cabecera abre el perfil. Muestra el estado real con etiquetas como «Sincronizado», «Cambios pendientes» o «Nube en pausa». El perfil muestra la última sincronización, cambios pendientes, próximo intento y estado de la nube. Si el historial aún no está disponible, explica que se puede practicar y guardar en el dispositivo. Anuncia la sincronización cuando la nube confirme el guardado. [Contrato de persistencia y recuperación](../PERSISTENCE_AND_SYNC.md) · [Capturas del perfil y de la nube en pausa](GALLERY.md#perfil-y-sincronización)
+
 Gestiona foco inicial, recorrido dentro del diálogo y retorno al control de origen. Usa elementos semánticos, etiquetas asociadas, estados de selección y expansión accesibles. Conserva los anuncios útiles de corrección y guardado, evitando anunciar cada décima del temporizador. Respeta zoom y movimiento reducido. La ilustración decorativa no necesita descripción; una imagen informativa debe describirse sin revelar una respuesta que la actividad no muestra.
 
 ## 9. Contenido académico e ilustraciones
 
 Preguntas, opciones, orden significativo, vocabulario, explicaciones, ejemplos y transcripciones proceden del catálogo real. Se pueden distribuir en bloques, pero no resumir cambiando el sentido ni corregir supuestos errores a partir de una imagen generada. Si el trabajo requiere editar contenido educativo, sigue el skill `ejercicios-stark` indicado por [AGENTS.md](../../AGENTS.md) y conserva los identificadores publicados.
 
+En Inglés, presenta las historias, explicaciones largas e instrucciones en castellano. Usa el inglés para el vocabulario, los ejemplos y la práctica del objetivo de la lección. En escucha, ofrece la transcripción del fragmento en inglés como ayuda desplegable y conserva el audio que corresponde a cada texto. [Lectura de Laguna y práctica de escucha](GALLERY.md#asignaturas-y-práctica)
+
 Las ilustraciones ayudan a reconocer asignaturas u objetos y no desplazan la pregunta. Comprueba la correspondencia entre objeto y etiqueta, especialmente en idiomas. No destaques la solución antes de comprobar. Usa elementos reales para textos, ecuaciones y controles. Diagramas científicos precisos y gráficas de progreso deben construirse con datos y recursos controlables, nunca con imágenes generadas que aparenten exactitud.
 
 Puntos, aciertos, hitos, fechas, selección, preguntas, bloqueos y sincronización son dinámicos. Las maquetas reflejan momentos distintos: no iguales sus cifras ni conviertas sus valores en constantes.
 
-## 10. Aplicación a las dieciséis pantallas
+## 10. Patrones por pantalla
 
-La lámina [00-style-master.png](references/00-style-master.png) resume el lenguaje visual. Las referencias numeradas, desde [01-inicio.png](references/01-inicio.png) hasta [16-practica-matematicas.png](references/16-practica-matematicas.png), se consultan mediante el manifiesto.
+La lámina maestra resume el lenguaje visual. El manifiesto enlaza las fichas y capturas vigentes de las 20 pantallas. [Lámina maestra](references/00-style-master.png) · [Manifiesto](screens.json)
 
 | ID | Pantalla | Prioridad de composición |
 |---|---|---|
 | 01 | Inicio | Continuar, métricas, asignaturas y actividad reciente |
-| 02 | Matemáticas | Combinada/una tabla, selección y reanudación |
+| 02 | Matemáticas | «Una tabla» abierta, con nivel y medallas por tabla. Práctica combinada en su pestaña |
 | 03 | Ajustes | Ronda, factores y tiempo en grupos claros |
-| 04 | Tabla del 6 | Niveles, ejercicios, referencia e historial separados |
+| 04 | Tabla del 6 | Meta y medallas juntas arriba, seguidas de la misión y los ejercicios |
 | 05 | Ciencias | Catálogo vertical con ilustraciones pequeñas |
-| 06 | Ciclo del agua | Lectura por bloques y acceso a ejercicios |
+| 06 | Ciclo del agua | Meta y medallas juntas, lectura por bloques y ejercicios compactos |
 | 07 | Ejercicio de Ciencias | Pregunta dominante, ayuda y opciones equivalentes |
 | 08 | Lengua | Cuatro lecciones distinguibles por icono |
 | 09 | Inglés | Módulos desplegables y filas legibles |
-| 10 | Bedroom | Aprendizaje, ejercicios y progreso diferenciados |
+| 10 | Bedroom | Meta y medallas juntas, teoría y práctica con instrucciones en castellano |
 | 11 | Escucha | Reproducción, transcripción y selección separadas |
 | 12 | Exámenes | Examen real, preparación y acción principal |
 | 13 | Preparación | Ruta vertical con disponibilidad real |
 | 14 | Progreso | Métricas, filtros, evolución e historial |
 | 15 | Perfil | Hoja sobre la página actual y sincronización |
 | 16 | Práctica matemática | Operación, respuesta, teclado y comprobación |
+| 17 | Administrador | Interruptor explícito y aviso visible de modo activo |
+| 18 | Carrera de refuerzos | Acción y controles de carrera, con referencias para vista 3D y simplificada |
+| 19 | Preposiciones de lugar | Misión, meta y medallas, seguidas de ejemplos visuales |
+| 20 | Escucha de preposiciones | Audio, escena y selección, con transcripción desplegable |
 
 ## 11. Normalización y entrega
 

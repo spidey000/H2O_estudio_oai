@@ -1,5 +1,7 @@
 # 02 · Matemáticas · Elegir tablas
 
+[Captura vigente](../captures/stark-aeace35/02-matematicas.jpg) · [Galería actual](../GALLERY.md#capturas-vigentes)
+
 | Campo | Valor |
 | --- | --- |
 | ID | 02 |

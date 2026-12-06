@@ -1,5 +1,7 @@
 # 20 · Escucha las posiciones
 
+[Captura vigente](../captures/stark-aeace35/20-preposiciones-escucha.jpg) · [Galería actual](../GALLERY.md#capturas-vigentes)
+
 | Campo | Valor |
 |---|---|
 | ID | 20 |

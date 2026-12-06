@@ -1,5 +1,7 @@
 # 01 · Inicio · Centro de misiones
 
+[Captura vigente](../captures/stark-aeace35/01-inicio.jpg) · [Galería actual](../GALLERY.md#capturas-vigentes)
+
 | Campo | Valor |
 | --- | --- |
 | ID | 01 |

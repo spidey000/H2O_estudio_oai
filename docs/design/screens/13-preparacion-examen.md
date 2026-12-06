@@ -1,5 +1,7 @@
 # 13 · Preparación del examen
 
+[Captura vigente](../captures/stark-aeace35/13-recorrido.jpg) · [Galería actual](../GALLERY.md#capturas-vigentes)
+
 | Campo | Valor |
 | --- | --- |
 | ID | 13 |

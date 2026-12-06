@@ -1,5 +1,7 @@
 # 04 · Tabla del 6 · Lección y ejercicios
 
+[Captura vigente](../captures/stark-aeace35/04-tabla-6.jpg) · [Galería actual](../GALLERY.md#capturas-vigentes)
+
 | Campo | Valor |
 | --- | --- |
 | ID | 04 |

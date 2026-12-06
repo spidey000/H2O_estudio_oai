@@ -1,5 +1,7 @@
 # 11 · Ejercicio de escucha en Inglés
 
+[Captura vigente](../captures/stark-aeace35/11-escucha.jpg) · [Galería actual](../GALLERY.md#capturas-vigentes)
+
 | Campo | Valor |
 | --- | --- |
 | ID | 11 |

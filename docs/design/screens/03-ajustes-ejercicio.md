@@ -1,5 +1,7 @@
 # 03 · Ajustes del ejercicio
 
+[Captura vigente](../captures/stark-aeace35/03-ajustes.jpg) · [Galería actual](../GALLERY.md#capturas-vigentes)
+
 | Campo | Valor |
 | --- | --- |
 | ID | 03 |

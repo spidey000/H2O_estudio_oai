@@ -1,5 +1,7 @@
 # 10 · Lección de Inglés: Bedroom
 
+[Captura vigente](../captures/stark-aeace35/10-bedroom.jpg) · [Galería actual](../GALLERY.md#capturas-vigentes)
+
 | Campo | Valor |
 | --- | --- |
 | ID | 10 |

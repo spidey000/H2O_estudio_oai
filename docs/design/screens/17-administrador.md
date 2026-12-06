@@ -1,5 +1,7 @@
 # 17 · Modo administrador
 
+[Captura vigente](../captures/stark-aeace35/17-administrador.jpg) · [Galería actual](../GALLERY.md#capturas-vigentes)
+
 | Campo | Valor |
 | --- | --- |
 | Ruta de entrada | Engranaje de la cabecera o Menú → Ajustes → Modo Administrador |

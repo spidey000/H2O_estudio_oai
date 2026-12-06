@@ -10,7 +10,7 @@ Para crear o editar asignaturas, lecciones, actividades, ejercicios, pistas, res
 
 ## Referencia visual para interfaces y contenido
 
-Antes de crear o modificar una pantalla, lección o contenido visual, lee [docs/design/README.md](docs/design/README.md) y [STYLE_GUIDE.md](docs/design/STYLE_GUIDE.md). Abre la lámina maestra y la ficha de la familia correspondiente en [screens.json](docs/design/screens.json). Para revisar una interfaz existente, toma como referencia capturas reales de la versión vigente.
+Antes de crear o modificar una pantalla, lección o contenido visual, lee [docs/design/README.md](docs/design/README.md) y [STYLE_GUIDE.md](docs/design/STYLE_GUIDE.md). Abre la lámina maestra y la ficha de la familia correspondiente en [screens.json](docs/design/screens.json). Para revisar una interfaz existente, consulta `current_capture` y la [galería de capturas reales vigentes](docs/design/GALLERY.md#capturas-vigentes).
 
 - Conserva la estética móvil Stark: cabecera HUGO, paleta y fuentes existentes, marcos finos, brillo contenido, controles de al menos 44 px CSS y teclado integrado donde corresponda.
 - Cada nueva pantalla y contenido debe tener una imagen específica y una ficha usando [GENERATION.md](docs/design/GENERATION.md) y [SCREEN_TEMPLATE.md](docs/design/SCREEN_TEMPLATE.md), vinculadas en el manifiesto. Si no puedes generar la imagen, deja la referencia pendiente; no la declares terminada.

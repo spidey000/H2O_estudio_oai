@@ -1,5 +1,7 @@
 # 19 · Preposiciones de lugar
 
+[Captura vigente](../captures/stark-aeace35/19-preposiciones.jpg) · [Galería actual](../GALLERY.md#capturas-vigentes)
+
 | Campo | Valor |
 |---|---|
 | ID | 19 |

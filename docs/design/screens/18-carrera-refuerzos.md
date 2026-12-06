@@ -1,5 +1,7 @@
 # Carrera de refuerzos
 
+[Captura vigente](../captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-390.jpg) · [Galería actual](../GALLERY.md#capturas-vigentes)
+
 **Ruta** [Matemáticas → Carrera de refuerzos](https://h2oestudiooai.vercel.app/#/matematicas/escudron)
 
 **Entrada de una tabla** `#/matematicas/escudron?tabla=6`

@@ -5,8 +5,8 @@
 ## Empieza aquí
 
 1. Lee la [guía canónica](STYLE_GUIDE.md) y los [tokens de diseño](tokens.json).
-2. Abre la [lámina visual maestra](references/00-style-master.png) y la referencia de la pantalla más parecida en la [galería](GALLERY.md).
-3. Consulta la ficha correspondiente en [screens.json](screens.json). Las imágenes orientan la composición; la guía resuelve sus variaciones.
+2. Usa la [lámina visual maestra](references/00-style-master.png) para los componentes y las [capturas vigentes](GALLERY.md#capturas-vigentes) para ver cómo se usan en la aplicación.
+3. Consulta la ficha y el campo `current_capture` de la pantalla en [screens.json](screens.json).
 4. Para una pantalla o contenido nuevo, sigue [GENERATION.md](GENERATION.md) y usa [SCREEN_TEMPLATE.md](SCREEN_TEMPLATE.md). Genera su imagen específica antes de dar por terminado el trabajo.
 
 Para revisar el avance y las medallas, usa la [ficha vigente de la ruta de niveles](variants/06-water-medals.md) y sus capturas reales. La ficha reúne el patrón compartido de Inicio, catálogos, lecciones, tarjetas de ejercicio y resultados.
@@ -19,12 +19,12 @@ Para revisar el avance y las medallas, usa la [ficha vigente de la ruta de nivel
 |---|---|
 | [STYLE_GUIDE.md](STYLE_GUIDE.md) | Identidad, jerarquía, componentes, adaptación móvil y estados |
 | [tokens.json](tokens.json) / [tokens.css](tokens.css) | Valores exactos; las variables existentes se reutilizan, no se duplica la paleta |
-| [GALLERY.md](GALLERY.md) | Las 16 propuestas con acceso a sus capturas originales y fichas |
-| [screens.json](screens.json) | Índice que puede leer un agente o un script |
+| [GALLERY.md](GALLERY.md) | Capturas reales vigentes por recorrido, con archivo de propuestas y revisiones anteriores |
+| [screens.json](screens.json) | Índice de las 20 pantallas y sus capturas vigentes, fichas y referencias anteriores |
 | [screens/](screens/) | Una ficha por pantalla: contenido, orden, estado, cambios y prompt de origen |
 | [Variantes A/B del ciclo del agua](variants/06-water-information-actions.md) | Comparación de información y controles: dorado suave o texto sin cajas; propuestas sin aprobar ni implementar |
 | [references/](references/) | Lámina maestra, dirección visual inicial y 16 imágenes de rediseño, con nombres estables |
-| [captures/](captures/) | Las 16 capturas móviles de la web y la captura inicial aportada por el usuario, sin alterar sus bytes |
+| [captures/](captures/) | Capturas móviles de la aplicación agrupadas por revisión y originales aportados por el usuario |
 | [REVIEW.md](REVIEW.md) | Variaciones detectadas en las maquetas y cómo normalizarlas |
 | [GENERATION.md](GENERATION.md) / [SCREEN_TEMPLATE.md](SCREEN_TEMPLATE.md) | Procedimiento y plantilla para ampliar el conjunto |
 | [assets.json](assets.json) | Inventario con tamaños y SHA-256 para comprobar integridad |
@@ -45,7 +45,7 @@ Para revisar el avance y las medallas, usa la [ficha vigente de la ruta de nivel
 
 Las propuestas muestran una dirección de diseño. No son implementaciones terminadas ni una afirmación de que todos sus detalles hayan sido aprobados. Se conservan sin retocarlas para mantener la trazabilidad; [REVIEW.md](REVIEW.md) identifica los detalles que deben normalizarse.
 
-Para presentación, manda **guía + tokens → lámina maestra y patrón de pantalla → imagen específica**. Para contenido y comportamiento, mandan los datos y controladores reales. Los prompts heredados de las fichas son trazabilidad, no reglas superiores a esta guía.
+Para presentación, aplica la guía y los tokens, y consulta la captura vigente y la ficha de la pantalla. Para contenido y comportamiento, consulta los datos y controladores reales. Los prompts heredados documentan la evolución de las propuestas.
 
 Las 16 capturas numeradas proceden de `https://h2oestudiooai.vercel.app/`, a 390 × 844 CSS px y DPR 2, con página completa cuando era necesario. La captura inicial aportada por el usuario conserva su resolución original. Sus cifras pertenecen a momentos distintos. El conjunto inicial cubre las **16 vistas inspeccionadas**, incluidas dos ventanas de diálogo, y sirve de base para registrar las siguientes.
 

@@ -8,7 +8,7 @@
   "source_base_url": "https://h2oestudiooai.vercel.app/",
   "canonical_guide": "STYLE_GUIDE.md",
   "fixture_only": true,
-  "note": "Las propuestas PNG son referencias visuales de diseño, no una implementación. Las capturas JPEG originales son evidencia histórica del estado de la web y no una referencia estilística normativa. Todos los paths de imagen, captura y ficha son relativos a docs/design. Las cifras, fechas, preguntas y estados documentados son ejemplos de snapshots de distintos momentos de una web activa: deben obtenerse de los datos reales y no hardcodearse. STYLE_GUIDE.md y sus tokens prevalecen sobre las propuestas y los prompts heredados; las propuestas guían la reorganización visual y las capturas originales preservan la trazabilidad.",
+  "note": "Las propuestas PNG documentan el diseño y las capturas originales preservan la trazabilidad. current_capture enlaza la vista vigente de cada pantalla y la galería indica la revisión y el entorno de cada captura. Los paths son relativos a docs/design. Las cifras, fechas, preguntas y estados son ejemplos: la aplicación debe obtenerlos de sus datos reales. STYLE_GUIDE.md y los tokens definen el patrón visual.",
   "screens": [
     {
       "id": "01",
@@ -20,7 +20,8 @@
       "image": "references/01-inicio.png",
       "spec": "screens/01-inicio.md",
       "original_capture": "captures/01-inicio.jpg",
-      "deployment_capture": "captures/deploy-f32408a/01-inicio.jpg"
+      "deployment_capture": "captures/deploy-f32408a/01-inicio.jpg",
+      "current_capture": "captures/stark-aeace35/01-inicio.jpg"
     },
     {
       "id": "02",
@@ -32,7 +33,8 @@
       "image": "references/02-matematicas.png",
       "spec": "screens/02-matematicas.md",
       "original_capture": "captures/02-matematicas.jpg",
-      "deployment_capture": "captures/deploy-f32408a/02-matematicas.jpg"
+      "deployment_capture": "captures/deploy-f32408a/02-matematicas.jpg",
+      "current_capture": "captures/stark-aeace35/02-matematicas.jpg"
     },
     {
       "id": "03",
@@ -45,7 +47,8 @@
       "spec": "screens/03-ajustes-ejercicio.md",
       "context": "Diálogo Ajustes del ejercicio abierto desde los ajustes de Práctica combinada; no tiene una ruta web independiente.",
       "original_capture": "captures/03-ajustes-ejercicio.jpg",
-      "deployment_capture": "captures/deploy-f32408a/03-ajustes.jpg"
+      "deployment_capture": "captures/deploy-f32408a/03-ajustes.jpg",
+      "current_capture": "captures/stark-aeace35/03-ajustes.jpg"
     },
     {
       "id": "04",
@@ -57,7 +60,8 @@
       "image": "references/04-leccion-tabla6.png",
       "spec": "screens/04-leccion-tabla6.md",
       "original_capture": "captures/04-leccion-tabla6.jpg",
-      "deployment_capture": "captures/deploy-f32408a/04-tabla-6.jpg"
+      "deployment_capture": "captures/deploy-f32408a/04-tabla-6.jpg",
+      "current_capture": "captures/stark-aeace35/04-tabla-6.jpg"
     },
     {
       "id": "05",
@@ -71,7 +75,8 @@
       "temporary_practice_390_capture": "captures/deploy-9475790/05-ciencias-practica-temporal-390.jpg",
       "spec": "screens/05-ciencias.md",
       "original_capture": "captures/05-ciencias.jpg",
-      "deployment_capture": "captures/deploy-f32408a/05-ciencias.jpg"
+      "deployment_capture": "captures/deploy-f32408a/05-ciencias.jpg",
+      "current_capture": "captures/stark-aeace35/05-ciencias.jpg"
     },
     {
       "id": "06",
@@ -128,7 +133,8 @@
           "source_capture": "captures/06-water-affordance-user-2026-12-03.png",
           "prompts": "variants/06-water-information-actions.prompts.json"
         }
-      ]
+      ],
+      "current_capture": "captures/stark-aeace35/06-agua.jpg"
     },
     {
       "id": "07",
@@ -140,7 +146,8 @@
       "image": "references/07-ejercicio-ciencias.png",
       "spec": "screens/07-ejercicio-ciencias.md",
       "original_capture": "captures/07-ejercicio-ciencias.jpg",
-      "deployment_capture": "captures/deploy-f32408a/07-pregunta-ciencias.jpg"
+      "deployment_capture": "captures/deploy-f32408a/07-pregunta-ciencias.jpg",
+      "current_capture": "captures/stark-aeace35/07-pregunta-ciencias.jpg"
     },
     {
       "id": "08",
@@ -152,7 +159,8 @@
       "image": "references/08-lengua.png",
       "spec": "screens/08-lengua.md",
       "original_capture": "captures/08-lengua.jpg",
-      "deployment_capture": "captures/deploy-f32408a/08-lengua.jpg"
+      "deployment_capture": "captures/deploy-f32408a/08-lengua.jpg",
+      "current_capture": "captures/stark-aeace35/08-lengua.jpg"
     },
     {
       "id": "09",
@@ -164,7 +172,8 @@
       "image": "references/09-ingles.png",
       "spec": "screens/09-ingles.md",
       "original_capture": "captures/09-ingles.jpg",
-      "deployment_capture": "captures/deploy-f32408a/09-ingles.jpg"
+      "deployment_capture": "captures/deploy-f32408a/09-ingles.jpg",
+      "current_capture": "captures/stark-aeace35/09-ingles.jpg"
     },
     {
       "id": "10",
@@ -176,7 +185,8 @@
       "image": "references/10-leccion-ingles.png",
       "spec": "screens/10-leccion-ingles.md",
       "original_capture": "captures/10-leccion-ingles.jpg",
-      "deployment_capture": "captures/deploy-f32408a/10-bedroom.jpg"
+      "deployment_capture": "captures/deploy-f32408a/10-bedroom.jpg",
+      "current_capture": "captures/stark-aeace35/10-bedroom.jpg"
     },
     {
       "id": "11",
@@ -188,7 +198,8 @@
       "image": "references/11-ejercicio-ingles.png",
       "spec": "screens/11-ejercicio-ingles.md",
       "original_capture": "captures/11-ejercicio-ingles.jpg",
-      "deployment_capture": "captures/deploy-f32408a/11-escucha.jpg"
+      "deployment_capture": "captures/deploy-f32408a/11-escucha.jpg",
+      "current_capture": "captures/stark-aeace35/11-escucha.jpg"
     },
     {
       "id": "12",
@@ -200,7 +211,8 @@
       "image": "references/12-examenes.png",
       "spec": "screens/12-examenes.md",
       "original_capture": "captures/12-examenes.jpg",
-      "deployment_capture": "captures/deploy-f32408a/12-examenes.jpg"
+      "deployment_capture": "captures/deploy-f32408a/12-examenes.jpg",
+      "current_capture": "captures/stark-aeace35/12-examenes.jpg"
     },
     {
       "id": "13",
@@ -214,7 +226,8 @@
       "original_capture": "captures/13-preparacion-examen.jpg",
       "deployment_capture": "captures/deploy-f32408a/13-recorrido.jpg",
       "exercise_capture": "captures/deploy-83c5bbc/13-rellena-el-espacio.jpg",
-      "feedback_capture": "captures/deploy-71eedac/13-correccion.jpg"
+      "feedback_capture": "captures/deploy-71eedac/13-correccion.jpg",
+      "current_capture": "captures/stark-aeace35/13-recorrido.jpg"
     },
     {
       "id": "14",
@@ -226,7 +239,8 @@
       "image": "references/14-progreso.png",
       "spec": "screens/14-progreso.md",
       "original_capture": "captures/14-progreso.jpg",
-      "deployment_capture": "captures/deploy-f32408a/14-progreso.jpg"
+      "deployment_capture": "captures/deploy-f32408a/14-progreso.jpg",
+      "current_capture": "captures/stark-aeace35/14-progreso.jpg"
     },
     {
       "id": "15",
@@ -239,7 +253,8 @@
       "spec": "screens/15-perfil.md",
       "context": "Diálogo de perfil abierto sobre Inicio; no tiene una ruta web independiente.",
       "original_capture": "captures/15-perfil.jpg",
-      "deployment_capture": "captures/deploy-f32408a/15-perfil.jpg"
+      "deployment_capture": "captures/deploy-f32408a/15-perfil.jpg",
+      "current_capture": "captures/stark-aeace35/15-perfil.jpg"
     },
     {
       "id": "16",
@@ -251,7 +266,8 @@
       "image": "references/16-practica-matematicas.png",
       "spec": "screens/16-practica-matematicas.md",
       "original_capture": "captures/16-practica-matematicas.jpg",
-      "deployment_capture": "captures/deploy-f32408a/16-multiplicar.jpg"
+      "deployment_capture": "captures/deploy-f32408a/16-multiplicar.jpg",
+      "current_capture": "captures/stark-aeace35/16-multiplicar.jpg"
     },
     {
       "id": "17",
@@ -262,7 +278,8 @@
       "fixture_only": true,
       "image": "references/17-administrador.jpg",
       "spec": "screens/17-administrador.md",
-      "deployment_capture": "captures/17-administrador-ajustes-unificados.jpg"
+      "deployment_capture": "captures/17-administrador-ajustes-unificados.jpg",
+      "current_capture": "captures/stark-aeace35/17-administrador.jpg"
     },
     {
       "id": "18",
@@ -358,7 +375,8 @@
       "babylon_portal_capture": "captures/deploy-7a66210/18-babylon-portales.jpg",
       "babylon_battle_capture": "captures/deploy-7a66210/18-babylon-combate.jpg",
       "babylon_recruits_capture": "captures/deploy-7a66210/18-babylon-refuerzos.jpg",
-      "previous_capture": "captures/deploy-545f9d7/18-carrera-refuerzos.jpg"
+      "previous_capture": "captures/deploy-545f9d7/18-carrera-refuerzos.jpg",
+      "current_capture": "captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-390.jpg"
     },
     {
       "id": "19",
@@ -369,7 +387,8 @@
       "fixture_only": true,
       "image": "references/19-preposiciones.png",
       "spec": "screens/19-preposiciones.md",
-      "implementation_capture": "captures/preposiciones/19-leccion-390.jpg"
+      "implementation_capture": "captures/preposiciones/19-leccion-390.jpg",
+      "current_capture": "captures/stark-aeace35/19-preposiciones.jpg"
     },
     {
       "id": "20",
@@ -380,7 +399,8 @@
       "fixture_only": true,
       "image": "references/20-preposiciones-escucha.png",
       "spec": "screens/20-preposiciones-escucha.md",
-      "implementation_capture": "captures/preposiciones/20-escucha-390.jpg"
+      "implementation_capture": "captures/preposiciones/20-escucha-390.jpg",
+      "current_capture": "captures/stark-aeace35/20-preposiciones-escucha.jpg"
     }
   ],
   "style_master": "references/00-style-master.png",
