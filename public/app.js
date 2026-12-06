@@ -551,17 +551,17 @@ function renderMedals(progress, global = false) {
   return `<ol class="level-medals" role="list" aria-label="${global ? 'Medallas de la lección' : 'Medallas del ejercicio'}">${progress.stages.map(stage => {
     const current = !progress.finished && stage.level === progress.level;
     return `<li data-earned="${stage.passed}" class="lesson-level-${stage.level}" ${current ? 'aria-current="step"' : ''}>
-      <span class="level-medal">${artwork('study-medal')}${stage.passed ? icon('check', 13) : current ? '' : icon('lock', 13)}</span>
-      <strong>${stage.label}</strong><span class="medal-state">${stage.passed ? 'Ganada' : current ? 'Ahora' : 'Después'}</span>
+      <span class="level-medal">${artwork('study-medal')}${stage.passed ? icon('check', 13) : current ? '' : icon('lock', 12)}</span>
+      <strong>${stage.label}</strong>
+      ${current ? '' : `<span class="sr-only">${stage.passed ? 'Ganada' : 'Bloqueada'}</span>`}
       ${global ? `<span class="medal-count">${stage.completed}/${stage.target} ejercicios</span>` : ''}
     </li>`;
   }).join('')}</ol>`;
 }
 
-function renderMedalRequirement(iconName, label, value, total) {
+function renderMedalRequirement(label, value, total) {
   const count = Math.min(value, total);
   return `<div class="medal-requirement" data-met="${count === total}">
-    ${icon(count === total ? 'check' : iconName, 16)}
     <span>${label}</span><b>${count} de ${total}</b>
     <progress value="${count}" max="${total}" aria-label="${label}"></progress>
   </div>`;
@@ -578,11 +578,10 @@ function renderExerciseMedals(progress, table) {
     ${progress.finished ? `<p class="lesson-complete">${icon('check', 16)} Ejercicio completado</p>`
       : `<div class="medal-goal lesson-level-${progress.level}">
         <strong>Para ganar ${progress.label}</strong>
-        ${renderMedalRequirement('target', table ? 'Acierta multiplicaciones diferentes' : 'Acierta preguntas diferentes', progress.distinct, progress.target)}
-        ${renderMedalRequirement('layers', 'Termina rondas', progress.rounds, MEDAL_ROUNDS)}
+        ${renderMedalRequirement(table ? 'Multiplicaciones distintas' : 'Preguntas distintas', progress.distinct, progress.target)}
+        ${renderMedalRequirement('Rondas con aciertos', progress.rounds, MEDAL_ROUNDS)}
         <p>${questionsLeft ? missingAnswer : ''} ${roundsLeft ? missingRound : ''}</p>
-        <p>${roundsLeft ? 'Una ronda es un grupo de preguntas. Acierta al menos una para que cuente.' : 'Ya has terminado las rondas que necesitas.'}
-          ${questionsLeft ? 'Cada pregunta cuenta una vez.' : ''}</p>
+        ${roundsLeft ? '<p>Una ronda cuenta si aciertas al menos una pregunta.</p>' : ''}
       </div>`}`;
 }
 

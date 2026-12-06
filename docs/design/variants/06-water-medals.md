@@ -9,12 +9,14 @@ La referencia de trabajo es una [captura real de la versión anterior](../captur
 | Inicio y asignatura | Cuántas lecciones quedan y cuál puede hacer ahora |
 | Cabecera | Nivel Inicial en azul, Avanzado en dorado, Experto en violeta y Completada en verde |
 | Siguiente paso | La medalla que toca, los ejercicios que faltan y el botón con el nivel que se va a abrir |
-| Tarjeta del ejercicio | Medallas Ganada, Ahora o Después y dos barras con el número hecho y el objetivo |
+| Tarjeta del ejercicio | Tres medallas grandes conectadas por líneas, requisitos en dos barras y el próximo botón de práctica |
 | Resultado | Medallas ganadas y el nombre del nivel de la próxima ronda |
 | Pie de la lección | Una medalla por nivel y el total de ejercicios que la han ganado |
 | Final | Estado de completado y acceso al contenido de la lección para consultar las medallas |
 
 Las cuatro asignaturas muestran «Tu misión» debajo de la meta y mantienen los ejercicios y sus medallas visibles en la misma página. Las pestañas «Aprende» y «Ejemplo» cambian la explicación en las lecciones que las usan. El catálogo de Matemáticas abre las misiones de las tablas con el nivel y el total de medallas de cada una. La práctica combinada sigue en su pestaña.
+
+La revisión del 6 de diciembre de 2026 deja las medallas sin marcos individuales. El nivel activo se distingue por un resplandor cian, los niveles bloqueados se ven desaturados con un candado y los ganados llevan una marca de verificación. El lector de pantalla recibe el paso actual y el estado de cada medalla. Las tarjetas conservan los contadores en dos columnas y el texto de lo que falta. Las acciones principales de la ruta usan rojo metalizado.
 
 Cada medalla del ejercicio requiere seis preguntas diferentes acertadas y al menos dos rondas completas con un acierto en cada una. Una ronda puede tener tres preguntas. Al ganar una medalla se abre el siguiente nivel de ese ejercicio. La medalla de la lección se concede cuando la han ganado todos sus ejercicios. Al reunir las tres se retiran los botones de práctica de los ejercicios terminados.
 
@@ -24,6 +26,7 @@ El historial alimenta `exerciseProgress` y `lessonProgress` en `public/model.js`
 
 ## Capturas reales de implementación
 
+- [Medallas conectadas a 390 px](../captures/06-medallas-conectadas-390.jpg) y [a 320 px](../captures/06-medallas-conectadas-320.jpg).
 - [Nivel Avanzado y barras de avance](../captures/06-water-levels-advanced.jpg).
 - [Lección terminada sin acciones de práctica](../captures/06-water-levels-complete.jpg).
 - [Catálogo de misiones de Matemáticas](../captures/02-misiones-tablas.jpg) y [misión de la tabla del 6](../captures/04-mision-tabla6.jpg).

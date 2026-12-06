@@ -72,9 +72,9 @@ Las tarjetas habituales usan navy, borde de 1 px, radio cercano a 16 px y separa
 
 Limita el brillo al reactor y, cuando ayude, al énfasis principal. Evita halos simultáneos en cada tarjeta y animación continua. Al navegar con teclado, los botones muestran un contorno dorado sólido. Los toques y clics conservan su apariencia normal aunque la aplicación mueva el foco al abrir o cerrar un panel.
 
-La acción principal habilitada usa rojo y texto blanco. La secundaria usa superficie oscura y contorno discreto. Un control desactivado conserva texto legible, pierde halo y borde luminoso, y no responde visualmente como disponible. Mantén un único «Comprobar» por actividad.
+La acción principal habilitada usa rojo y texto blanco. En misiones, lecciones y ejercicios, combina un reflejo superior con una sombra inferior para dar profundidad al acabado metalizado. La secundaria usa superficie oscura y contorno discreto. Un control desactivado conserva texto legible, pierde halo y borde luminoso, y no responde visualmente como disponible. Mantén un único «Comprobar» por actividad.
 
-Las pestañas seleccionadas usan cian. La ruta de estudio usa azul para Inicial, dorado para Avanzado, violeta para Experto y verde para Completada. Combina el color con el nombre del nivel o el estado de la medalla. Usa «Ganada» con marca de verificación, «Ahora» para la meta actual y «Después» con candado para las medallas posteriores. Consulta la [ficha de la ruta de niveles](variants/06-water-medals.md).
+Las pestañas seleccionadas usan cian. La ruta de estudio usa azul para Inicial, dorado para Avanzado, violeta para Experto y verde para Completada. Presenta las medallas como una fila abierta con líneas de progresión. El resplandor cian identifica el nivel activo. Una marca indica la medalla ganada y la desaturación con candado indica la bloqueada. Usa `aria-current="step"` para el nivel activo y estados accesibles para los demás. Consulta la [ficha de la ruta de niveles](variants/06-water-medals.md).
 
 La multiselección de tablas puede mantener la variante burdeos/dorado con marca de selección. Para respuestas, coloca la ilustración opcional al inicio, el texto y el radio al final. Toda la tarjeta activa la opción. Un módulo plegado sigue disponible para abrir.
 

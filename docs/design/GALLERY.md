@@ -44,6 +44,7 @@ Cada ficha enlaza la captura individual del despliegue.
 
 ## Ruta de niveles y medallas
 
+- [Medallas conectadas en móvil](captures/06-medallas-conectadas-390.jpg) · [Móvil estrecho](captures/06-medallas-conectadas-320.jpg)
 - [Ficha](variants/06-water-medals.md) · [Captura real de referencia](captures/06-water-medals-partial.jpg) · [Nivel Avanzado](captures/06-water-levels-advanced.jpg) · [Lección completada](captures/06-water-levels-complete.jpg)
 
 ## Las 16 propuestas

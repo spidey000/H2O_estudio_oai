@@ -72,6 +72,18 @@
       "height": 2876
     },
     {
+      "path": "captures/06-medallas-conectadas-320.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 170163,
+      "sha256": "6a2bb9090ec0f1352409c74152c26c4ebe7d3dd16f39813848c4919236e0602a"
+    },
+    {
+      "path": "captures/06-medallas-conectadas-390.jpg",
+      "role": "original-mobile-capture",
+      "bytes": 178586,
+      "sha256": "2f1303c362fbf92a1c14bf2c10f8b978b9c87aa6358ac6662c460350b116cffe"
+    },
+    {
       "path": "captures/06-water-affordance-user-2026-12-03.png",
       "role": "user-provided-original-capture",
       "bytes": 1044307,
