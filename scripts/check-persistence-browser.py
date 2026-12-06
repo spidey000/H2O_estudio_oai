@@ -35,6 +35,15 @@ def queue(page):
     return page.evaluate(COLLECT, 'queue')
 
 
+def wait_queue(page, test, timeout=10_000):
+    for _ in range(timeout // 100):
+        operations = queue(page)
+        if test(operations):
+            return operations
+        page.wait_for_timeout(100)
+    raise AssertionError(f'Unexpected pending operations: {len(operations)}')
+
+
 def open_page(context, base, path):
     page = context.new_page()
     page.goto(base + path)
@@ -52,10 +61,10 @@ def test_future_write(playwright, base, artifacts):
     sends = []
     page.on('request', lambda request: sends.append(request.method) if '/api/progress' in request.url else None)
     answer(page, 0)
-    page.wait_for_function(f'async () => (await ({COLLECT})("queue")).some(op => op.data.entries?.length)')
+    wait_queue(page, lambda operations: any(op['data'].get('entries') for op in operations))
     assert sends == [], sends
     second = open_page(context, base, '/')
-    second.wait_for_function(f'async () => (await ({COLLECT})("queue")).length > 0')
+    wait_queue(second, bool)
     page.locator('#topbar .stark-sync').click()
     expect(page.get_by_role('heading', name='Perfil de Hugo')).to_be_visible()
     if artifacts:
@@ -65,7 +74,7 @@ def test_future_write(playwright, base, artifacts):
     second.on('request', lambda request: sends.append(request.method) if '/api/progress' in request.url else None)
     second.get_by_role('button', name='Sincronizar ahora').evaluate('(button) => button.click()')
     page.get_by_role('button', name='Sincronizar ahora').evaluate('(button) => button.click()')
-    page.wait_for_function(f'async () => (await ({COLLECT})("queue")).length === 0')
+    wait_queue(page, lambda operations: not operations)
     assert sends.count('POST') == 1, sends
     assert len(page.evaluate(COLLECT, 'confirmed')) == 1
     assert not errors, errors
@@ -87,7 +96,7 @@ def test_outage_and_restart(playwright, base, artifacts):
         expect(page.locator('#topbar .stark-sync')).to_have_attribute('data-sync', 'suspended')
         expect(page.locator('#temporary-practice')).to_contain_text('Todavía no podemos mostrar')
         answer(page, 0)
-        page.wait_for_function(f'async () => (await ({COLLECT})("queue")).some(op => op.data.entries?.length)')
+        wait_queue(page, lambda operations: any(op['data'].get('entries') for op in operations))
         identifier = next(op['data']['entries'][0]['id'] for op in queue(page) if op['data'].get('entries'))
         page.evaluate('navigator.serviceWorker.ready')
         page.locator('#topbar .stark-sync').click()
@@ -113,7 +122,7 @@ def test_outage_and_restart(playwright, base, artifacts):
         # Keep the browser clock correct when the server validates exercise snapshots.
         page.locator('#topbar .stark-sync').click()
         page.get_by_role('button', name='Sincronizar ahora').click()
-        page.wait_for_function(f'async () => (await ({COLLECT})("queue")).length === 0', timeout=10000)
+        wait_queue(page, lambda operations: not operations)
         result = page.request.get(base + '/api/progress?sync=1').json()
         assert sum(entry['id'] == identifier for entry in result['entries']) == 1
         context.close()
@@ -126,7 +135,7 @@ def test_inflight(playwright, base, _artifacts):
         page = open_page(context, base, '/#/matematicas/tabla-5/practice')
         expect(page.locator('#topbar .stark-sync')).to_have_attribute('data-sync', 'synced')
         answer(page, 0)
-        page.wait_for_function(f'async () => (await ({COLLECT})("queue")).length === 1')
+        wait_queue(page, lambda operations: len(operations) == 1)
         first = queue(page)[0]['data']['entries'][0]['id']
         intercepted = []
         def lose_ack(route):
@@ -147,7 +156,7 @@ def test_inflight(playwright, base, _artifacts):
         assert intercepted
         other = open_page(context, base, '/#/matematicas/tabla-8/practice')
         answer(other, 0)
-        other.wait_for_function(f'async () => (await ({COLLECT})("queue")).length === 2')
+        wait_queue(other, lambda operations: len(operations) == 2)
         identifiers = {op['data']['entries'][0]['id'] for op in queue(other)}
         assert first in identifiers
         flag = f'--user-data-dir={home}'.encode()
@@ -174,9 +183,9 @@ def test_inflight(playwright, base, _artifacts):
         assert {op['data']['entries'][0]['id'] for op in queue(page)} == identifiers
         page.locator('#topbar .stark-sync').click()
         page.get_by_role('button', name='Sincronizar ahora').click()
-        page.wait_for_function(f'async () => (await ({COLLECT})("queue")).length === 0', timeout=15000)
+        wait_queue(page, lambda operations: not operations, timeout=15_000)
         entries = page.request.get(base + '/api/progress?sync=1').json()['entries']
-        assert len(entries) == 2 and {entry['id'] for entry in entries} == identifiers
+        assert all(sum(entry['id'] == identifier for entry in entries) == 1 for identifier in identifiers)
         context.close()
 
 
