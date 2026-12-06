@@ -123,11 +123,13 @@ function main() {
     ids.add(screen.id);
     assert(kinds.has(screen.kind), `Tipo no admitido en ${screen.id}: ${screen.kind}`);
     assert(statuses.has(screen.status), `Estado no admitido en ${screen.id}: ${screen.status}`);
-    safeFile(screen.image);
     safeFile(screen.spec);
-    if (screen.original_capture !== undefined) safeFile(screen.original_capture);
-    if (screen.deployment_capture !== undefined) safeFile(screen.deployment_capture);
+    if (screen.image !== undefined) safeFile(screen.image);
     if (screen.current_capture !== undefined) safeFile(screen.current_capture);
+    assert(screen.status !== 'implemented-verified' || screen.current_capture,
+      `Falta la captura vigente de ${screen.id}.`);
+    assert(screen.status !== 'reference-ready' || screen.image || screen.current_capture,
+      `Falta la referencia visual de ${screen.id}.`);
   }
   safeFile(master);
   const discovered = [...scanImages('references'), ...scanImages('captures')];
@@ -164,7 +166,7 @@ function main() {
   });
   const available = new Set(nextAssets.map(asset => asset.path));
   for (const screen of manifest.screens) {
-    for (const file of [screen.image, screen.original_capture, screen.deployment_capture, screen.current_capture].filter(Boolean))
+    for (const file of [screen.image, screen.current_capture].filter(Boolean))
       assert(available.has(file), `Referencia sin asset: ${file}`);
   }
   assert(available.has(master), 'El master debe figurar en assets.json.');

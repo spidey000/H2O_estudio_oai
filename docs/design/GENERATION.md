@@ -1,20 +1,20 @@
 # Crear una referencia para una pantalla o contenido nuevo
 
-Este procedimiento conserva la estética aprobada cuando cambian la asignatura, la lección o la actividad. Se aplica a cada pantalla nueva y a cada nuevo contenido que se presente con ella. El registro inicial cubre las 16 vistas capturadas; no afirma que todas las combinaciones de ejercicios y estados de la aplicación estén ya representadas.
+Este procedimiento conserva la estética aprobada cuando cambian la asignatura, la lección o la actividad. Se aplica a cada pantalla nueva y a cada nuevo contenido que se presente con ella.
 
 ## 1. Preparar contenido y referencias
 
 1. Lee [STYLE_GUIDE.md](STYLE_GUIDE.md) y [tokens.json](tokens.json). Revisa la lógica actual y el skill de contenido indicado en el `AGENTS.md` del proyecto.
-2. Busca el patrón más próximo en [screens.json](screens.json). Abre su imagen, su ficha y [la lámina maestra](references/00-style-master.png). No basta con pasar nombres de archivo sin ver las imágenes.
+2. Busca el patrón más próximo en [screens.json](screens.json). Abre su captura vigente, su ficha y [la lámina maestra](references/00-style-master.png). No basta con pasar nombres de archivo sin ver las imágenes.
 3. Duplica [SCREEN_TEMPLATE.md](SCREEN_TEMPLATE.md) en `screens/NN-nombre.md`. Registra ruta, contenido exacto, estado, acción principal, componentes existentes y cambios propuestos. Para un contenido nuevo, identifica también su asignatura, lección o ID de contenido.
-4. Si existe una pantalla anterior, captura la vista móvil y guárdala en `captures/`. Las capturas son evidencia de contenido y funcionamiento, no determinan el nuevo estilo. Para una pantalla nueva, indica que aún no existe captura anterior.
+4. Si existe una pantalla similar, consulta su captura vigente. Para una pantalla nueva, registra una captura cuando la implementación esté disponible.
 
 ## 2. Generar la imagen específica
 
 Usa una herramienta de generación de imágenes disponible y entrega como referencias, en este orden:
 
 - **Imagen 1:** `references/00-style-master.png`, para identidad, materiales, colores y componentes.
-- **Imagen 2:** la propuesta de la misma familia más cercana, para jerarquía y composición.
+- **Imagen 2:** la captura vigente de la misma familia más cercana, para jerarquía y composición.
 - **Imagen 3, si existe:** captura real de la pantalla objetivo, únicamente para contenido y estado.
 
 La referencia nueva debe mostrar el contenido de esa pantalla. No basta con enlazar una maqueta de otra asignatura. Cada unidad de contenido incorporada debe quedar identificada en una ficha y vinculada a su imagen; pueden compartir los componentes y las reglas de presentación. Para estados que cambien la composición, como una respuesta corregida o un panel abierto, guarda una variante identificada.
@@ -67,11 +67,11 @@ No reproducir errores de texto o variaciones accidentales de las referencias.
 Salida: una imagen nueva y legible de esta pantalla y este contenido concretos.
 ```
 
-## 3. Revisar y conservar
+## 3. Revisar y registrar
 
 Compara la imagen con la guía y con el contenido real: títulos, ortografía, cifras, estado vacío, controles activos, opciones, orden y legibilidad. Revisa la cabecera, los colores de guardado y la diferencia entre selección y acierto. Corrige el defecto concreto si hace falta.
 
-Guarda el resultado en `references/NN-nombre.png`. **Conserva las imágenes existentes**: para una revisión usa `NN-nombre-v2.png`, `-v3.png`, etc., y registra cuál es la vigente. No borres la versión anterior como parte de una actualización de estilo. Conserva también el prompt y las entradas de referencia en la ficha.
+Guarda la propuesta vigente en `references/NN-nombre.png` y regístrala en `image`. Cuando haya una captura real que la sustituya, enlázala en `current_capture` y retira la maqueta sustituida y sus enlaces.
 
 Actualiza `screens.json`, la ficha, [GALLERY.md](GALLERY.md) y el índice. Registra la integridad con:
 
@@ -86,6 +86,4 @@ El registro de hashes solo comprueba archivos; **no valida el estilo ni equivale
 
 Reutiliza `public/stark-ui.js`, `public/stark-ui.css` y los componentes de práctica existentes. Mantén textos, controles y datos como HTML/CSS/JavaScript accesibles. Usa ilustraciones como recursos de apoyo; las gráficas, ecuaciones y contenidos que requieren exactitud se construyen y validan de manera determinista.
 
-Captura después la implementación a 390 px y comprueba también 320–430 px, alturas cortas y zoom. Conserva esa captura con un nombre que indique que es una implementación, no una propuesta. Comprueba los estados e interacciones afectados, el teclado y el guardado existente según el alcance. Registra diferencias justificadas y solo entonces utiliza `implemented-verified`.
-
-No se requiere volver a generar las 16 referencias para añadir una lección: la nueva imagen usa la lámina maestra y el patrón apropiado y se incorpora al mismo sistema.
+Captura después la implementación a 390 px y comprueba también 320–430 px, alturas cortas y zoom. Pon la captura vigente en `captures/` y sustituye los archivos y los enlaces de las versiones anteriores. Conserva las vistas adicionales que documenten estados vigentes distintos. Comprueba los estados e interacciones afectados, el teclado y el guardado existente según el alcance. Registra diferencias justificadas y solo entonces utiliza `implemented-verified`.

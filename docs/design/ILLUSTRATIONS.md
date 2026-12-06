@@ -2,14 +2,7 @@
 
 Cada lección del catálogo tiene una imagen propia optimizada en WebP. Su ficha y sus prácticas usan la misma dirección visual. Las preguntas de escucha usan una estación de audio y, cuando hay opciones con imágenes, cada ilustración identifica su opción. Las tablas muestran una pieza diferente del taller junto al número real de la lección.
 
-[Volver a la galería](GALLERY.md) · [Lámina de las nuevas ilustraciones](references/ilustraciones-stark-2026-12-03.jpg) · [Lengua en Vercel](captures/ilustraciones-2026-12-03/lengua.jpg)
-
-## Capturas de la aplicación
-
-La revisión `498c050` se comprobó a 390 px en 128 rutas y a 320 px en 17 rutas, incluidos los diálogos de perfil y ajustes. Las capturas usan rondas de prueba.
-
-- [Ortografía](captures/ilustraciones-2026-12-03/ortografia.jpg) · [Acentos y tildes](captures/ilustraciones-2026-12-03/tildes.jpg) · [Construye y analiza frases](captures/ilustraciones-2026-12-03/frases.jpg)
-- [Módulos de Inglés](captures/ilustraciones-2026-12-03/ingles.jpg) · [Ejercicio de animales](captures/ilustraciones-2026-12-03/animales.jpg) · [Tabla del 6](captures/ilustraciones-2026-12-03/tabla-6.jpg)
+Las ilustraciones en uso se ven en el catálogo, las lecciones y las prácticas de la galería. [Capturas vigentes](GALLERY.md#asignaturas-y-práctica)
 
 ## Cobertura por asignatura
 

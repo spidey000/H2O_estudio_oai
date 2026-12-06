@@ -6,8 +6,8 @@
 
 **[Sistema visual de HUGO · Laboratorio Stark](docs/design/README.md)**. Antes de diseñar o modificar pantallas, consulta la guía, los tokens y la referencia de la misma familia.
 
-- [Galería de los 16 rediseños y sus capturas móviles originales](docs/design/GALLERY.md).
-- [Lámina maestra de componentes](docs/design/references/00-style-master.png) y [dirección visual inicial](docs/design/references/00-approved-direction.png).
+- [Galería de capturas reales vigentes](docs/design/GALLERY.md).
+- [Lámina maestra de componentes](docs/design/references/00-style-master.png).
 - [Procedimiento para crear la imagen de cada nueva pantalla o contenido](docs/design/GENERATION.md) y [plantilla de ficha](docs/design/SCREEN_TEMPLATE.md).
 - [Manifiesto para agentes](docs/design/screens.json) y `node scripts/check-design.mjs` para comprobar referencias, archivos y tokens.
 

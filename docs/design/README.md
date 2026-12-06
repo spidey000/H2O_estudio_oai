@@ -19,13 +19,11 @@ Para revisar el avance y las medallas, usa la [ficha vigente de la ruta de nivel
 |---|---|
 | [STYLE_GUIDE.md](STYLE_GUIDE.md) | Identidad, jerarquía, componentes, adaptación móvil y estados |
 | [tokens.json](tokens.json) / [tokens.css](tokens.css) | Valores exactos; las variables existentes se reutilizan, no se duplica la paleta |
-| [GALLERY.md](GALLERY.md) | Capturas reales vigentes por recorrido, con archivo de propuestas y revisiones anteriores |
-| [screens.json](screens.json) | Índice de las 20 pantallas y sus capturas vigentes, fichas y referencias anteriores |
-| [screens/](screens/) | Una ficha por pantalla: contenido, orden, estado, cambios y prompt de origen |
-| [Variantes A/B del ciclo del agua](variants/06-water-information-actions.md) | Comparación de información y controles: dorado suave o texto sin cajas; propuestas sin aprobar ni implementar |
-| [references/](references/) | Lámina maestra, dirección visual inicial y 16 imágenes de rediseño, con nombres estables |
-| [captures/](captures/) | Capturas móviles de la aplicación agrupadas por revisión y originales aportados por el usuario |
-| [REVIEW.md](REVIEW.md) | Variaciones detectadas en las maquetas y cómo normalizarlas |
+| [GALLERY.md](GALLERY.md) | Capturas reales vigentes por recorrido |
+| [screens.json](screens.json) | Índice de las 20 pantallas con su ficha y captura vigente |
+| [screens/](screens/) | Una ficha por pantalla con su ruta, comportamiento y referencia |
+| [references/](references/) | Lámina maestra de componentes |
+| [captures/](captures/) | Capturas móviles vigentes de la aplicación |
 | [GENERATION.md](GENERATION.md) / [SCREEN_TEMPLATE.md](SCREEN_TEMPLATE.md) | Procedimiento y plantilla para ampliar el conjunto |
 | [assets.json](assets.json) | Inventario con tamaños y SHA-256 para comprobar integridad |
 | [check-design.mjs](../../scripts/check-design.mjs) | Comprobación de manifiesto, referencias, hashes y tokens |
@@ -40,14 +38,6 @@ Para revisar el avance y las medallas, usa la [ficha vigente de la ruta de nivel
 - Teclado integrado en la práctica numérica: tres columnas, cero de doble ancho y borrar.
 - Estados y valores procedentes de la aplicación, nunca fijados a partir de las imágenes.
 - Una referencia visual específica y una ficha para cada pantalla y nuevo contenido incorporado.
-
-## Qué copiar y qué adaptar
-
-Las propuestas muestran una dirección de diseño. No son implementaciones terminadas ni una afirmación de que todos sus detalles hayan sido aprobados. Se conservan sin retocarlas para mantener la trazabilidad; [REVIEW.md](REVIEW.md) identifica los detalles que deben normalizarse.
-
-Para presentación, aplica la guía y los tokens, y consulta la captura vigente y la ficha de la pantalla. Para contenido y comportamiento, consulta los datos y controladores reales. Los prompts heredados documentan la evolución de las propuestas.
-
-Las 16 capturas numeradas proceden de `https://h2oestudiooai.vercel.app/`, a 390 × 844 CSS px y DPR 2, con página completa cuando era necesario. La captura inicial aportada por el usuario conserva su resolución original. Sus cifras pertenecen a momentos distintos. El conjunto inicial cubre las **16 vistas inspeccionadas**, incluidas dos ventanas de diálogo, y sirve de base para registrar las siguientes.
 
 ## Uso desde Codex
 

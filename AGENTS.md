@@ -17,7 +17,7 @@ Antes de crear o modificar una pantalla, lección o contenido visual, lee [docs/
 - Genera una ilustración temática para cada lección nueva y vincúlala al catálogo, la lección y sus prácticas. Usa la imagen junto al texto real de la app. Cada tabla lleva una pieza distinta del taller y las opciones ilustradas deben corresponder al objeto que nombran.
 - La guía y los tokens prevalecen sobre variaciones accidentales de las maquetas. Datos, estados, evaluación y guardado provienen de los controladores reales, nunca de cifras dibujadas.
 - Reutiliza `public/stark-ui.js`, `public/stark-ui.css` y los componentes de práctica existentes. Las imágenes de referencia no son interfaces funcionales ni deben servirse como páginas completas.
-- Conserva las capturas y propuestas existentes. Añade nuevas versiones sin sobrescribir las anteriores. Actualiza ficha, manifiesto, galería e inventario de assets.
+- Mantén en la guía las referencias y capturas vigentes. Al sustituir una imagen, elimina el archivo sustituido y actualiza la ficha, el manifiesto, la galería y el inventario de assets.
 - Antes de cerrar el trabajo, ejecuta `node scripts/check-design.mjs` y `npm run check`; revisa visualmente la pantalla a 390 px y también en móvil estrecho cuando cambie su implementación. El validador comprueba referencias e integridad, no certifica fidelidad visual.
 
 ## Verificación en producción

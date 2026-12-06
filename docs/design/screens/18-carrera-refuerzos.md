@@ -1,12 +1,10 @@
 # Carrera de refuerzos
 
-[Captura vigente](../captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-390.jpg) · [Galería actual](../GALLERY.md#capturas-vigentes)
+[Captura vigente](../captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-390.jpg) · [Vista simplificada a 320 px](../captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-320.jpg)
 
 **Ruta** [Matemáticas → Carrera de refuerzos](https://h2oestudiooai.vercel.app/#/matematicas/escudron)
 
 **Entrada de una tabla** `#/matematicas/escudron?tabla=6`
-
-**Referencia visual** [Cruce matemático](../references/18-carrera-refuerzos.png)
 
 **Reglas vigentes y criterios de aceptación** [Plan de multiplicaciones](../../H2O_STUDIO_JUEGOS_MULTIPLICACIONES.md)
 
@@ -48,51 +46,7 @@ La calzada alterna cinco carrocerías de Kenney con óxido y daños. Las pilas d
 
 Los efectos distinguen avisos de la calzada, colisiones, apertura de pods, incorporación de refuerzos, cruces, respuestas, impactos de combate y resultados. J.A.R.V.I.S. celebra cada tipo de acierto y el piloto anuncia el combate. Los efectos bajan de volumen durante la voz y el audio se detiene al abrir Ajustes, cambiar de pestaña o salir de la carrera. En Ajustes → Carrera de refuerzos se controlan las dos pistas por separado. [Créditos de audio](../../../public/assets/runner/CREDITS.md#audio)
 
-[Captura histórica de la primera versión](../captures/deploy-545f9d7/18-carrera-refuerzos.jpg) a 390 px con datos de prueba.
-
-[Captura del cruce 3D en producción](../captures/deploy-6e9bb46/18-cruce-3d.jpg) y [captura del final de la patrulla](../captures/deploy-20e1564/18-batalla-3d.jpg) a 390 px con datos de prueba.
-
-[Captura de la batalla durante la carrera continua](../captures/deploy-a77dc22/18-batalla-continua.jpg) a 390 px con datos de prueba.
-
-[Pods al abrirse](../captures/deploy-87b2014/18-pods-apertura.jpg) y [refuerzos incorporándose](../captures/deploy-87b2014/18-refuerzos-incorporacion.jpg) en producción a 390 px con datos de prueba.
-
-[Portales con la cámara elevada](../captures/deploy-5b962fb/18-portales-camara-elevada.jpg) y [combate con contadores y cifras de bajas](../captures/deploy-5b962fb/18-combate-marcadores.jpg) en producción a 390 px con datos de prueba.
-
 Los halos usan `GlowLayer`, los impactos y refuerzos usan partículas de Babylon.js y el aviso en la calzada usa sus cajas de colisión. La evaluación del cruce y del impacto conserva un registro determinista para poder reanudarlo. La versión de ronda diferencia las partidas antiguas de las nuevas sin cambiar los identificadores de respuestas.
-
-Capturas de Babylon.js en producción a 390 × 844 px, con un perfil de prueba. [Portales de multiplicación](../captures/deploy-7a66210/18-babylon-portales.jpg) · [Refuerzos](../captures/deploy-7a66210/18-babylon-refuerzos.jpg) · [Combate](../captures/deploy-7a66210/18-babylon-combate.jpg)
-
-Encuadre ampliado en producción a 390 × 844 px, con un perfil de prueba. [Dos cruces a la vista](../captures/deploy-8c5734b/18-camara-ampliada.jpg) · [Multiplicación y portales activos](../captures/deploy-8c5734b/18-cruce-ampliado.jpg)
-
-Verificación del arrastre continuo en producción a 390 × 844 px, con datos aislados en modo Administrador. [Aproximación](../captures/deploy-cab2a56/18-aproximacion.jpg) · [Pods](../captures/deploy-cab2a56/18-pods.jpg) · [Combate](../captures/deploy-cab2a56/18-combate.jpg) · [Resumen](../captures/deploy-cab2a56/18-resultado.jpg)
-
-Verificación del núcleo final en producción a 390 × 844 px, con datos aislados en modo Administrador. [Núcleo activo](../captures/deploy-2c514b6/18-nucleo-activo.jpg) · [Núcleo apagado y resumen completo](../captures/deploy-2c514b6/18-nucleo-apagado.jpg)
-
-Verificación de gestos en producción, con datos aislados en modo Administrador. [Pregunta pendiente tras un gesto vertical a 390 × 844 px](../captures/deploy-e106caf/18-portales-tras-desplazar.jpg) · [Desplazamiento a 320 × 400 px](../captures/deploy-e106caf/18-portales-pantalla-baja.jpg) · [Resultado completo](../captures/deploy-e106caf/18-resultado.jpg)
-
-Verificación de reanudación en producción a 390 × 844 px, con datos aislados en modo Administrador. [Contadores y bajas nuevas tras retomar el combate](../captures/deploy-992deb2/18-combate-reanudado.jpg) · [Resultado completo](../captures/deploy-992deb2/18-resultado.jpg)
-
-Verificación del reloj en producción, con datos aislados en modo Administrador. [Tiempo restante al reanudar a 320 × 620 px](../captures/deploy-a0efa92/18-temporizador-reanudado.jpg) · [Resultado de la carrera completa a 390 × 844 px](../captures/deploy-a0efa92/18-resultado.jpg)
-
-Verificación en pantallas bajas con los portales de 100 y 90. [Vertical a 320 × 400 px](../captures/deploy-e93770b/18-portales-vertical.jpg) · [Horizontal a 844 × 390 px](../captures/deploy-e93770b/18-portales-horizontal.jpg) · [Resultado de la carrera completa](../captures/deploy-e93770b/18-resultado.jpg)
-
-Verificación del desplazamiento táctil en producción, con datos aislados en modo Administrador. [Inicio a 320 × 400 px](../captures/deploy-f650b48/18-inicio-desplazado.jpg) · [Resumen a 390 × 844 px](../captures/deploy-f650b48/18-resumen-desplazado.jpg) · [Resultado en página completa](../captures/deploy-f650b48/18-resultado.jpg)
-
-Verificación en producción a 390 × 844 px, con datos aislados en modo Administrador. [Transporte de rescate Stark](../captures/deploy-6bfb3e1/18-transporte-stark.jpg) · [Multiplicación con el escuadrón en marcha](../captures/deploy-6bfb3e1/18-portales-en-marcha.jpg) · [Derrota y reintento](../captures/deploy-6bfb3e1/18-mision-fallida.jpg)
-
-Verificación de los nuevos modelos en producción a 390 × 844 px. [Vehículos oxidados](../captures/deploy-75362d4/18-vehiculos-oxidados.jpg) · [Pods Sci-Fi y refuerzos](../captures/deploy-75362d4/18-pods-scifi.jpg) · [Patrulla mixta en combate](../captures/deploy-75362d4/18-patrulla-mixta.jpg)
-
-Verificación de los cruces continuos en producción a 390 × 844 px. [Control reactor y coches](../captures/deploy-321a1f5/18-control-reactor.jpg) · [Fabricación Stark](../captures/deploy-321a1f5/18-fabricacion-stark.jpg) · [Factor desaparecido](../captures/deploy-321a1f5/18-factor-desaparecido.jpg) · [Superioridad numérica](../captures/deploy-321a1f5/18-superioridad-numerica.jpg) · [Escudo de Ultrón](../captures/deploy-321a1f5/18-escudo-ultron.jpg)
-
-Verificación de cámara y audio en producción a 390 × 844 px, con datos aislados en modo Administrador. [Ocho soldados](../captures/deploy-5832aea/18-escuadron-pequeno.jpg) · [38 soldados tras los refuerzos](../captures/deploy-5832aea/18-refuerzos.jpg) · [Combate con 60 soldados y 55 drones](../captures/deploy-5832aea/18-batalla-voz.jpg) · [Controles de efectos y voces](../captures/deploy-5832aea/18-ajustes-audio.jpg)
-
-Verificación de la respuesta escrita en producción con datos aislados. [Teclado y cuenta atrás a 390 × 844 px](../captures/deploy-1fb170c/18-respuesta-escrita.jpg) · [Teclado a 320 × 620 px](../captures/deploy-1fb170c/18-respuesta-escrita-estrecha.jpg) · [Tiempos de prueba independientes](../captures/deploy-1fb170c/18-ajustes-tiempos.jpg)
-
-Verificación en producción con un punto de control de prueba en modo Administrador. [Elección de multiplicación y ruta](../captures/deploy-85b567b/18-bifurcacion-salto.jpg) · [Salto y coches alternos a 390 × 844 px](../captures/deploy-85b567b/18-salto-socavon.jpg) · [Salto a 320 × 620 px](../captures/deploy-85b567b/18-salto-socavon-estrecho.jpg)
-
-Verificación con datos aislados. [Rutas +3 y +10 en producción a 390 × 844 px](../captures/deploy-38c4f3e/18-pods-riesgo-3d.jpg) · [Vista simplificada en producción a 320 × 620 px](../captures/deploy-38c4f3e/18-pods-riesgo-2d.jpg) · [Clasificación Hugo y Papá en el perfil local de prueba](../captures/deploy-38c4f3e/18-clasificacion-familiar.jpg) · [Resumen de Sin fin del perfil de prueba a 320 × 620 px](../captures/deploy-38c4f3e/18-resumen-sin-fin.jpg)
-
-Rutas de +3 y +10 con socavón y obras en producción, con datos aislados. [Vista 3D a 390 × 844 px](../captures/deploy-32582f6/18-obras-y-socavon-3d.jpg) · [Vista simplificada a 320 × 620 px](../captures/deploy-32582f6/18-obras-y-socavon-2d.jpg)
 
 ## Iluminación y materiales de la avenida
 
@@ -114,19 +68,13 @@ Rutas de +3 y +10 con socavón y obras en producción, con datos aislados. [Vist
 
 Los blindados aliados y enemigos concentran sus acabados en texturas de tres o cuatro texeles sobre las mallas articuladas originales. Los reflejos se desplazan por sus superficies al correr y proceden del mapa prefiltrado compartido. El pod conserva su malla, textura UV y apertura. Los dos focos cercanos se reutilizan entre farolas. El resto de farolas se apoya en gradientes, sin mapas de sombras dinámicas. Se redujeron las partículas por impacto de 34 a 24.
 
-Hora azul en producción, con datos aislados en modo Administrador. [Antes y después a 390 px](../captures/deploy-2f16ca8/18-comparacion-390.jpg) · [Antes y después a 320 px](../captures/deploy-2f16ca8/18-comparacion-320.jpg) · [En movimiento](../captures/deploy-2f16ca8/18-en-movimiento-390.jpg)
-
 La comparación usa la tabla del seis, nivel Inicial, semilla `12345678-1234-1234-1234-000000000022`, mismo encuadre y 2,4 s desde el inicio. La captura en movimiento se tomó a los 3,2 s. En cada ancho se observaron 3,2 s de movimiento. Las capturas conservan la patrulla de anticipo de aquella versión. Las capturas son de Chromium con tamaños móviles emulados.
-
-Metal pulido en combate en producción, con datos aislados. [390 × 844 px](../captures/deploy-a20b937/18-metal-en-batalla-390.jpg) · [320 × 620 px](../captures/deploy-a20b937/18-metal-en-batalla-320.jpg)
 
 ## Saltos y combates graduales
 
 Cada rotura de la avenida tiene dos carriles cerrados en el borde de llegada. Los propulsores se activan al alcanzar el borde. El control lateral sigue disponible en el aire y la colisión se resuelve en el carril de aterrizaje. Las vallas y las señales del suelo usan ámbar.
 
 El avance se acelera con cada cruce de la misión. La dificultad y los tramos de Sin fin también aumentan la velocidad, hasta el límite de 1,48 veces la base. Los refuerzos salen de los pods individualmente y ocupan su fila. El contador de formación suma las unidades después de incorporarse. Durante el contacto, los dos bandos pierden figuras de manera gradual y los contadores muestran los supervivientes de ese instante. El combate final comienza con el avance de las dos formaciones hacia el punto de contacto. Las partidas guardadas reproducen su trazado original.
-
-Verificación en producción con perfil aislado. [Salto a 320 px](../captures/deploy-b603cb5/18-320-salto.jpg) · [Salto a 390 px](../captures/deploy-b603cb5/18-390-salto.jpg) · [Batalla gradual](../captures/deploy-b603cb5/18-390-batalla.jpg)
 
 ## Materiales PBR de la avenida
 
@@ -143,21 +91,11 @@ Se reprodujo la esfera de Clear Coat del Playground de Babylon.js. La prueba ais
 
 Los mapas tienen 1.024 px por lado. Color usa sRGB; normales y ORM usan espacio lineal. ORM usa R para oclusión, G para rugosidad y B para metalizado. Las marcas de carril siguen siendo geometría y los reflejos cian y ámbar sobre el suelo conservan su caída local. [Créditos y origen de los mapas](../../../public/assets/runner/CREDITS.md)
 
-[Demo reproducida](../captures/deploy-22b7e65/18-demo-clearcoat.jpg) · Prueba aislada con la misma luz y cámara [a 390 px](../captures/deploy-22b7e65/18-materiales-390.jpg) y [a 320 px](../captures/deploy-22b7e65/18-materiales-320.jpg) · Producción antes y después [a 390 px](../captures/deploy-22b7e65/18-avenida-390.jpg) y [a 320 px](../captures/deploy-22b7e65/18-avenida-320.jpg) · [Avenida en marcha](../captures/deploy-22b7e65/18-avenida-en-marcha.jpg)
-
-[Reflejos en tres posiciones de la animación de carrera](../captures/deploy-22b7e65/18-reflejos-en-carrera.jpg)
-
 ## Ajustes de cámara
 
 Al final de Ajustes → Carrera de refuerzos, «Cámara» acepta cualquier inclinación numérica finita, incluidos decimales y valores negativos, y un zoom inicial de 80% a 120%. Conserva el valor escrito y usa su inclinación equivalente sobre la calzada para orientar la cámara en el sentido de la carrera. Los valores de serie son 27° bajo la horizontal y 100% del encuadre que se adapta al ancho de pantalla. Un zoom inicial mayor acerca el escuadrón. La cámara ajusta la distancia a medida que crece la formación y mantiene la inclinación elegida. En la vista simplificada, la inclinación ajusta el horizonte de la perspectiva dibujada.
 
-Ajustes de inclinación y zoom inicial verificados en producción con perfil aislado. [390 px](../captures/deploy-e3b34ba/18-ajustes-camara-390.jpg) · [320 px](../captures/deploy-e3b34ba/18-ajustes-camara-320.jpg)
-
 En ese mismo bloque, «Velocidad (%)» ajusta el ritmo de desplazamiento entre 75% y 125%. El 100% conserva el ritmo propio del nivel. «Guardar ajustes» conserva los tres valores como preferencias del perfil. Cada partida fija su velocidad al empezar, incluidos los cambios de dispositivo al reanudar. Las clasificaciones comparan carreras a la misma velocidad.
-
-Ajustes de inclinación, zoom inicial y velocidad verificados en producción con perfil aislado. [390 px](../captures/deploy-1397ea4/18-ajustes-velocidad-390.jpg) · [320 px](../captures/deploy-1397ea4/18-ajustes-velocidad-320.jpg)
-
-Ajuste de inclinación libre verificados en producción con perfil aislado. [390 px](../captures/deploy-1d519fe/18-angulo-libre-390.jpg) · [320 px](../captures/deploy-1d519fe/18-angulo-libre-320.jpg)
 
 ## Rendimiento con formaciones grandes
 
@@ -165,26 +103,14 @@ La escena entra en modo de formación densa con 48 armaduras y drones combinados
 
 En Chromium con SwiftShader a 390 px, se midieron 16 fotogramas de la misma batalla de 73 armaduras contra 55 drones forzando la finalización de WebGL en cada fotograma. La mediana bajó de 780 a 452 ms. Es una comparación con renderizado por software.
 
-Formación de 73 armaduras frente a 55 drones en producción. [Antes a 390 px](../captures/deploy-1411046/18-formacion-antes-390.jpg) · [Después a 390 px](../captures/deploy-1411046/18-formacion-despues-390.jpg) · [Después a 320 px](../captures/deploy-1411046/18-formacion-despues-320.jpg)
-
 ## Marcador de puntuación y avance
 
 El dial superior reúne la puntuación y el recorrido. Los puntos aparecen en el centro y el arco cian se llena al acercarse al récord familiar, cuando hay uno. Cada suma muestra el valor ganado con una onda breve y destellos. La victoria contra Ultrón usa un pulso dorado. Con movimiento reducido se conserva la cifra y se omiten la onda y los destellos.
 
 El carril dividido marca los cruces resueltos y señala el actual. El texto indica cuántos quedan hasta la meta en Misión, o hasta el siguiente jefe en Sin fin. Cuando se resuelve el último cruce, el aviso pasa al combate final. Las cifras se toman de la partida. Al reanudar, el marcador recupera los puntos sin repetir la celebración.
 
-Dial Stark con +100 por un acierto. [Vista 3D a 390 px](../captures/deploy-596800d/18-dial-stark-390.jpg) · [Vista simplificada a 320 px con movimiento reducido](../captures/deploy-596800d/18-dial-stark-320.jpg)
-
-## Corrección y aviso de batalla
-
-Corrección a pantalla completa con cuenta atrás. [Portal incorrecto a 390 px](../captures/deploy-47c5033/18-correccion-pantalla-completa-390.jpg) · [Respuesta escrita incorrecta a 320 px](../captures/deploy-47c5033/18-correccion-pantalla-completa-320.jpg)
-
-Aviso rojo de 55 drones y aparición de la formación al entrar en combate. [Aviso 3D a 390 px](../captures/deploy-284e033/18-aviso-patrulla-390.jpg) · [Combate 3D a 390 px](../captures/deploy-284e033/18-patrulla-en-combate-390.jpg) · [Aviso en vista simplificada a 320 px](../captures/deploy-284e033/18-aviso-patrulla-320.jpg) · [Combate en vista simplificada a 320 px](../captures/deploy-284e033/18-patrulla-en-combate-320.jpg)
-
 ## Registro de combates
 
 La sección desplegable «Registro de combates» aparece bajo los controles tras el primer encuentro y se abre al llegar al resumen. Ordena los encuentros del más reciente al más antiguo. Muestra entrada, escudo, mínimo de aliados al contacto, bajas en el choque y supervivientes. Las bajas a distancia ya registradas se conservan en las partidas antiguas. Si se reanuda una batalla antigua con ataques pendientes, el juego pasa al choque con las armaduras que quedaban.
-
-Capturas históricas del registro cuando Ultrón aún tenía ataques a distancia. [390 px](../captures/deploy-340b1fb/18-registro-combates-390.jpg) · [320 px](../captures/deploy-340b1fb/18-registro-combates-320.jpg)
 
 Combate cuerpo a cuerpo contra Ultrón. [Partida nueva en 3D a 390 px](../captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-390.jpg) · [Partida anterior reanudada en vista simplificada a 320 px](../captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-320.jpg)

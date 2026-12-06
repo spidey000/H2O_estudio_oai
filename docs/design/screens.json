@@ -8,7 +8,7 @@
   "source_base_url": "https://h2oestudiooai.vercel.app/",
   "canonical_guide": "STYLE_GUIDE.md",
   "fixture_only": true,
-  "note": "Las propuestas PNG documentan el diseño y las capturas originales preservan la trazabilidad. current_capture enlaza la vista vigente de cada pantalla y la galería indica la revisión y el entorno de cada captura. Los paths son relativos a docs/design. Las cifras, fechas, preguntas y estados son ejemplos: la aplicación debe obtenerlos de sus datos reales. STYLE_GUIDE.md y los tokens definen el patrón visual.",
+  "note": "current_capture enlaza la vista vigente de cada pantalla y la galería indica la revisión y el entorno de cada captura. Los enlaces son relativos a docs/design. Las cifras, fechas, preguntas y estados de las capturas son ejemplos. Consulta STYLE_GUIDE.md y los tokens para los patrones visuales.",
   "screens": [
     {
       "id": "01",
@@ -17,10 +17,7 @@
       "kind": "dashboard",
       "status": "reference-ready",
       "fixture_only": true,
-      "image": "references/01-inicio.png",
       "spec": "screens/01-inicio.md",
-      "original_capture": "captures/01-inicio.jpg",
-      "deployment_capture": "captures/deploy-f32408a/01-inicio.jpg",
       "current_capture": "captures/stark-aeace35/01-inicio.jpg"
     },
     {
@@ -30,10 +27,7 @@
       "kind": "catalog",
       "status": "reference-ready",
       "fixture_only": true,
-      "image": "references/02-matematicas.png",
       "spec": "screens/02-matematicas.md",
-      "original_capture": "captures/02-matematicas.jpg",
-      "deployment_capture": "captures/deploy-f32408a/02-matematicas.jpg",
       "current_capture": "captures/stark-aeace35/02-matematicas.jpg"
     },
     {
@@ -43,11 +37,8 @@
       "kind": "dialog",
       "status": "reference-ready",
       "fixture_only": true,
-      "image": "references/03-ajustes-ejercicio.png",
       "spec": "screens/03-ajustes-ejercicio.md",
       "context": "Diálogo Ajustes del ejercicio abierto desde los ajustes de Práctica combinada; no tiene una ruta web independiente.",
-      "original_capture": "captures/03-ajustes-ejercicio.jpg",
-      "deployment_capture": "captures/deploy-f32408a/03-ajustes.jpg",
       "current_capture": "captures/stark-aeace35/03-ajustes.jpg"
     },
     {
@@ -57,10 +48,7 @@
       "kind": "lesson",
       "status": "reference-ready",
       "fixture_only": true,
-      "image": "references/04-leccion-tabla6.png",
       "spec": "screens/04-leccion-tabla6.md",
-      "original_capture": "captures/04-leccion-tabla6.jpg",
-      "deployment_capture": "captures/deploy-f32408a/04-tabla-6.jpg",
       "current_capture": "captures/stark-aeace35/04-tabla-6.jpg"
     },
     {
@@ -70,12 +58,7 @@
       "kind": "catalog",
       "status": "reference-ready",
       "fixture_only": true,
-      "image": "references/05-ciencias.png",
-      "temporary_practice_320_capture": "captures/deploy-9475790/05-ciencias-practica-temporal-320.jpg",
-      "temporary_practice_390_capture": "captures/deploy-9475790/05-ciencias-practica-temporal-390.jpg",
       "spec": "screens/05-ciencias.md",
-      "original_capture": "captures/05-ciencias.jpg",
-      "deployment_capture": "captures/deploy-f32408a/05-ciencias.jpg",
       "current_capture": "captures/stark-aeace35/05-ciencias.jpg"
     },
     {
@@ -85,55 +68,7 @@
       "kind": "lesson",
       "status": "reference-ready",
       "fixture_only": true,
-      "image": "references/06-leccion-ciencias.png",
       "spec": "screens/06-leccion-ciencias.md",
-      "original_capture": "captures/06-leccion-ciencias.jpg",
-      "deployment_capture": "captures/deploy-f32408a/06-agua.jpg",
-      "visual_variants": [
-        {
-          "id": "06-water-medals",
-          "label": "Medallas por ejercicio y lección",
-          "status": "implemented-verified",
-          "approved": false,
-          "implemented": true,
-          "image": "captures/06-water-medals-partial.jpg",
-          "spec": "variants/06-water-medals.md",
-          "implementation_captures": [
-            "captures/06-meta-y-medallas-390.jpg",
-            "captures/06-meta-y-medallas-completada-320.jpg",
-            "captures/06-water-levels-advanced.jpg",
-            "captures/06-water-levels-complete.jpg",
-            "captures/06-medallas-conectadas-390.jpg",
-            "captures/06-medallas-conectadas-320.jpg",
-            "captures/02-misiones-tablas.jpg",
-            "captures/04-mision-tabla6.jpg",
-            "captures/08-mision-lengua.jpg",
-            "captures/10-mision-bedroom.jpg"
-          ]
-        },
-        {
-          "id": "06-water-info-gold",
-          "label": "A · Información en dorado suave",
-          "status": "draft",
-          "approved": false,
-          "implemented": false,
-          "image": "references/variants/06-water-info-gold.png",
-          "spec": "variants/06-water-information-actions.md",
-          "source_capture": "captures/06-water-affordance-user-2026-12-03.png",
-          "prompts": "variants/06-water-information-actions.prompts.json"
-        },
-        {
-          "id": "06-water-info-text",
-          "label": "B · Información como texto, sin cajas",
-          "status": "draft",
-          "approved": false,
-          "implemented": false,
-          "image": "references/variants/06-water-info-text.png",
-          "spec": "variants/06-water-information-actions.md",
-          "source_capture": "captures/06-water-affordance-user-2026-12-03.png",
-          "prompts": "variants/06-water-information-actions.prompts.json"
-        }
-      ],
       "current_capture": "captures/stark-aeace35/06-agua.jpg"
     },
     {
@@ -143,10 +78,7 @@
       "kind": "exercise",
       "status": "reference-ready",
       "fixture_only": true,
-      "image": "references/07-ejercicio-ciencias.png",
       "spec": "screens/07-ejercicio-ciencias.md",
-      "original_capture": "captures/07-ejercicio-ciencias.jpg",
-      "deployment_capture": "captures/deploy-f32408a/07-pregunta-ciencias.jpg",
       "current_capture": "captures/stark-aeace35/07-pregunta-ciencias.jpg"
     },
     {
@@ -156,10 +88,7 @@
       "kind": "catalog",
       "status": "reference-ready",
       "fixture_only": true,
-      "image": "references/08-lengua.png",
       "spec": "screens/08-lengua.md",
-      "original_capture": "captures/08-lengua.jpg",
-      "deployment_capture": "captures/deploy-f32408a/08-lengua.jpg",
       "current_capture": "captures/stark-aeace35/08-lengua.jpg"
     },
     {
@@ -169,10 +98,7 @@
       "kind": "catalog",
       "status": "reference-ready",
       "fixture_only": true,
-      "image": "references/09-ingles.png",
       "spec": "screens/09-ingles.md",
-      "original_capture": "captures/09-ingles.jpg",
-      "deployment_capture": "captures/deploy-f32408a/09-ingles.jpg",
       "current_capture": "captures/stark-aeace35/09-ingles.jpg"
     },
     {
@@ -182,10 +108,7 @@
       "kind": "lesson",
       "status": "reference-ready",
       "fixture_only": true,
-      "image": "references/10-leccion-ingles.png",
       "spec": "screens/10-leccion-ingles.md",
-      "original_capture": "captures/10-leccion-ingles.jpg",
-      "deployment_capture": "captures/deploy-f32408a/10-bedroom.jpg",
       "current_capture": "captures/stark-aeace35/10-bedroom.jpg"
     },
     {
@@ -195,10 +118,7 @@
       "kind": "exercise",
       "status": "reference-ready",
       "fixture_only": true,
-      "image": "references/11-ejercicio-ingles.png",
       "spec": "screens/11-ejercicio-ingles.md",
-      "original_capture": "captures/11-ejercicio-ingles.jpg",
-      "deployment_capture": "captures/deploy-f32408a/11-escucha.jpg",
       "current_capture": "captures/stark-aeace35/11-escucha.jpg"
     },
     {
@@ -208,10 +128,7 @@
       "kind": "exam",
       "status": "reference-ready",
       "fixture_only": true,
-      "image": "references/12-examenes.png",
       "spec": "screens/12-examenes.md",
-      "original_capture": "captures/12-examenes.jpg",
-      "deployment_capture": "captures/deploy-f32408a/12-examenes.jpg",
       "current_capture": "captures/stark-aeace35/12-examenes.jpg"
     },
     {
@@ -221,12 +138,7 @@
       "kind": "exam",
       "status": "reference-ready",
       "fixture_only": true,
-      "image": "references/13-preparacion-examen.png",
       "spec": "screens/13-preparacion-examen.md",
-      "original_capture": "captures/13-preparacion-examen.jpg",
-      "deployment_capture": "captures/deploy-f32408a/13-recorrido.jpg",
-      "exercise_capture": "captures/deploy-83c5bbc/13-rellena-el-espacio.jpg",
-      "feedback_capture": "captures/deploy-71eedac/13-correccion.jpg",
       "current_capture": "captures/stark-aeace35/13-recorrido.jpg"
     },
     {
@@ -236,10 +148,7 @@
       "kind": "progress",
       "status": "reference-ready",
       "fixture_only": true,
-      "image": "references/14-progreso.png",
       "spec": "screens/14-progreso.md",
-      "original_capture": "captures/14-progreso.jpg",
-      "deployment_capture": "captures/deploy-f32408a/14-progreso.jpg",
       "current_capture": "captures/stark-aeace35/14-progreso.jpg"
     },
     {
@@ -249,11 +158,8 @@
       "kind": "dialog",
       "status": "reference-ready",
       "fixture_only": true,
-      "image": "references/15-perfil.png",
       "spec": "screens/15-perfil.md",
-      "context": "Diálogo de perfil abierto sobre Inicio; no tiene una ruta web independiente.",
-      "original_capture": "captures/15-perfil.jpg",
-      "deployment_capture": "captures/deploy-f32408a/15-perfil.jpg",
+      "context": "Diálogo de perfil abierto desde el indicador de nube de la cabecera.",
       "current_capture": "captures/stark-aeace35/15-perfil.jpg"
     },
     {
@@ -263,10 +169,7 @@
       "kind": "exercise",
       "status": "reference-ready",
       "fixture_only": true,
-      "image": "references/16-practica-matematicas.png",
       "spec": "screens/16-practica-matematicas.md",
-      "original_capture": "captures/16-practica-matematicas.jpg",
-      "deployment_capture": "captures/deploy-f32408a/16-multiplicar.jpg",
       "current_capture": "captures/stark-aeace35/16-multiplicar.jpg"
     },
     {
@@ -276,9 +179,7 @@
       "kind": "dialog",
       "status": "implemented-verified",
       "fixture_only": true,
-      "image": "references/17-administrador.jpg",
       "spec": "screens/17-administrador.md",
-      "deployment_capture": "captures/17-administrador-ajustes-unificados.jpg",
       "current_capture": "captures/stark-aeace35/17-administrador.jpg"
     },
     {
@@ -288,94 +189,7 @@
       "kind": "exercise",
       "status": "implemented-verified",
       "fixture_only": true,
-      "image": "references/18-carrera-refuerzos.png",
       "spec": "screens/18-carrera-refuerzos.md",
-      "deployment_capture": "captures/deploy-321a1f5/18-fabricacion-stark.jpg",
-      "small_squad_capture": "captures/deploy-5832aea/18-escuadron-pequeno.jpg",
-      "adaptive_zoom_capture": "captures/deploy-5832aea/18-refuerzos.jpg",
-      "audio_battle_capture": "captures/deploy-5832aea/18-batalla-voz.jpg",
-      "audio_settings_capture": "captures/deploy-5832aea/18-ajustes-audio.jpg",
-      "written_answer_capture": "captures/deploy-1fb170c/18-respuesta-escrita.jpg",
-      "written_answer_narrow_capture": "captures/deploy-1fb170c/18-respuesta-escrita-estrecha.jpg",
-      "crossing_times_capture": "captures/deploy-1fb170c/18-ajustes-tiempos.jpg",
-      "route_choice_capture": "captures/deploy-85b567b/18-bifurcacion-salto.jpg",
-      "sinkhole_jump_capture": "captures/deploy-85b567b/18-salto-socavon.jpg",
-      "sinkhole_jump_narrow_capture": "captures/deploy-85b567b/18-salto-socavon-estrecho.jpg",
-      "free_angle_settings_390_capture": "captures/deploy-1d519fe/18-angulo-libre-390.jpg",
-      "free_angle_settings_320_capture": "captures/deploy-1d519fe/18-angulo-libre-320.jpg",
-      "speed_settings_390_capture": "captures/deploy-1397ea4/18-ajustes-velocidad-390.jpg",
-      "speed_settings_320_capture": "captures/deploy-1397ea4/18-ajustes-velocidad-320.jpg",
-      "camera_settings_390_capture": "captures/deploy-e3b34ba/18-ajustes-camara-390.jpg",
-      "camera_settings_320_capture": "captures/deploy-e3b34ba/18-ajustes-camara-320.jpg",
-      "clearcoat_demo_capture": "captures/deploy-22b7e65/18-demo-clearcoat.jpg",
-      "pbr_study_390_capture": "captures/deploy-22b7e65/18-materiales-390.jpg",
-      "pbr_game_390_capture": "captures/deploy-22b7e65/18-avenida-390.jpg",
-      "pbr_study_320_capture": "captures/deploy-22b7e65/18-materiales-320.jpg",
-      "pbr_game_320_capture": "captures/deploy-22b7e65/18-avenida-320.jpg",
-      "pbr_moving_capture": "captures/deploy-22b7e65/18-avenida-en-marcha.jpg",
-      "pbr_run_study_capture": "captures/deploy-22b7e65/18-reflejos-en-carrera.jpg",
-      "jump_landing_wide_capture": "captures/deploy-b603cb5/18-390-salto.jpg",
-      "jump_landing_narrow_capture": "captures/deploy-b603cb5/18-320-salto.jpg",
-      "crowd_before_390_capture": "captures/deploy-1411046/18-formacion-antes-390.jpg",
-      "contact_battle_320_capture": "captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-320.jpg",
-      "contact_battle_390_capture": "captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-390.jpg",
-      "battle_log_320_capture": "captures/deploy-340b1fb/18-registro-combates-320.jpg",
-      "battle_log_390_capture": "captures/deploy-340b1fb/18-registro-combates-390.jpg",
-      "patrol_road_320_capture": "captures/deploy-284e033/18-aviso-patrulla-320.jpg",
-      "patrol_battle_320_capture": "captures/deploy-284e033/18-patrulla-en-combate-320.jpg",
-      "patrol_road_390_capture": "captures/deploy-284e033/18-aviso-patrulla-390.jpg",
-      "patrol_battle_390_capture": "captures/deploy-284e033/18-patrulla-en-combate-390.jpg",
-      "fullscreen_correction_320_capture": "captures/deploy-47c5033/18-correccion-pantalla-completa-320.jpg",
-      "fullscreen_correction_390_capture": "captures/deploy-47c5033/18-correccion-pantalla-completa-390.jpg",
-      "score_dial_320_capture": "captures/deploy-596800d/18-dial-stark-320.jpg",
-      "score_dial_390_capture": "captures/deploy-596800d/18-dial-stark-390.jpg",
-      "crowd_after_390_capture": "captures/deploy-1411046/18-formacion-despues-390.jpg",
-      "crowd_after_320_capture": "captures/deploy-1411046/18-formacion-despues-320.jpg",
-      "gradual_battle_capture": "captures/deploy-b603cb5/18-390-batalla.jpg",
-      "metal_battle_390_capture": "captures/deploy-a20b937/18-metal-en-batalla-390.jpg",
-      "metal_battle_320_capture": "captures/deploy-a20b937/18-metal-en-batalla-320.jpg",
-      "twilight_before_390_capture": "captures/deploy-2f16ca8/18-antes-390.jpg",
-      "twilight_after_390_capture": "captures/deploy-2f16ca8/18-despues-390.jpg",
-      "twilight_comparison_390_capture": "captures/deploy-2f16ca8/18-comparacion-390.jpg",
-      "twilight_before_320_capture": "captures/deploy-2f16ca8/18-antes-320.jpg",
-      "twilight_after_320_capture": "captures/deploy-2f16ca8/18-despues-320.jpg",
-      "twilight_comparison_320_capture": "captures/deploy-2f16ca8/18-comparacion-320.jpg",
-      "twilight_motion_capture": "captures/deploy-2f16ca8/18-en-movimiento-390.jpg",
-      "street_obstacles_capture": "captures/deploy-32582f6/18-obras-y-socavon-3d.jpg",
-      "street_obstacles_fallback_capture": "captures/deploy-32582f6/18-obras-y-socavon-2d.jpg",
-      "risk_pods_capture": "captures/deploy-38c4f3e/18-pods-riesgo-3d.jpg",
-      "risk_pods_fallback_capture": "captures/deploy-38c4f3e/18-pods-riesgo-2d.jpg",
-      "family_leaderboard_capture": "captures/deploy-38c4f3e/18-clasificacion-familiar.jpg",
-      "endless_summary_capture": "captures/deploy-38c4f3e/18-resumen-sin-fin.jpg",
-      "mixed_patrol_capture": "captures/deploy-75362d4/18-patrulla-mixta.jpg",
-      "reactor_control_capture": "captures/deploy-321a1f5/18-control-reactor.jpg",
-      "factor_gate_capture": "captures/deploy-321a1f5/18-factor-desaparecido.jpg",
-      "comparison_gate_capture": "captures/deploy-321a1f5/18-superioridad-numerica.jpg",
-      "shield_gate_capture": "captures/deploy-321a1f5/18-escudo-ultron.jpg",
-      "moving_portals_capture": "captures/deploy-6bfb3e1/18-portales-en-marcha.jpg",
-      "wrecked_vehicles_capture": "captures/deploy-75362d4/18-vehiculos-oxidados.jpg",
-      "scifi_pods_capture": "captures/deploy-75362d4/18-pods-scifi.jpg",
-      "wide_avenue_capture": "captures/deploy-8c5734b/18-camara-ampliada.jpg",
-      "expanded_portal_capture": "captures/deploy-8c5734b/18-cruce-ampliado.jpg",
-      "touch_review_capture": "captures/deploy-cab2a56/18-aproximacion.jpg",
-      "core_shutdown_capture": "captures/deploy-2c514b6/18-nucleo-apagado.jpg",
-      "portal_swipe_capture": "captures/deploy-e106caf/18-portales-tras-desplazar.jpg",
-      "battle_resume_capture": "captures/deploy-992deb2/18-combate-reanudado.jpg",
-      "portal_timer_capture": "captures/deploy-a0efa92/18-temporizador-reanudado.jpg",
-      "short_portal_capture": "captures/deploy-e93770b/18-portales-vertical.jpg",
-      "canvas_scroll_capture": "captures/deploy-f650b48/18-inicio-desplazado.jpg",
-      "stark_transport_capture": "captures/deploy-6bfb3e1/18-transporte-stark.jpg",
-      "defeat_capture": "captures/deploy-6bfb3e1/18-mision-fallida.jpg",
-      "battle_capture": "captures/deploy-20e1564/18-batalla-3d.jpg",
-      "continuous_battle_capture": "captures/deploy-a77dc22/18-batalla-continua.jpg",
-      "pod_opening_capture": "captures/deploy-87b2014/18-pods-apertura.jpg",
-      "recruitment_capture": "captures/deploy-87b2014/18-refuerzos-incorporacion.jpg",
-      "elevated_camera_capture": "captures/deploy-5b962fb/18-portales-camara-elevada.jpg",
-      "combat_hud_capture": "captures/deploy-5b962fb/18-combate-marcadores.jpg",
-      "babylon_portal_capture": "captures/deploy-7a66210/18-babylon-portales.jpg",
-      "babylon_battle_capture": "captures/deploy-7a66210/18-babylon-combate.jpg",
-      "babylon_recruits_capture": "captures/deploy-7a66210/18-babylon-refuerzos.jpg",
-      "previous_capture": "captures/deploy-545f9d7/18-carrera-refuerzos.jpg",
       "current_capture": "captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-390.jpg"
     },
     {
@@ -385,9 +199,7 @@
       "kind": "lesson",
       "status": "implemented-verified",
       "fixture_only": true,
-      "image": "references/19-preposiciones.png",
       "spec": "screens/19-preposiciones.md",
-      "implementation_capture": "captures/preposiciones/19-leccion-390.jpg",
       "current_capture": "captures/stark-aeace35/19-preposiciones.jpg"
     },
     {
@@ -397,14 +209,10 @@
       "kind": "exercise",
       "status": "implemented-verified",
       "fixture_only": true,
-      "image": "references/20-preposiciones-escucha.png",
       "spec": "screens/20-preposiciones-escucha.md",
-      "implementation_capture": "captures/preposiciones/20-escucha-390.jpg",
       "current_capture": "captures/stark-aeace35/20-preposiciones-escucha.jpg"
     }
   ],
   "style_master": "references/00-style-master.png",
-  "approved_direction": "references/00-approved-direction.png",
-  "initial_user_capture": "captures/00-user-original.png",
   "lesson_illustrations": "ILLUSTRATIONS.md"
 }

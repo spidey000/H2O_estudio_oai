@@ -1,6 +1,6 @@
 # Sistema visual de Hugo: consola Stark
 
-Esta es la guía canónica de presentación para **spidey000/H2O_estudio_oai**. Define cómo trasladar la identidad Iron Man/Stark a una aplicación de estudio clara para un niño de ocho años. Las dieciséis maquetas son **referencias de diseño**, no capturas de una implementación terminada ni constancias de aprobación.
+Esta es la guía canónica de presentación para **spidey000/H2O_estudio_oai**. Define cómo trasladar la identidad Iron Man/Stark a una aplicación de estudio clara para un niño de ocho años.
 
 Para presentación, aplica esta guía y los tokens. Usa la lámina maestra para los componentes y la galería vigente para ver cómo se combinan en la aplicación. Para contenidos, estados e interacciones, consulta los datos y controladores reales del proyecto. El manifiesto enlaza la captura vigente y la ficha de cada pantalla. [Tokens](tokens.json) · [Capturas vigentes](GALLERY.md#capturas-vigentes) · [Manifiesto](screens.json) · [Plantilla](SCREEN_TEMPLATE.md)
 
@@ -114,7 +114,7 @@ En Inglés, presenta las historias, explicaciones largas e instrucciones en cast
 
 Las ilustraciones ayudan a reconocer asignaturas u objetos y no desplazan la pregunta. Comprueba la correspondencia entre objeto y etiqueta, especialmente en idiomas. No destaques la solución antes de comprobar. Usa elementos reales para textos, ecuaciones y controles. Diagramas científicos precisos y gráficas de progreso deben construirse con datos y recursos controlables, nunca con imágenes generadas que aparenten exactitud.
 
-Puntos, aciertos, hitos, fechas, selección, preguntas, bloqueos y sincronización son dinámicos. Las maquetas reflejan momentos distintos: no iguales sus cifras ni conviertas sus valores en constantes.
+Puntos, aciertos, hitos, fechas, selección, preguntas, bloqueos y sincronización son dinámicos. Los valores de las capturas ilustran el estado de cada sesión de prueba.
 
 ## 10. Patrones por pantalla
 

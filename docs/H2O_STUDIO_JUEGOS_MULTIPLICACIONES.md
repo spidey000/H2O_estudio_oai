@@ -26,7 +26,7 @@ J.A.R.V.I.S. guía a un escuadrón de Iron Man por una ciudad dañada por los dr
 
 El escuadrón avanza durante la pregunta en los tres niveles. En Inicial y Experto, tocar un portal confirma su opción de inmediato. Si Hugo elige conduciendo, el portal se confirma en el cruce. Pasar por el centro registra «Cruce sin portal» sin crear un intento matemático. En Avanzado, Hugo escribe la respuesta con el teclado integrado o físico. Puede enviarla antes del cruce. Si llega con un número escrito, se comprueba ese número. Con el campo vacío se registra «Tiempo agotado».
 
-Una respuesta incorrecta confirmada detiene la carrera **4 segundos** y muestra el valor correcto y la operación resuelta a pantalla completa. Si el reto compara productos, se muestran las dos multiplicaciones. La cuenta atrás continúa solo mientras la página está visible y la carrera se reanuda automáticamente. Los aciertos, el tiempo agotado y los cruces sin portal siguen el flujo normal de avance. [Portal incorrecto a 390 px](design/captures/deploy-47c5033/18-correccion-pantalla-completa-390.jpg) · [Respuesta escrita a 320 px](design/captures/deploy-47c5033/18-correccion-pantalla-completa-320.jpg)
+Una respuesta incorrecta confirmada detiene la carrera **4 segundos** y muestra el valor correcto y la operación resuelta a pantalla completa. Si el reto compara productos, se muestran las dos multiplicaciones. La cuenta atrás continúa solo mientras la página está visible y la carrera se reanuda automáticamente. Los aciertos, el tiempo agotado y los cruces sin portal siguen el flujo normal de avance.
 
 | Reto | Ejemplo | Efecto |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ En Ajustes → Carrera de refuerzos se elige de 1 a 30 segundos por cruce para c
 
 ## 4. Batallas y equilibrio
 
-La semilla, el nivel y el tramo fijan la fuerza de los drones en partidas nuevas. El aviso superior muestra esa cifra durante la carretera, la corrección dentro de la escena, la preparación y el desvío de rescate. Al entrar en combate, el aviso cede el sitio al contador sobre la formación enemiga. Ambos ejércitos pierden unidades de manera gradual y sus contadores bajan con las bajas. [Aviso de 55 drones](design/captures/deploy-284e033/18-aviso-patrulla-390.jpg) · [Formación en combate](design/captures/deploy-284e033/18-patrulla-en-combate-390.jpg)
+La semilla, el nivel y el tramo fijan la fuerza de los drones en partidas nuevas. El aviso superior muestra esa cifra durante la carretera, la corrección dentro de la escena, la preparación y el desvío de rescate. Al entrar en combate, el aviso cede el sitio al contador sobre la formación enemiga. Ambos ejércitos pierden unidades de manera gradual y sus contadores bajan con las bajas.
 
 Cada dron de patrulla neutraliza a un aliado. Las capas activas del escudo aumentan las bajas aliadas contra Ultrón. Incluso ante Ultrón, las bajas se producen al entrar en contacto las dos formaciones. Si el escuadrón necesita refuerzos, J.A.R.V.I.S. toma antes el desvío de rescate. Al perder la última armadura, se muestra el resumen y la opción de volver a jugar.
 
@@ -175,7 +175,7 @@ La asociación de una operación con su resultado se guarda como evidencia de em
 
 ### Misión, Sin fin y clasificación familiar
 
-Misión termina al desactivar un núcleo de Ultrón. Sin fin enlaza tramos con jefes periódicos y conserva las armaduras supervivientes y la puntuación. Termina al perder el escuadrón o al pulsar «Terminar y guardar puntuación». El dial celebra las ganancias y compara el total con el récord objetivo. La barra indica los cruces que quedan hasta la meta o el jefe del tramo. [Dial y avance en móvil](design/captures/deploy-596800d/18-dial-stark-390.jpg)
+Misión termina al desactivar un núcleo de Ultrón. Sin fin enlaza tramos con jefes periódicos y conserva las armaduras supervivientes y la puntuación. Termina al perder el escuadrón o al pulsar «Terminar y guardar puntuación». El dial celebra las ganancias y compara el total con el récord objetivo. La barra indica los cruces que quedan hasta la meta o el jefe del tramo.
 
 | Evento | Puntos |
 | --- | ---: |
