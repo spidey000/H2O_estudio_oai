@@ -27,7 +27,7 @@ Las ocho lecciones de Ciencias y Lengua contienen explicaciones, ejemplos, una m
 ## Ruta de aprendizaje
 
 - **Inicio y catálogo.** Cada asignatura indica cuántas lecciones quedan. El inicio ofrece reanudar una ronda o abrir la próxima lección pendiente. Los colores y el texto identifican Inicial, Avanzado, Experto y Completada.
-- **Lección.** Arriba se indica la medalla que toca, los ejercicios que faltan y el botón del siguiente paso. Abajo aparecen las tres medallas de la lección. Cada una se gana al conseguir la del mismo nivel en todos sus ejercicios.
+- **Lección.** El bloque superior reúne la meta, los ejercicios que faltan, las tres medallas de la lección y el botón del siguiente paso. Cada medalla se gana al conseguir la del mismo nivel en todos sus ejercicios.
 - **Ejercicio.** Una medalla requiere acertar seis preguntas diferentes y terminar al menos dos rondas con algún acierto en cada una. Las barras y la explicación muestran lo que queda. Los ejercicios avanzan de forma independiente y el botón indica el nivel que se va a jugar.
 - **Finalización.** Al conseguir las tres medallas, el ejercicio muestra su estado completado y desaparece el botón de jugar. Cuando se completan todos los ejercicios, la lección se pone en verde. Puedes abrirla para consultar su contenido y sus medallas.
 

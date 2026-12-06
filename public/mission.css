@@ -240,11 +240,15 @@ body { background: var(--mission-bg); }
   border: 1px solid var(--stark-success); border-radius: 50%; background: var(--stark-bg); color: var(--stark-success);
 }
 .level-medals li[data-earned=false] .level-medal svg { border-color: #687686; color: var(--stark-muted); }
-.lesson-goal,.medal-goal { text-align: left; }
-.lesson-goal { padding: .8rem; margin: .65rem 0; }
-.lesson-goal h2 { color: var(--level-ink); margin: 0 0 .25rem; }
-.lesson-goal > p { font-size: .91rem; line-height: 1.4; }
-.lesson-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem; margin-top: .65rem; }
+.lesson-progress,.medal-goal { text-align: left; }
+.lesson-progress { padding: .8rem; margin: .65rem 0; }
+.lesson-progress h2 { color: var(--level-ink); margin: 0 0 .25rem; }
+.lesson-progress > p { font-size: .91rem; line-height: 1.4; }
+.lesson-progress .level-medals { --medal-size: clamp(68px,21vw,84px); margin-block: .55rem .1rem; }
+.lesson-next {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem;
+  margin-top: .6rem; padding-top: .6rem; border-top: 1px solid #48647760;
+}
 .lesson-next > span { flex: 1 1 8rem; }
 .lesson-next small,.lesson-next strong { display: block; }
 .lesson-next small { color: var(--stark-muted); font-size: .78rem; }
@@ -256,7 +260,7 @@ body { background: var(--mission-bg); }
 }
 .medal-goal > strong,.medal-goal > p { grid-column: 1 / -1; }
 .medal-goal > strong { color: var(--level-ink); font-size: .83rem; }
-.medal-goal > p,.exercise-card .medal-goal p,.lesson-medals > p {
+.medal-goal > p,.exercise-card .medal-goal p {
   color: var(--stark-muted); font-size: .83rem; line-height: 1.4;
 }
 .exercise-card .medal-goal p,.round-complete .medal-goal p { margin: 0; }
@@ -270,17 +274,14 @@ body { background: var(--mission-bg); }
 .medal-requirement progress::-webkit-progress-value { background: currentColor; border-radius: inherit; }
 .medal-requirement progress::-moz-progress-bar { background: currentColor; border-radius: inherit; }
 .medal-requirement[data-met=true] :is(b,progress) { color: var(--stark-success); }
-.lesson-medals { padding: .85rem; margin-top: 1rem; }
-.lesson-medals h2 { margin: 0 0 .2rem; }
-.lesson-medals .level-medals { --medal-size: clamp(68px,21vw,84px); margin-block: .55rem .1rem; }
 .medal-count { font-size: .74rem; }
 .round-medals { margin-block: .6rem; }
-:is(.mission-heading,.english-hero,.lesson-medals,.mission-topic,.table-tile,.level-overview a,.lesson-goal):is(.lesson-level-1,.lesson-level-2,.lesson-level-3,.lesson-finished) {
+:is(.mission-heading,.english-hero,.mission-topic,.table-tile,.level-overview a):is(.lesson-level-1,.lesson-level-2,.lesson-level-3,.lesson-finished) {
   --armor-trim: var(--level-ink);
   border-color: var(--level-ink);
   background: linear-gradient(140deg,var(--level-surface),var(--stark-panel) 84%);
 }
-:is(.lesson-goal,.lesson-medals):is(.lesson-level-1,.lesson-level-2,.lesson-level-3,.lesson-finished) {
+.lesson-progress {
   border-color: color-mix(in srgb,var(--level-ink) 57%,#233241);
   background: radial-gradient(ellipse at 18% 0%,var(--level-surface),transparent 82%), linear-gradient(150deg,#111e2a,#0b131c);
   box-shadow: inset 0 1px color-mix(in srgb,var(--level-ink) 27%,transparent),0 5px 16px #02070f60;

@@ -536,14 +536,16 @@ function renderLessonStatus(progress) {
   return `<p class="lesson-rank">${icon('target', 15)} Nivel ${progress.label}</p>`;
 }
 
-function renderLessonGoal(progress, table = null) {
-  if (progress.finished) return '';
+function renderLessonProgress(progress, table = null) {
+  const title = progress.finished ? 'Medallas de la lección' : `Tu meta es la medalla ${progress.label}`;
   const missing = progress.target - progress.completed;
   const mode = Object.keys(progress.exercises).find(mode => !progress.exercises[mode].stages[progress.level - 1].passed);
-  return `<section class="lesson-goal blue-panel ${lessonLevelClass(progress)}" aria-labelledby="lesson-goal-title">
-    <h2 id="lesson-goal-title">Tu meta es la medalla ${progress.label}</h2>
-    <p>Gana la medalla ${progress.label} en todos los ejercicios. ${missing === 1 ? 'Te queda 1 ejercicio.' : `Te quedan ${missing} ejercicios.`}</p>
-    <div class="lesson-next"><span><small>Siguiente paso</small><strong>${activityFor(mode).label}</strong></span>${renderPracticeLink(table, mode, progress.exercises[mode])}</div>
+  return `<section class="lesson-progress blue-panel ${lessonLevelClass(progress)}" aria-labelledby="lesson-progress-title">
+    <h2 id="lesson-progress-title">${title}</h2>
+    <p>${progress.finished ? '¡Has conseguido las tres medallas!' :
+      `Gana la medalla ${progress.label} en todos los ejercicios. ${missing === 1 ? 'Te queda 1 ejercicio.' : `Te quedan ${missing} ejercicios.`}`}</p>
+    ${renderMedals(progress, true)}
+    ${mode ? `<div class="lesson-next"><span><small>Siguiente paso</small><strong>${activityFor(mode).label}</strong></span>${renderPracticeLink(table, mode, progress.exercises[mode])}</div>` : ''}
   </section>`;
 }
 
@@ -583,14 +585,6 @@ function renderExerciseMedals(progress, table) {
         <p>${questionsLeft ? missingAnswer : ''} ${roundsLeft ? missingRound : ''}</p>
         ${roundsLeft ? '<p>Una ronda cuenta si aciertas al menos una pregunta.</p>' : ''}
       </div>`}`;
-}
-
-function renderLessonMedals(progress) {
-  return `<section class="lesson-medals blue-panel ${lessonLevelClass(progress)}" aria-labelledby="lesson-medals-title">
-    <h2 id="lesson-medals-title">Medallas de la lección</h2>
-    <p>${progress.finished ? '¡Has conseguido las tres medallas!' : 'Cuando ganas la misma medalla en todos los ejercicios, la ganas también en la lección. ¡Consigue las tres para completarla!'}</p>
-    ${renderMedals(progress, true)}
-  </section>`;
 }
 
 function renderLevelOverview(subject, table, compact = false) {
@@ -692,7 +686,7 @@ function renderTopic() {
     ${renderLessonStatus(progress)}
     ${artwork(lessonArtwork[lesson.id], 'topic-heading-art')}
   </section>
-  ${renderLessonGoal(progress)}
+  ${renderLessonProgress(progress)}
   ${renderLessonMission(lesson.mission)}
   ${lesson.positions ? `<details class="english-guide">
     <summary>Aprende las posiciones</summary>
@@ -705,8 +699,7 @@ function renderTopic() {
     <div data-lesson-panel="example" ${selectedTab === 'example' ? '' : 'hidden'}>${briefing(example)}</div>
   </div>`}
   ${renderLessonExercises(null, lesson.modes, progress, statsPath)}
-  ${exams.map(exam => renderExamCard(exam, study.attempts, study.rounds, icon)).join('')}
-  ${renderLessonMedals(progress)}`;
+  ${exams.map(exam => renderExamCard(exam, study.attempts, study.rounds, icon)).join('')}`;
 }
 
 function renderLessonComplete() {
@@ -716,10 +709,9 @@ function renderLessonComplete() {
 function renderEnglishLesson() {
   const progress = lessonProgress(study.attempts, ENGLISH_LESSON.id);
   return `${renderEnglishIntro(lessonLevelClass(progress), renderLessonStatus(progress))}
-    ${renderLessonGoal(progress)}
+    ${renderLessonProgress(progress)}
     ${renderLessonMission('Escucha el informe, practica cómo preguntar y responde por radio. Al final, di en voz alta un mensaje para JARVIS en el que cuentes quién eres y cómo estás.')}
-    ${renderLessonExercises(null, Object.keys(ENGLISH_ACTIVITIES), progress, englishHistory)}
-    ${renderLessonMedals(progress)}`;
+    ${renderLessonExercises(null, Object.keys(ENGLISH_ACTIVITIES), progress, englishHistory)}`;
 }
 
 function renderLesson() {
@@ -733,7 +725,7 @@ function renderLesson() {
       ${renderLessonStatus(progress)}
       <div class="table-hologram" aria-hidden="true">${artwork(workshopArtwork(table))}<span>${table}</span></div>
     </section>
-    ${renderLessonGoal(progress, table)}
+    ${renderLessonProgress(progress, table)}
     ${renderLessonMission(lesson.mission)}
     ${renderLessonExercises(table, lesson.modes, progress, `#/progreso?tabla=${table}`)}
     ${runnerLink(icon, table)}
@@ -742,8 +734,7 @@ function renderLesson() {
     </details>
     <section class="section-block"><div class="section-heading"><div class="section-title"><span class="section-icon">${icon('chart')}</span><h2>PROGRESO DE ESTA TABLA</h2></div><a class="text-link" href="#/progreso?tabla=${table}&vista=historial">Ver historial</a></div>
       <div class="stat-grid mini">${statCard('check', 'Aciertos', totals.correct, 'accent-green')}${statCard('cross', 'Errores', totals.wrong, 'accent-red')}${statCard('target', 'Precisión', totals.accuracy === null ? '—' : `${totals.accuracy}%`)}${statCard('clock', 'Tiempo medio', seconds(totals.average))}</div>
-    </section>
-    ${renderLessonMedals(progress)}`;
+    </section>`;
 }
 
 function emptyState(symbol, title, description) {

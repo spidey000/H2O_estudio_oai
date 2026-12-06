@@ -8,11 +8,10 @@ La referencia de trabajo es una [captura real de la versión anterior](../captur
 |---|---|
 | Inicio y asignatura | Cuántas lecciones quedan y cuál puede hacer ahora |
 | Cabecera | Nivel Inicial en azul, Avanzado en dorado, Experto en violeta y Completada en verde |
-| Siguiente paso | La medalla que toca, los ejercicios que faltan y el botón con el nivel que se va a abrir |
+| Bloque superior de la lección | La meta, los ejercicios que faltan, las tres medallas con sus contadores y el botón del siguiente paso |
 | Tarjeta del ejercicio | Tres medallas grandes conectadas por líneas, requisitos en dos barras y el próximo botón de práctica |
 | Resultado | Medallas ganadas y el nombre del nivel de la próxima ronda |
-| Pie de la lección | Una medalla por nivel y el total de ejercicios que la han ganado |
-| Final | Estado de completado y acceso al contenido de la lección para consultar las medallas |
+| Lección completada | Las tres medallas ganadas arriba, bajo el título «Medallas de la lección» |
 
 Las cuatro asignaturas muestran «Tu misión» debajo de la meta y mantienen los ejercicios y sus medallas visibles en la misma página. Las pestañas «Aprende» y «Ejemplo» cambian la explicación en las lecciones que las usan. El catálogo de Matemáticas abre las misiones de las tablas con el nivel y el total de medallas de cada una. La práctica combinada sigue en su pestaña.
 
@@ -26,6 +25,7 @@ El historial alimenta `exerciseProgress` y `lessonProgress` en `public/model.js`
 
 ## Capturas reales de implementación
 
+- [Meta y medallas en el mismo bloque a 390 px](../captures/06-meta-y-medallas-390.jpg) y [lección completada a 320 px](../captures/06-meta-y-medallas-completada-320.jpg).
 - [Medallas conectadas a 390 px](../captures/06-medallas-conectadas-390.jpg) y [a 320 px](../captures/06-medallas-conectadas-320.jpg).
 - [Nivel Avanzado y barras de avance](../captures/06-water-levels-advanced.jpg).
 - [Lección terminada sin acciones de práctica](../captures/06-water-levels-complete.jpg).
