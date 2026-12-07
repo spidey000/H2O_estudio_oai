@@ -29,9 +29,19 @@ En Inglés, las historias, lecturas largas, narraciones e instrucciones se escri
 - **Qué ve Hugo.** En el catálogo ve las lecciones pendientes. Al abrir una, encuentra la meta, las tres medallas de la lección y el botón del siguiente ejercicio en el mismo bloque. Cada tarjeta de ejercicio une sus medallas con líneas, resalta el nivel activo en cian y muestra los aciertos y rondas que faltan. Al completar un ejercicio desaparece su botón de jugar, y la lección terminada se puede abrir para leerla o ver las medallas.
 - **Colores.** Azul para Inicial, dorado para Avanzado, violeta para Experto y verde para Completada. Usa siempre el nombre del nivel o el estado junto al color.
 
+## Diseña tres opciones según el nivel
+
+- **Inicial.** Usa tres respuestas que se puedan distinguir con facilidad. Los errores deben encajar en el ejercicio y dejar una única respuesta válida.
+- **Avanzado.** Incluye un distractor cercano al modelo y otro más fácil de distinguir. El distractor cercano cambia un dato, una relación, una forma verbal o un paso del razonamiento.
+- **Experto.** Construye tres respuestas próximas en contenido o forma. Puedes variar una palabra, la concordancia, una tilde o un signo cuando eso sea lo que se evalúa. En Ciencias, cambia un concepto o condición. En Matemáticas, acerca los resultados numéricos al valor correcto.
+
+En los ajustes de una lección, «Tres opciones en Experto» activa la modalidad de selección en la próxima ronda de los ejercicios que usan opciones. La práctica escrita también está disponible. En Matemáticas, el ajuste se llama «Elegir entre tres resultados» y funciona en los tres niveles.
+
+Usa `public/choice-distractors.js` para los distractores revisados por pregunta y `public/tiered-choices.js` para la selección de opciones. Mantén una única respuesta correcta. Ejecuta `node scripts/check-tiered-choices.mjs` para verificar el tamaño, la progresión y la compatibilidad con las rondas guardadas.
+
 ## Corrige respuestas escritas en Experto
 
-- Redacta la pregunta para que se entienda por sí sola. En Ciencias y Lengua, pide una respuesta concreta en castellano. En Inglés, pide una frase en inglés o las palabras del audio en una escucha. La transcripción de una escucha Experto aparece al corregir.
+- En la modalidad escrita, redacta la pregunta para que se entienda por sí sola. En Ciencias y Lengua, pide una respuesta concreta en castellano. En Inglés, pide una frase en inglés o las palabras del audio en una escucha. La transcripción de una escucha Experto aparece al corregir.
 - La corrección usa la respuesta modelo y las variantes válidas registradas por ID de pregunta. Cada pregunta recibe de 1 a 100 y cuenta para la medalla desde 75. Un pequeño error de escritura puede bajar la nota sin suspender. Los distractores conocidos y los fallos en una grafía o signo que se evalúa quedan por debajo de 75. En Matemáticas, el resultado exacto vale 100 y un resultado incorrecto vale 1.
 - Registra las formulaciones equivalentes en `public/written-alternatives.js` y los enunciados que deban cambiar al quitar las opciones. Ejecuta `node scripts/check-written-answers.mjs` para comprobar los modelos, alternativas y distractores.
 

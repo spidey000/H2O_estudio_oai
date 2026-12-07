@@ -1,6 +1,7 @@
 import { artwork } from './mission-ui.js';
 import { reactor } from './stark-ui.js';
 import { WRITTEN_PASS } from './written-answers.js';
+import { mathChoices } from './tiered-choices.js';
 
 function renderPracticeProgress() {
   return `<div id="game-progress" class="stark-progress">
@@ -12,13 +13,13 @@ function renderPracticeProgress() {
   </div>`;
 }
 
-function renderPracticeCard() {
+function renderPracticeCard(choicePractice) {
   return `<div id="game-panel" class="stark-board">
     <div class="stark-board-surface">
       <span class="stark-plate">J.A.R.V.I.S.</span>
       <p class="stark-prompt" id="math-scenario"></p>
       <div class="stark-equation-wrap">${reactor()}<p class="stark-equation" id="equation"></p></div>
-      <div class="stark-response">
+      <div class="stark-response" ${choicePractice ? 'hidden' : ''}>
         <label for="answer">Tu respuesta</label>
         <input id="answer" type="text" inputmode="none" readonly autocomplete="off" placeholder="?" aria-describedby="stark-keypad-help">
       </div>
@@ -40,7 +41,7 @@ function renderPracticeAction(icon) {
   return `<button class="button stark-action" id="stark-action" type="button" data-action="math-commit" disabled>${icon('check', 23)} <span>Comprobar</span></button>`;
 }
 
-export function renderMathPractice({ title, tables, backPath, backLabel, art }, icon) {
+export function renderMathPractice({ title, tables, backPath, backLabel, art, choicePractice }, icon) {
   return `<section class="stark-console" id="math-console" aria-labelledby="stark-title">
     <header class="stark-title">
       <h1 id="stark-title">${title}</h1>
@@ -48,9 +49,9 @@ export function renderMathPractice({ title, tables, backPath, backLabel, art }, 
       ${artwork(art, 'practice-title-art')}
     </header>
     ${renderPracticeProgress()}
-    ${renderPracticeCard()}
-    <p id="stark-keypad-help" class="sr-only">Usa el teclado de la pantalla o escribe con el teclado físico. Pulsa Intro para comprobar o avanzar.</p>
-    ${renderKeypad(icon)}
+    ${renderPracticeCard(choicePractice)}
+    ${choicePractice ? '<p id="math-choices-label">Elige el resultado.</p><div class="math-choices" id="math-choices" role="group" aria-labelledby="math-choices-label"></div>'
+      : `<p id="stark-keypad-help" class="sr-only">Usa el teclado de la pantalla o escribe con el teclado físico. Pulsa Intro para comprobar o avanzar.</p>${renderKeypad(icon)}`}
     ${renderPracticeAction(icon)}
     <a class="text-link stark-return" href="${backPath}">${backLabel}</a>
   </section>`;
@@ -75,6 +76,9 @@ export function updateMathProgress(round, icon) {
 export function updateMathEntry(round) {
   const field = document.querySelector('#answer');
   if (field.value !== round.draft) field.value = round.draft;
+  for (const option of document.querySelectorAll('#math-choices button')) {
+    option.setAttribute('aria-pressed', String(option.dataset.value === round.draft));
+  }
   const action = document.querySelector('#stark-action');
   action.disabled = round.status === 'correct' && Boolean(round.advanceAt) || (round.status === 'question' && round.draft === '');
 }
@@ -88,6 +92,13 @@ export function updateMathCard({ round, prompt, left, right, timedOut }, icon) {
   document.querySelector('#answer').setAttribute('aria-disabled', String(!current));
   for (const key of console.querySelectorAll('.stark-key')) key.disabled = !current;
   const product = left * right;
+  const choices = document.querySelector('#math-choices');
+  if (choices) {
+    const seed = Number.parseInt(round.id.slice(0, 6), 16) + round.index;
+    choices.innerHTML = mathChoices(round.questions[round.index], round.table, seed).map(value =>
+      `<button class="button secondary" type="button" data-action="math-choice" data-value="${value}"
+        ${current ? '' : 'disabled'} ${!current && value === product ? 'data-correct' : ''}>${value}</button>`).join('');
+  }
   const solution = `${left} × ${right} = ${product}`;
   const score = round.attempts.at(-1)?.score;
   const mark = Number.isInteger(score) ? `${score}/100 · ` : '';

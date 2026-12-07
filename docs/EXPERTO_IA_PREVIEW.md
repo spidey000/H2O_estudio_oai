@@ -13,7 +13,7 @@ La función llama desde el servidor a `https://api.deepseek.com/chat/completions
 ## Probar la corrección
 
 1. Abre el Preview con una cuenta autorizada en el proyecto. Activa «Modo Administrador» en Ajustes.
-2. En Lengua o Ciencias, abre una lección. En Ajustes del ejercicio elige **Experto** y empieza una ronda nueva.
+2. En Lengua o Ciencias, abre una lección. En Ajustes del ejercicio elige **Experto**, desactiva «Tres opciones en Experto» y empieza una ronda nueva.
 3. Escribe una respuesta y pulsa «Comprobar». Durante la petición se muestra «Evaluando…». Una vez corregida, la pantalla muestra la nota, la fuente de corrección, la explicación y el modelo.
 4. Si el proveedor no responde, la clave falta o la evaluación no es válida, el ejercicio muestra «Corrección local» y aplica las reglas habituales. En ambos casos se aprueba con 75 o más y se mantienen los 10 segundos de repaso tras suspender.
 

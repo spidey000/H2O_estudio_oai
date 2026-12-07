@@ -10,6 +10,7 @@ import { mergeRunnerRecords, runnerRecord } from '../public/runner-family.js';
 import { ENGLISH_ACTIVITIES, validEnglishAnswer } from '../public/english.js';
 import { STUDY_ACTIVITIES, studyActivity, textItem } from '../public/curriculum.js';
 import { isWrittenQuestion, validWrittenDraft } from '../public/written-answers.js';
+import { CHOICE_VERSION, tieredItem } from '../public/tiered-choices.js';
 import { preserveExpertGrade, previewDeepSeekKey } from '../lib/expert-evaluation.js';
 
 const pageSize = 1000;
@@ -100,18 +101,20 @@ function exerciseFor(key) {
 function cleanConfig(value, exercise) {
   if (!value || !exercise || !['ordered', 'random'].includes(value.order) || typeof value.timer !== 'boolean') return null;
   const { count, order, timer } = value;
+  if (value.choicePractice !== undefined && typeof value.choicePractice !== 'boolean') return null;
+  const choiceSettings = value.choicePractice && !exercise.examCount ? { choicePractice: true } : {};
   if (exercise.lesson) {
     const { hints = true, explanations = true, difficulty = 'auto', shuffleChoices = true, audioRate = 1 } = value;
     const counts = exercise.examCount ? [exercise.examCount] : exercise.english && !exercise.unit ? [4, 6, 8] : [2, 3];
     return counts.includes(count) && typeof hints === 'boolean' && typeof explanations === 'boolean' &&
       ['auto', '1', '2', '3'].includes(difficulty) && typeof shuffleChoices === 'boolean' &&
       (!exercise.english || [0.75, 1, 1.15].includes(audioRate))
-      ? { count, order, timer, hints, explanations, difficulty, shuffleChoices, ...(exercise.english ? { audioRate } : {}) } : null;
+      ? { count, order, timer, hints, explanations, difficulty, shuffleChoices, ...choiceSettings, ...(exercise.english ? { audioRate } : {}) } : null;
   }
   const { min, max, swap, tables, timeoutSeconds = DEFAULT_MATH_SECONDS } = value;
   if (![5, 10, 15, 20, 25, 30].includes(count) || !TABLES.includes(min) || !TABLES.includes(max) || min > max || !validMathSeconds(timeoutSeconds) || typeof swap !== 'boolean') return null;
   if (exercise.mode === 'mixed' && (!Array.isArray(tables) || tables.length > 10 || !tables.every(table => TABLES.includes(table)))) return null;
-  return { count, order, timer, timeoutSeconds, min, max, swap, ...(exercise.mode === 'mixed' ? { tables: [...new Set(tables)] } : {}) };
+  return { count, order, timer, timeoutSeconds, min, max, swap, ...choiceSettings, ...(exercise.mode === 'mixed' ? { tables: [...new Set(tables)] } : {}) };
 }
 
 function cleanRound(value, exercise, key) {
@@ -125,13 +128,14 @@ function cleanRound(value, exercise, key) {
       !Array.isArray(value.attempts) || value.attempts.length > value.questions.length ||
       !value.attempts.every(attempt => validAttempt(attempt) && attempt.round === value.id && attempt.mode === exercise.mode) ||
       typeof value.elapsed !== 'number' || value.elapsed < 0 || value.elapsed > 3600000) return null;
-  const { id, table, mode, index, status, elapsed, draft, updated, advanceAt } = value;
+  const { id, table, mode, index, status, elapsed, draft, updated, advanceAt, choiceVersion } = value;
+  if (choiceVersion !== undefined && (!exercise.lesson || exercise.examCount || choiceVersion !== CHOICE_VERSION)) return null;
   const level = [1, 2, 3].includes(value.level) ? value.level : 1;
   let questions;
   if (exercise.lesson) {
     if (!value.questions.every(item => textItem(mode, item))) return null;
     if (exercise.examCount && (value.questions.length !== exercise.examCount || new Set(value.questions).size !== exercise.examCount)) return null;
-    const item = textItem(mode, value.questions[index]);
+    const item = tieredItem(mode, textItem(mode, value.questions[index]), choiceVersion ?? 0);
     if (draft !== null && !(isWrittenQuestion(mode, item) && validWrittenDraft(draft)) && !validEnglishAnswer(item, draft) && !(item?.words && Array.isArray(draft) &&
       draft.length < item.words.length && new Set(draft).size === draft.length &&
       draft.every(position => Number.isInteger(position) && position >= 0 && position < item.words.length))) return null;
@@ -143,6 +147,7 @@ function cleanRound(value, exercise, key) {
   }
   return { id, table, mode, index, status, elapsed, draft, updated, level, questions, settings: config,
     attempts: value.attempts.map(cleanStudyAttempt), review: value.review === true,
+    ...(choiceVersion === CHOICE_VERSION ? { choiceVersion } : {}),
     ...(exercise.lesson ? { lesson: exercise.lesson } : {}),
     ...(mode === 'mixed' ? { tables: config.tables } : {}),
     ...(Number.isSafeInteger(advanceAt) ? { advanceAt } : {}) };
