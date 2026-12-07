@@ -15,7 +15,7 @@ La función llama desde el servidor a `https://api.deepseek.com/chat/completions
 1. Abre el Preview con una cuenta autorizada en el proyecto. Activa «Modo Administrador» en Ajustes.
 2. Abre una práctica de cualquiera de las cuatro asignaturas. En Ajustes del ejercicio elige **Experto**, desactiva las opciones de selección y empieza una ronda nueva.
 3. Escribe una respuesta y pulsa «Comprobar». Durante la petición se muestra «Evaluando…». Cuando la nota es inferior a 100, la corrección de JARVIS muestra cada error u omisión en rojo y explica por qué falla y cómo comprobar la corrección. En Matemáticas, la nota numérica se calcula localmente y la IA explica el error.
-4. Si el proveedor no responde, la clave falta o la evaluación no es válida, el ejercicio aplica la corrección local. En ambos casos se aprueba con 75 o más y se mantienen los 10 segundos de repaso tras suspender.
+4. Si el proveedor no responde, la clave falta o la evaluación no es válida, el ejercicio aplica la corrección local. Se aprueba con 75 o más. Si la nota es inferior a 100, «Siguiente» se habilita tras 10 segundos con la corrección visible.
 
 | Caso | Resultado esperado |
 | --- | --- |

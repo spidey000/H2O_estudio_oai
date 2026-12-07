@@ -972,10 +972,16 @@ function checkMathDeadline(round) {
   }
 }
 
+function needsAnswerReview(round) {
+  if (round?.status === 'wrong') return true;
+  const score = round?.attempts.at(-1)?.score;
+  return round?.status === 'correct' && Number.isInteger(score) && score < 100;
+}
+
 function resumeRound() {
   const round = currentRound();
   if (!round || document.hidden || selectors.dialog.open || menuOpen || pendingExpert?.round === round) return;
-  if (round.status === 'wrong') {
+  if (needsAnswerReview(round)) {
     const id = round.attempts.at(-1)?.id;
     if (!correction || correction.id !== id) correction = { id, remaining: ANSWER_REVIEW_MS, since: null };
     correction.since ??= performance.now();
@@ -991,7 +997,7 @@ function resumeRound() {
 }
 
 function correctionTime(round) {
-  if (round?.status !== 'wrong') return 0;
+  if (!needsAnswerReview(round)) return 0;
   if (!correction || correction.id !== round.attempts.at(-1)?.id) return ANSWER_REVIEW_MS;
   const elapsed = correction.since === null ? 0 : performance.now() - correction.since;
   return Math.max(0, correction.remaining - elapsed);
@@ -1081,7 +1087,8 @@ function renderExercise() {
 function drawQuestion({ focus = false } = {}) {
   const round = currentRound();
   if (!round || round.status === 'complete') return;
-  if (round.status === 'wrong') resumeRound();
+  const reviewingAnswer = needsAnswerReview(round);
+  if (reviewingAnswer) resumeRound();
   if (isTextMode(round.mode)) {
     const panel = document.querySelector('#game-panel');
     if (!panel) return;
@@ -1097,10 +1104,10 @@ function drawQuestion({ focus = false } = {}) {
     panel.dataset.item = item.id;
     const transcript = panel.querySelector('.english-transcript');
     if (transcriptOpen && transcript) transcript.open = true;
-    if (round.status === 'wrong') paintCorrection(round);
+    if (reviewingAnswer) paintCorrection(round);
     if (focus) {
       if (!isQuestion) panel.querySelector('.english-feedback').scrollIntoView({ block: 'nearest', behavior: 'instant' });
-      panel.querySelector(isQuestion ? '#english-prompt' : round.status === 'wrong' ? '.english-feedback' : '[data-action="next"]')?.focus({ preventScroll: true });
+      panel.querySelector(isQuestion ? '#english-prompt' : reviewingAnswer ? '.english-feedback' : '[data-action="next"]')?.focus({ preventScroll: true });
     }
     return;
   }
@@ -1115,7 +1122,7 @@ function drawQuestion({ focus = false } = {}) {
   paintMathCountdown(round);
   updateMathCard({ round, prompt, left, right, timedOut: round.elapsed === mathTimeLimit(round.settings) }, icon);
   if (pendingExpert?.round === round) lockExpertAnswer();
-  if (round.status === 'wrong') paintCorrection(round);
+  if (reviewingAnswer) paintCorrection(round);
   if (focus) {
     if ((round.status === 'wrong' || round.status === 'correct' && !round.advanceAt) && !menuOpen && !selectors.dialog.open && !document.hidden) {
       const feedback = document.querySelector('#feedback');
@@ -1148,7 +1155,7 @@ function advanceRound(round) {
 function nextQuestion(focus = true) {
   const round = currentRound();
   if (!round || !['correct', 'wrong'].includes(round.status)) return;
-  if (round.status === 'wrong' && (document.hidden || menuOpen || selectors.dialog.open || correctionTime(round) > 0)) return;
+  if (needsAnswerReview(round) && (document.hidden || menuOpen || selectors.dialog.open || correctionTime(round) > 0)) return;
   englishAudio.pause();
   advanceRound(round);
   if (isTextMode(round.mode)) window.scrollTo({ top: 0, behavior: 'instant' });
@@ -2013,7 +2020,7 @@ setInterval(() => {
   const round = currentRound();
   const elapsed = document.querySelector('#elapsed');
   if (elapsed && round?.status === 'question') elapsed.textContent = duration(activeTime(round));
-  if (round?.status === 'wrong') paintCorrection(round);
+  if (needsAnswerReview(round)) paintCorrection(round);
 }, 250);
 // Reloading a review route must never create a live round for Hugo.
 const previousReviewOrigin = history.state?.reviewOrigin;
