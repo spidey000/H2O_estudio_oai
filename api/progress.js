@@ -10,6 +10,7 @@ import { mergeRunnerRecords, runnerRecord } from '../public/runner-family.js';
 import { ENGLISH_ACTIVITIES, validEnglishAnswer } from '../public/english.js';
 import { STUDY_ACTIVITIES, studyActivity, textItem } from '../public/curriculum.js';
 import { isWrittenQuestion, validWrittenDraft } from '../public/written-answers.js';
+import { preserveExpertGrade, previewDeepSeekKey } from '../lib/expert-evaluation.js';
 
 const pageSize = 1000;
 const maxExercises = TABLES.length * 2 + 2 + Object.keys(ENGLISH_ACTIVITIES).length + Object.keys(STUDY_ACTIVITIES).length;
@@ -22,6 +23,7 @@ const emptyState = () => ({ entries: [], rounds: {}, settings: {} });
 export const HUGO_PATH = 'progress/v2/hugo.json';
 const simulationPath = 'progress/test/fixture.json';
 const uuid = /^[a-f0-9-]{36}$/;
+const cleanStudyAttempt = attempt => preserveExpertGrade(attempt, cleanAttempt(attempt), previewDeepSeekKey(process.env));
 
 function responseError(status, code, message, retry = 0) {
   return Object.assign(new Error(message), { status, code, retry });
@@ -140,7 +142,7 @@ function cleanRound(value, exercise, key) {
     questions = value.questions.map(q => ({ table: q.table ?? table, factor: q.factor, flipped: q.flipped, level: [1, 2, 3].includes(q.level) ? q.level : level }));
   }
   return { id, table, mode, index, status, elapsed, draft, updated, level, questions, settings: config,
-    attempts: value.attempts.map(cleanAttempt), review: value.review === true,
+    attempts: value.attempts.map(cleanStudyAttempt), review: value.review === true,
     ...(exercise.lesson ? { lesson: exercise.lesson } : {}),
     ...(mode === 'mixed' ? { tables: config.tables } : {}),
     ...(Number.isSafeInteger(advanceAt) ? { advanceAt } : {}) };
@@ -238,7 +240,7 @@ function mergeProfile(state, updates) {
       }
       entries.set(entry.id, { ...accepted, at: entry.at });
     } else {
-      entries.set(entry.id, cleanAttempt(entry));
+      entries.set(entry.id, cleanStudyAttempt(entry));
     }
     changed = true;
   }

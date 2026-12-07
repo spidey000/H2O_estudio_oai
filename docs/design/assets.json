@@ -59,6 +59,22 @@
       "height": 844
     },
     {
+      "path": "captures/experto-ia-preview/correccion-ia-simulada-390.png",
+      "role": "original-mobile-capture",
+      "bytes": 175461,
+      "sha256": "1c02075de2f87f9fd2cfdcb61ddfc67fbe3d8e2a8ea57a28c4007370e7680360",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/experto-ia-preview/correccion-local-320.png",
+      "role": "original-mobile-capture",
+      "bytes": 130464,
+      "sha256": "22153316ce90480b79ab9aa059a0ee0f2ce63e282f214d7a48b8a319fdf06993",
+      "width": 320,
+      "height": 844
+    },
+    {
       "path": "captures/stark-aeace35/01-inicio.jpg",
       "role": "original-mobile-capture",
       "bytes": 90974,

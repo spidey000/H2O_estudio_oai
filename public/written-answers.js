@@ -4,6 +4,7 @@ export const WRITTEN_LIMIT = 280;
 export const WRITTEN_PASS = 75;
 
 export const isWrittenQuestion = (mode, item) => item?.level === 3 && !mode.startsWith('exam-');
+export const isAiExpertSubject = subject => subject === 'lengua' || subject === 'ciencias';
 export const validWrittenDraft = value => typeof value === 'string' && value.length <= WRITTEN_LIMIT;
 export const validWrittenAnswer = value => validWrittenDraft(value) && Boolean(value.trim());
 
