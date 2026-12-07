@@ -20,7 +20,7 @@ Los tres niveles trabajan la misma habilidad. En Inicial, Hugo reconoce una pist
 | **Lengua. Revisar una nota de Pepper.** | Localiza una palabra con tilde en una frase corta. | Elige dónde se escribe la tilde al completar un aviso. | Aplica la regla a una palabra que Hugo todavía no ha visto y compara dos grafías cercanas. |
 | **Inglés. Ordenar el inventario del dormitorio.** | Reconoce `bed`, `desk` y `rug` en mensajes breves. | Usa una pista en castellano para elegir `on`, `under` o `next to`. | Ordena o contesta una frase breve que sitúe un objeto respecto a otros dos. |
 
-En Inglés, las historias, lecturas largas, narraciones e instrucciones se escriben en castellano. Usa el inglés para palabras, frases y diálogos breves que Hugo pueda practicar. Vincula cada audio con su transcripción y comprueba su idioma. En Ciencias, revisa los hechos y las inferencias. En Lengua, revisa la ortografía y los signos. En Matemáticas, comprueba los datos y la operación de cada problema.
+En Inglés, las historias, lecturas largas, narraciones e instrucciones se escriben en castellano. Usa el inglés para palabras, frases y diálogos breves que Hugo pueda practicar. Locuta en inglés británico y a ritmo lento. Genera el audio desde el texto visible y léelo completo en la corrección, rellenando el hueco si lo hay. Las lecturas en castellano usan una voz de España. [Generación y comprobación de audios](#audios-de-inglés) En Ciencias, revisa los hechos y las inferencias. En Lengua, revisa la ortografía y los signos. En Matemáticas, comprueba los datos y la operación de cada problema.
 
 ## Aplica las mismas medallas en las cuatro asignaturas
 
@@ -41,3 +41,16 @@ En Inglés, las historias, lecturas largas, narraciones e instrucciones se escri
 Conserva el ID, nivel y significado de las respuestas de las preguntas publicadas. El historial guarda selecciones por índice y órdenes de palabras, así que conserva el orden de las opciones y de los bloques de palabras en preguntas existentes. Para añadir variedad, agrega preguntas con IDs nuevos.
 
 Ejecuta `npm run check` y `node scripts/check-design.mjs`. En móvil, usa un perfil aislado y comprueba tres momentos. Después de la primera ronda se ve lo que falta. Al ganar una medalla de ejercicio, ese ejercicio puede continuar en el siguiente nivel. Al ganar el mismo nivel en todos los ejercicios, aparece la medalla de la lección, y con la tercera queda completada. Comprueba también que se conserva el avance al abrir una sesión nueva. Usa [capturas reales de la app](design/variants/06-water-medals.md#capturas-reales-vigentes) para contrastar la presentación.
+
+
+## Audios de Inglés
+
+El catálogo contiene el texto que se oye. `node scripts/lesson-audio.mjs` comprueba la correspondencia de preguntas, transcripciones, soluciones y lecturas con sus MP3. En una pregunta de escucha, el modelo reproduce el mensaje original y la traducción explica su significado en castellano.
+
+Para regenerar los clips, usa Piper y FFmpeg. Configura los modelos `en_GB-northern_english_male-medium` (OpenSLR 83, CC BY-SA 4.0) y `es_ES-davefx-medium` (CC0), cada uno con su fichero `.onnx.json`. [Modelo británico](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/northern_english_male/medium) · [Modelo castellano](https://huggingface.co/rhasspy/piper-voices/tree/main/es/es_ES/davefx/medium)
+
+```bash
+python scripts/build-lesson-audio.py --british-model /ruta/voz-británica.onnx --spanish-model /ruta/voz-castellana.onnx --output /ruta/temporal/audio
+```
+
+Sustituye el conjunto de MP3 de `public/assets/english/` con la salida comprobada y actualiza la versión de su URL en `playEnglishAudio` cuando cambien los clips. Ejecuta `npm run check` y escucha ejemplos de pregunta, corrección y lectura en el navegador.

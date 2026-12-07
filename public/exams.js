@@ -45,7 +45,6 @@ const demonstrativeTip = 'Usa This is con una cosa y These are con varias.';
 const possessiveTip = 'My significa «mi» o «mis». Our significa «nuestro» o «nuestros». Sirven tanto para una cosa como para varias.';
 const labels = ['Reconoce uno y varios', 'Decide de quién es', 'Escucha el inventario', 'Construye el mensaje', 'Simulacro'];
 
-export const EXAM_AUDIO = [];
 function choices(labels, lang) {
   return labels.map(label => ({ label, ...(lang ? { lang } : {}) }));
 }
@@ -57,7 +56,6 @@ function complete(id, [prompt, clue, answer, first, second], tip) {
 function listen(id, [prompt, translation, ...wrong]) {
   const speaker = Number(id) % 2 ? 'JARVIS' : 'Tony Stark';
   const audio = `exam-bedroom-l2-${id}`;
-  EXAM_AUDIO.push({ name: audio, text: prompt, voice: speaker });
   return { id, prompt, translation, audio, reply: audio, speaker, choices: choices([translation, ...wrong], 'es'), correct: 0,
     solution: prompt, tip: demonstrativeTip + ' ' + possessiveTip };
 }
@@ -102,7 +100,10 @@ export const EXAMS = [{ id: examId, title: 'Bedroom · Lección 2', subject: 'In
 
 export const EXAM_ACTIVITIES = Object.fromEntries(EXAMS.flatMap(exam => exam.stages.map(stage => [stage.mode, {
   ...stage, lesson: exam.lesson, subject: 'ingles', exam: exam.id, description: stage.detail,
-  bank: stage.bank.map(card => ({ ...card, level: stage.level, listening: Boolean(card.audio), speaker: card.speaker ?? 'JARVIS' }))
+  bank: stage.bank.map(card => ({
+    ...card, level: stage.level, listening: Boolean(card.audio), speaker: card.speaker ?? 'JARVIS',
+    reply: card.reply ?? `${stage.mode}-answer-${card.id}`
+  }))
 }])));
 
 export const examPath = (exam, stage) => `#/examenes/${exam.id}${stage ? '/' + stage.id : ''}`;

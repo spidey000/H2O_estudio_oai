@@ -191,7 +191,6 @@ const bedroom = [
 
 export const UNIT_LESSONS = {};
 export const UNIT_ACTIVITIES = {};
-export const UNIT_AUDIO = [];
 
 const vocabulary = {
   animals: ['This is a frog.', 'This is a parrot.', 'It is a dolphin.', 'This is a scorpion.', 'It is a snake.', 'It is a lizard.', 'It is a butterfly.', 'This is a worm.', 'This is a dog.'],
@@ -248,7 +247,6 @@ const unitClips = new Map();
 function audioFor(id, text, speaker, reuse = false) {
   const key = `${speaker}|${text}`;
   if (reuse && unitClips.has(key)) return unitClips.get(key);
-  UNIT_AUDIO.push({ name: id, text, voice: speaker });
   unitClips.set(key, id);
   return id;
 }
@@ -302,8 +300,8 @@ for (const [unit, definitions] of [['Animals', animals], ['Bedroom', bedroom], [
       const notes = practiceNotes?.[index];
       const [clue, prompt] = Array.isArray(question) ? question : [undefined, question];
       const passage = practicePassage(id, localIndex) ? meaning : undefined;
-      const solution = notes ? line : answer;
-      const practiceReply = notes ? audio : audioFor(`${stem}-answer`, solution, speaker, added);
+      const solution = prompt.includes('___') ? prompt.replace('___', answer) : answer;
+      const practiceReply = notes && solution === line ? audio : audioFor(`${stem}-answer`, solution, speaker, added);
       banks[1].push({ ...common, prompt, promptLang: Array.isArray(question) || notes ? 'en' : 'es', solution, reply: practiceReply, correct: 0,
         choices: [answer, ...wrong].map(label => ({ label })),
         tip: practiceTips[id] ?? (passage ? 'Busca el detalle que confirma esta respuesta en el mensaje.' : 'Vuelve a leer la pista y relaciona el significado con la respuesta.'),

@@ -74,14 +74,15 @@ export function renderExamPath(exam, attempts, rounds, icon, reviewing = false) 
   <p class="mission-module-note">${reviewing ? 'Puedes revisar todas las etapas.' : 'Supera una etapa para abrir la siguiente.'}</p>`;
 }
 
-export function renderSimulationAnswers(round, itemFor) {
+export function renderSimulationAnswers(round, itemFor, icon) {
   return `<section class="exam-corrections section-block"><h3>Corrección del simulacro</h3><ol>
     ${round.attempts.map(attempt => {
       const item = itemFor(round.mode, attempt.item);
       const lang = item.listening ? 'es' : 'en';
       return `<li><strong class="${attempt.correct ? 'correct' : 'wrong'}">${attempt.correct ? 'Acierto' : 'Para repasar'}</strong>
         <p>Tu respuesta <span lang="${lang}">${describeEnglishAnswer(item, attempt.answer)}</span></p>
-        <p>Modelo <b lang="en">${item.solution}</b></p>
+        <p>Modelo <b lang="en-GB">${item.solution}</b></p>
+        <button class="button secondary compact" type="button" data-action="english-audio" data-value="${item.reply}">${icon('volume', 17)} Escuchar respuesta</button>
         ${item.translation ? `<p>${item.translation}</p>` : ''}
         ${!attempt.correct && item.tip ? `<p>${item.tip}</p>` : ''}
       </li>`;

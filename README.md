@@ -35,11 +35,11 @@ El **nivel global** del perfil se basa en los puntos acumulados por aciertos. Un
 
 La [guía común de misiones Stark](docs/CREAR_MISIONES_STARK.md) explica cómo ampliar el contenido y da ejemplos de los tres niveles de cada asignatura. Las instrucciones para agentes están en [AGENTS.md](AGENTS.md) y en el [skill de ejercicios Stark](.agents/skills/ejercicios-stark/SKILL.md).
 
-Los audios de JARVIS usan la voz del conjunto [OpenSLR 83](https://www.openslr.org/83/), de Google y Demirsahin y colaboradores, bajo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+La voz británica de las lecciones de Inglés se entrenó con el conjunto OpenSLR 83, de Google y Demirsahin y colaboradores, bajo CC BY-SA 4.0. [Conjunto de voz](https://www.openslr.org/83/) · [Licencia](https://creativecommons.org/licenses/by-sa/4.0/) · [Modelos y generación de audios](docs/CREAR_MISIONES_STARK.md#audios-de-inglés)
 
 ## Cómo se diseñó la lección de inglés
 
-La práctica combina tareas comunicativas y repaso espaciado. Las unidades abren con un ejemplo breve y conectan la gramática con una misión, como interpretar un mensaje desde Laguna o seguir las pistas de un visitante de la torre. Los relatos breves tienen el mismo texto que el audio. Hugo puede escuchar, leer, responder, ordenar frases y usar el inglés en una mini misión oral o escrita.
+La práctica combina tareas comunicativas y repaso espaciado. Las unidades abren con un ejemplo breve y conectan la gramática con una misión, como interpretar un mensaje desde Laguna o seguir las pistas de un visitante de la torre. Los clips en inglés usan una voz británica y un ritmo lento por defecto. Los relatos en castellano usan una voz de España. El audio de cada pregunta, modelo o relato se genera desde el mismo texto que aparece en pantalla. Hugo puede escuchar, leer, responder, ordenar frases y usar el inglés en una mini misión oral o escrita.
 
 Cada ejercicio ofrece corrección tras responder y permite repasar errores. Las rondas de Inglés tienen el cronómetro visual apagado por defecto. El historial programa repasos al cabo de 1, 3, 7 y 14 días. Los errores vuelven al primer intervalo y los aciertos adelantados no saltan etapas. Estos intervalos son una elección de diseño de la web. El metaanálisis respalda espaciar la práctica y encuentra resultados equivalentes, en promedio, para intervalos iguales y crecientes.
 

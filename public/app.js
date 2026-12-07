@@ -1055,7 +1055,7 @@ function renderExercise() {
         <a class="button ${anotherRound ? 'secondary' : 'primary'}" href="${backPath}">${backLabel}</a>
       </div>
       <a class="text-link" href="${historyPath}">Ver historial del ejercicio</a>
-    </div>${simulation ? renderSimulationAnswers(round, textItem) : ''}</section>`;
+    </div>${simulation ? renderSimulationAnswers(round, textItem, icon) : ''}</section>`;
   }
   if (text) {
     return `<section class="game-layout english-layout mission-training${lesson && lesson.subject !== 'ingles' ? ' science-training' : ''}">
@@ -1224,6 +1224,7 @@ function submitEnglishAnswer() {
   const id = round.questions[round.index];
   const item = textItem(round.mode, id);
   if (!validEnglishAnswer(item, round.draft)) return;
+  englishAudio.pause();
   saveAttempt(round, {
     subject: studyActivity(round.mode)?.subject ?? 'ingles', lesson: round.lesson, item: id, level: item.level,
     answer: round.draft, correct: correctEnglishAnswer(item, round.draft)
@@ -1233,7 +1234,7 @@ function submitEnglishAnswer() {
 }
 
 function playEnglishAudio(clip) {
-  englishAudio.src = `/assets/english/${clip}.mp3`;
+  englishAudio.src = `/assets/english/${clip}.mp3?v=british-slow-1`;
   englishAudio.playbackRate = currentRound()?.settings.audioRate ?? 1;
   englishAudio.play().catch(error => {
     if (error.name === 'AbortError') return;
@@ -1484,7 +1485,7 @@ function renderExerciseSettings(mode, table) {
         <label class="settings-count">Número de preguntas<select name="count">${opts(examActivity ? [examActivity.count] : english ? (isCoreEnglishMode(mode) ? [4, 6, 8] : [2, 3]) : [5, 10, 15, 20, 25, 30], config.count)}</select></label>
         ${english ? `<label>Orden de preguntas<select name="order"><option value="random" ${config.order === 'random' ? 'selected' : ''}>Al azar</option><option value="ordered" ${config.order === 'ordered' ? 'selected' : ''}>En orden</option></select></label>` : ''}
         ${isEnglishMode(mode) ? `<label>Velocidad del audio<select name="audioRate">
-          ${[[.75, 'Lenta'], [1, 'Normal'], [1.15, 'Rápida']].map(([value, name]) => `<option value="${value}" ${(config.audioRate ?? 1) === value ? 'selected' : ''}>${name}</option>`).join('')}
+          ${[[.75, 'Muy lenta'], [1, 'Lenta'], [1.15, 'Un poco más rápida']].map(([value, name]) => `<option value="${value}" ${(config.audioRate ?? 1) === value ? 'selected' : ''}>${name}</option>`).join('')}
         </select></label>` : ''}
         ${difficulty}
         ${english ? '' : `<label>Desde<select name="min">${opts(TABLES, config.min)}</select></label>
@@ -1667,6 +1668,7 @@ document.addEventListener('click', async event => {
     document.querySelector(`[data-action="math-tab"][data-value="${value}"]`)?.focus();
   }
   if (action === 'lesson-tab') {
+    if (value !== 'learn') englishAudio.pause();
     const tabs = document.querySelector('[data-lesson-tabs]');
     for (const button of tabs.querySelectorAll('[data-action="lesson-tab"]')) button.setAttribute('aria-pressed', String(button.dataset.value === value));
     for (const panel of tabs.querySelectorAll('[data-lesson-panel]')) panel.hidden = panel.dataset.lessonPanel !== value;

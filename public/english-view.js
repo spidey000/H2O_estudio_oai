@@ -115,14 +115,14 @@ export function renderEnglishQuestion(item, round, icon, lesson, activity) {
     ${item.passage ? `<blockquote class="english-passage" lang="es">${item.passage}</blockquote>` : ''}
     ${sentence && !listening && language !== 'es' ? `<p class="english-sentence" lang="${item.promptLang ?? language}">${sentence}</p>` : ''}
     ${audio}
-    ${listening && !simulation ? `<details class="english-transcript"><summary>${icon('list',21)} Leer la transcripción en inglés ${icon('down',18)}</summary><p lang="en">${item.prompt}</p></details>` : ''}
+    ${listening && !simulation ? `<details class="english-transcript"><summary>${icon('list',21)} Leer la transcripción en inglés ${icon('down',18)}</summary><p lang="en-GB">${item.prompt}</p></details>` : ''}
     ${status === 'question' && settings?.hints !== false && !listening && !simulation ? `<details class="english-transcript study-hint"><summary>${icon('bulb',19)} Ver ayuda</summary><p>${lesson?.guide[0] ?? (mode === 'order' ? 'En las preguntas de sí o no, coloca am, is o are delante del sujeto.' : 'Con I usa am. Con he, she o it, usa is. Con you, we o they, usa are.')}</p>${workedAudio}</details>` : ''}`;
   return `${briefing(`<div class="mission-prompt${listening ? ' listening-prompt' : ''}${fillBlank ? ' fill-blank-prompt' : ''}">${prompt}</div>`)}
     ${item.words ? wordControls(item, draft, status) : choiceControls(item, draft, status, language, round)}
     ${status === 'question' ? `<button type="button" class="button primary english-check" data-action="english-check" ${checkable ? '' : 'disabled'}>${icon('check', 18)} ${simulation ? 'Guardar respuesta' : 'Comprobar'}</button>` : `
       <div class="english-feedback" role="status" tabindex="-1">
         <strong class="${status === 'correct' ? 'correct' : 'wrong'}">${status === 'correct' ? '¡Correcto, Hugo!' : 'Revisa este modelo'}</strong>
-        <p class="english-solution" lang="${language}">${item.solution}</p>
+        <p class="english-solution" lang="${language === 'en' ? 'en-GB' : language}">${item.solution}</p>
         ${item.translation ? `<p>En español: ${item.translation}</p>` : ''}
         ${settings?.explanations !== false && item.tip ? `<p>${item.tip}</p>` : ''}
         ${item.reply ? `<button class="button secondary compact" type="button" data-action="english-audio" data-value="${listening ? item.audio : item.reply}">${icon('volume', 17)} ${listening ? 'Volver a escuchar el mensaje' : 'Escuchar respuesta'}</button>` : ''}

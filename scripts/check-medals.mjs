@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
 import { LESSONS, STUDY_DEFAULTS, studyActivity } from '../public/curriculum.js';
 import { ENGLISH_BANK, correctEnglishAnswer } from '../public/english.js';
-import { UNIT_AUDIO } from '../public/english-units.js';
 import { createRound, exerciseProgress, EXERCISES, lessonProgress, LEVELS, MEDAL_QUESTIONS, SUBJECTS, TABLES } from '../public/model.js';
 
 function historyRound(itemIds, fields, { roundSize = itemIds.length, legacy = false } = {}) {
@@ -64,7 +62,4 @@ for (const lesson of SUBJECTS.flatMap(subject => subject.lessons).filter(lesson 
     }
   }
 }
-for (const clip of UNIT_AUDIO) {
-  assert.ok(existsSync(new URL(`../public/assets/english/${clip.name}.mp3`, import.meta.url)), clip.name);
-}
-console.log('Seis preguntas diferentes por nivel, audios, rondas históricas y medallas verificadas.');
+console.log('Seis preguntas diferentes por nivel, rondas históricas y medallas verificadas.');
