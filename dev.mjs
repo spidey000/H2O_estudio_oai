@@ -10,7 +10,7 @@ import { SimulatedBlob } from './lib/progress-storage.js';
 const started = Date.now();
 const clockRate = Number(process.env.H2O_DEV_CLOCK_RATE ?? 1);
 const progress = createProgressHandler({
-  storage: new SimulatedBlob(), code: 'local-fixture',
+  storage: new SimulatedBlob(), code: 'local-fixture', adminCode: 'prueba-medallas',
   limits: { target: 20, preventive: 30, critical: 40, limit: 50 },
   now: () => started + Math.round((Date.now() - started) * clockRate)
 });

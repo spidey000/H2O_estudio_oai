@@ -1,4 +1,5 @@
 import { newerRound } from './sync-conflicts.js';
+import { mergeMedalEdits } from './medal-edits.js';
 
 export const PROFILE = 'hugo';
 export const SCHEMA = 1;
@@ -22,6 +23,7 @@ export function batchOperations(operations) {
       entries: [...body.entries, ...(data.entries ?? [])],
       rounds: { ...body.rounds },
       settings: { ...body.settings },
+      ...(data.medals ? { medals: mergeMedalEdits(body.medals, data.medals) } : {}),
       runnerCheckpoints: [...body.runnerCheckpoints],
       runnerResults: [...body.runnerResults]
     };

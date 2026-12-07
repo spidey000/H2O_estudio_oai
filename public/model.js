@@ -65,11 +65,11 @@ function questionGroup(values, random, previous) {
   return group;
 }
 
-export function createRound(table, mode, settings, reviewItems, history = [], { preview = false } = {}) {
+export function createRound(table, mode, settings, reviewItems, history = [], { preview = false, medals } = {}) {
   const english = Object.hasOwn(ENGLISH_ACTIVITIES, mode);
   const activity = studyActivity(mode);
   const lesson = english ? ENGLISH_LESSON.id : activity?.lesson;
-  const unlocked = activity?.exam ? activity.level : mode === 'mixed' ? 1 : exerciseProgress(history, lesson ?? table, mode).level;
+  const unlocked = activity?.exam ? activity.level : mode === 'mixed' ? 1 : exerciseProgress(history, lesson ?? table, mode, medals).level;
   const configuredLevel = Number(settings.difficulty);
   const selectedLevel = configuredLevel >= 1 && configuredLevel <= LEVELS.length && Number.isInteger(configuredLevel);
   const level = activity?.exam || !selectedLevel ? unlocked : Math.min(preview ? LEVELS.length : unlocked, configuredLevel);
@@ -95,15 +95,17 @@ export function createRound(table, mode, settings, reviewItems, history = [], { 
   if (!tables.length) throw new RangeError('Elige al menos una tabla.');
   const count = Math.max(settings.count, tables.length);
   const factors = TABLES.filter(value => value >= settings.min && value <= settings.max);
+  const adjustment = medals?.[exerciseKey(table, mode)];
+  const cutoff = adjustment?.level != null ? adjustment.updated : 0;
   const mastered = new Set(mixed ? [] : history
-    .filter(entry => entry.correct && entry.table === table && entry.mode === mode && (entry.level ?? 1) === level)
+    .filter(entry => (!cutoff || entry.at > cutoff) && entry.correct && entry.table === table && entry.mode === mode && (entry.level ?? 1) === level)
     .map(entry => entry.factor));
   const tableOrder = [];
   while (tableOrder.length < count) {
     tableOrder.push(...questionGroup(tables, true, tableOrder.at(-1)));
   }
   const decks = new Map(tables.map(value => [value, {
-    factors: [], previous: undefined, level: mixed && !(preview && selectedLevel) ? lessonProgress(history, value).level : level
+    factors: [], previous: undefined, level: mixed && !(preview && selectedLevel) ? lessonProgress(history, value, medals).level : level
   }]));
   const questions = tableOrder.slice(0, count).map(value => {
     const deck = decks.get(value);
@@ -242,7 +244,9 @@ function activeStage(stages) {
   return { ...(stages.find(stage => !stage.passed) ?? stages.at(-1)), stages, finished: stages.every(stage => stage.passed) };
 }
 
-function progressForExercise(attempts, mode) {
+function progressForExercise(attempts, mode, adjustment) {
+  const manual = adjustment?.level != null;
+  if (manual) attempts = attempts.filter(entry => entry.at > adjustment.updated);
   const activity = studyActivity(mode);
   const bank = activity?.bank ?? ENGLISH_BANK[mode];
   const legacyRoundSize = bank ? activity ? 3 : 4 : 5;
@@ -263,20 +267,23 @@ function progressForExercise(attempts, mode) {
       const { answers, size } = rounds.get(entry.round);
       return answers.size >= (size ?? legacyRoundSize);
     }).map(entry => entry.round)).size;
-    return { label, level, distinct, rounds: completedRounds, target, passed: distinct >= target && completedRounds >= MEDAL_ROUNDS };
+    const awarded = manual && level <= adjustment.level;
+    return { label, level, distinct, rounds: completedRounds, target, awarded,
+      passed: awarded || distinct >= target && completedRounds >= MEDAL_ROUNDS };
   });
   return activeStage(stages);
 }
 
-export function exerciseProgress(attempts, lesson, mode) {
-  return progressForExercise(lessonAttempts(attempts, lesson).filter(entry => entry.mode === mode), mode);
+export function exerciseProgress(attempts, lesson, mode, medals = {}) {
+  return progressForExercise(lessonAttempts(attempts, lesson).filter(entry => entry.mode === mode), mode, medals[exerciseKey(lesson, mode)]);
 }
 
-export function lessonProgress(attempts, lesson) {
+export function lessonProgress(attempts, lesson, medals = {}) {
   const relevant = lessonAttempts(attempts, lesson);
   const modes = typeof lesson === 'number' ? MATH_SUBJECT.lessons[lesson - 1].modes
     : lesson === ENGLISH_LESSON.id ? Object.keys(ENGLISH_ACTIVITIES) : LESSONS[lesson].modes;
-  const exercises = Object.fromEntries(modes.map(mode => [mode, progressForExercise(relevant.filter(entry => entry.mode === mode), mode)]));
+  const exercises = Object.fromEntries(modes.map(mode => [mode,
+    progressForExercise(relevant.filter(entry => entry.mode === mode), mode, medals[exerciseKey(lesson, mode)])]));
   const stages = LEVELS.map((label, index) => {
     const completed = modes.filter(mode => exercises[mode].stages[index].passed).length;
     return { label, level: index + 1, completed, target: modes.length, passed: completed === modes.length };
