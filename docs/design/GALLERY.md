@@ -45,7 +45,7 @@ Capturas en Chromium con datos de prueba. El editor concede la medalla Inicial a
 
 ### Ajustes, exámenes y Carrera
 
-- [Ajustes](captures/stark-aeace35/03-ajustes.jpg) · [Modo Administrador](captures/stark-aeace35/17-administrador.jpg)
+- [Ajustes](captures/stark-aeace35/03-ajustes.jpg) · [Modo Administrador](captures/admin-medallas/ajustes-admin-390.png)
 - [Exámenes](captures/stark-aeace35/12-examenes.jpg) · [Recorrido por etapas](captures/stark-aeace35/13-recorrido.jpg) · [Progreso](captures/stark-aeace35/14-progreso.jpg)
 - Combate cuerpo a cuerpo en Carrera, verificado en Vercel en la revisión `d2b3c64` con perfil aislado. [Vista 3D a 390 px](captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-390.jpg) · [Vista simplificada a 320 px](captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-320.jpg) · [Ficha de Carrera](screens/18-carrera-refuerzos.md)
 

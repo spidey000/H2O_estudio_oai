@@ -1,6 +1,6 @@
 # 17 · Modo administrador
 
-[Vista de práctica](../captures/stark-aeace35/17-administrador.jpg) · [Galería actual](../GALLERY.md#capturas-vigentes)
+[Vista de práctica](../captures/admin-medallas/ajustes-admin-390.png) · [Galería actual](../GALLERY.md#capturas-vigentes)
 
 | Campo | Valor |
 | --- | --- |
