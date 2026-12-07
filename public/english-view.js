@@ -120,7 +120,7 @@ export function renderEnglishQuestion(item, round, icon, lesson, activity) {
   return `${briefing(`<div class="mission-prompt${listening ? ' listening-prompt' : ''}${fillBlank ? ' fill-blank-prompt' : ''}">${prompt}</div>`)}
     ${item.words ? wordControls(item, draft, status) : choiceControls(item, draft, status, language, round)}
     ${status === 'question' ? `<button type="button" class="button primary english-check" data-action="english-check" ${checkable ? '' : 'disabled'}>${icon('check', 18)} ${simulation ? 'Guardar respuesta' : 'Comprobar'}</button>` : `
-      <div class="english-feedback" role="status">
+      <div class="english-feedback" role="status" tabindex="-1">
         <strong class="${status === 'correct' ? 'correct' : 'wrong'}">${status === 'correct' ? '¡Correcto, Hugo!' : 'Revisa este modelo'}</strong>
         <p class="english-solution" lang="${language}">${item.solution}</p>
         ${item.translation ? `<p>En español: ${item.translation}</p>` : ''}
@@ -129,7 +129,7 @@ export function renderEnglishQuestion(item, round, icon, lesson, activity) {
         ${say ? '<p class="english-say">Repite la frase en voz alta como si hablaras por radio.</p>' : ''}
       </div>
       <div class="english-next-bar">
-        <button class="button primary english-check" type="button" data-action="next">Siguiente</button>
+        <button class="button primary english-check" type="button" data-action="next"><span>Siguiente</span></button>
       </div>`}
   `;
 }

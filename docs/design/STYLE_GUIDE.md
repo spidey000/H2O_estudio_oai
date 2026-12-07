@@ -94,7 +94,7 @@ La práctica matemática ya dispone de `renderMathPractice`, `updateMathProgress
 
 Conserva la cuadrícula 1–3, 4–6, 7–9 y una última fila con 0 de doble ancho y borrar. El campo mantiene etiqueta, `inputmode="none"` y `readonly`, con entrada controlada. Comprueba que tocarlo no abre el teclado del sistema; evita autofocus que lo active. Mantén números, teclado numérico, Backspace y Enter mediante teclado físico, limitados al ejercicio activo. **0 es una respuesta; vacío es ausencia de respuesta.**
 
-Representa los estados que implemente el controlador: vacío, respuesta preparada, corrección, acierto, error o fin, según corresponda. Evita registros y envíos duplicados. Conserva el mecanismo actual de avance, sin introducir avance automático ni modificar duraciones por razones visuales. «Siguiente» solo corresponde cuando la actividad ya lo utiliza. Al terminar, reutiliza el resumen existente si lo hay.
+Representa los estados que implemente el controlador: vacío, respuesta preparada, corrección, acierto, error o fin, según corresponda. Evita registros y envíos duplicados. Conserva el mecanismo actual de avance, sin introducir avance automático ni modificar duraciones por razones visuales. «Siguiente» solo corresponde cuando la actividad ya lo utiliza. Tras una respuesta incorrecta, muestra la solución y bloquea el avance durante 10 segundos con la corrección visible. En los ejercicios con «Siguiente», muestra la cuenta atrás en el botón. Al terminar, reutiliza el resumen existente si lo hay.
 
 El tiempo visible, el tiempo de respuesta y la pausa conservan su semántica. No derives reglas de una captura. Los ejercicios de selección y escucha no reciben teclado numérico; los de texto mantienen el método de entrada pertinente.
 

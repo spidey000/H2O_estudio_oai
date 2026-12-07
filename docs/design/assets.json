@@ -3,6 +3,30 @@
   "note": "Inventario de la lámina maestra y las capturas vigentes. Las imágenes de las lecciones se registran en ILLUSTRATIONS.md.",
   "assets": [
     {
+      "path": "captures/correccion-10s/carrera-390.png",
+      "role": "original-mobile-capture",
+      "bytes": 138913,
+      "sha256": "71ceddc2dc4bc8b2f109cd1916f983eb997b07c006e50a2666d561d69deb249b",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/correccion-10s/ciencias-390.png",
+      "role": "original-mobile-capture",
+      "bytes": 148521,
+      "sha256": "7f15b47ea4ce17904a7e8428ffbc683f1b5c1e7bb52d7695fecaa56f19554c44",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/correccion-10s/matematicas-320.png",
+      "role": "original-mobile-capture",
+      "bytes": 179650,
+      "sha256": "2acd30f070420e731936fa5c4ed5b988fa370791b6e6d8dbd8085c9a852bddc1",
+      "width": 320,
+      "height": 844
+    },
+    {
       "path": "captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-320.jpg",
       "role": "verified-deployment-capture",
       "bytes": 55795,

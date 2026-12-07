@@ -50,7 +50,7 @@ Cada ejercicio ofrece corrección tras responder y permite repasar errores. Las 
 
 ## Exámenes
 
-El recorrido de **Bedroom, lección 2** prepara el examen del miércoles 9 de diciembre de 2026. Practica primero el singular y plural, después `my` y `our`, escucha el inventario de la torre y ordena frases. Cada etapa se abre con al menos 4 de 5 aciertos en la anterior. Para superar el simulacro se necesitan 8 de 10 y la corrección aparece al terminar.
+El recorrido de **Bedroom, lección 2** prepara el examen del miércoles 9 de diciembre de 2026. Practica primero el singular y plural, después `my` y `our`, escucha el inventario de la torre y ordena frases. Cada etapa se abre con al menos 4 de 5 aciertos en la anterior. Para superar el simulacro se necesitan 8 de 10. Los errores muestran la solución durante 10 segundos antes de poder seguir. Al terminar se puede consultar la corrección completa.
 
 El progreso se calcula con las rondas consolidadas y las respuestas guardadas en este dispositivo. Los recorridos se definen en `public/exams.js` y cada etapa tiene un identificador de ejercicio propio, de modo que varios exámenes pueden trabajar partes de la misma lección.
 

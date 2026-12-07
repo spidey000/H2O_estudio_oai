@@ -23,6 +23,10 @@ Capturas reales del 6 de diciembre de 2026, tomadas en Chromium sobre una copia 
 | Lengua | [Misiones](captures/stark-aeace35/08-lengua.jpg) | [Lectura y comprensión](captures/stark-aeace35/08-mision-lectura.jpg) |
 | Inglés | [Módulos](captures/stark-aeace35/09-ingles.jpg) | [Bedroom](captures/stark-aeace35/10-bedroom.jpg) · [Informe de Laguna en castellano](captures/stark-aeace35/10-lectura-castellano.jpg) · [Escucha con transcripción abierta](captures/stark-aeace35/11-escucha.jpg) · [Preposiciones](captures/stark-aeace35/19-preposiciones.jpg) · [Escucha de preposiciones](captures/stark-aeace35/20-preposiciones-escucha.jpg) |
 
+### Corrección tras un error
+
+La solución se mantiene visible durante diez segundos antes de avanzar. Capturas del 7 de diciembre de 2026 con perfiles de prueba en Chromium local. [Matemáticas a 320 px](captures/correccion-10s/matematicas-320.png) · [Ciencias en modo Administrador a 390 px](captures/correccion-10s/ciencias-390.png) · [Carrera en vista simplificada a 390 px](captures/correccion-10s/carrera-390.png)
+
 ### Ajustes, exámenes y Carrera
 
 - [Ajustes](captures/stark-aeace35/03-ajustes.jpg) · [Modo Administrador](captures/stark-aeace35/17-administrador.jpg)

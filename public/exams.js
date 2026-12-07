@@ -77,7 +77,7 @@ const stages = [
     bank: radio.map((item, index) => listen(String(index + 1), item)) },
   { id: 'frases', label: labels[3], detail: 'Ordena palabras y di por radio a quién pertenecen los objetos.', kind: 'order', icon: 'list', count: 5, goal: 4, level: 2,
     bank: messages.map((item, index) => order(String(index + 1), item)) },
-  { id: 'simulacro', label: labels[4], detail: 'Mezcla las cuatro destrezas en diez preguntas. La corrección aparece al terminar.', kind: 'simulation', icon: 'trophy', count: 10, goal: 8, level: 3,
+  { id: 'simulacro', label: labels[4], detail: 'Mezcla las cuatro destrezas en diez preguntas. Revisa cada error antes de seguir y consulta todas las respuestas al terminar.', kind: 'simulation', icon: 'trophy', count: 10, goal: 8, level: 3,
     bank: [
       ...[
         ['___ our desk.', 'Shuri señala un escritorio.', 'This is', 'These are', 'This are'],

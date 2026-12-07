@@ -1,6 +1,6 @@
 import { SyncManager } from './sync-manager.js';
 import { mergeAttempts, sameProgress } from './sync-conflicts.js';
-import { DEFAULT_MATH_SECONDS, MAX_MATH_SECONDS, mathTimeLimit, validMathSeconds, TABLES, SUBJECTS, MATH_SUBJECT, EXERCISES, exerciseKey, createRound, summarize, dateKey, streak, validAttempt, exerciseProgress, lessonProgress, LEVELS, MEDAL_ROUNDS, earnedPoints, career, englishReview } from './model.js';
+import { DEFAULT_MATH_SECONDS, MAX_MATH_SECONDS, ANSWER_REVIEW_MS, mathTimeLimit, validMathSeconds, TABLES, SUBJECTS, MATH_SUBJECT, EXERCISES, exerciseKey, createRound, summarize, dateKey, streak, validAttempt, exerciseProgress, lessonProgress, LEVELS, MEDAL_ROUNDS, earnedPoints, career, englishReview } from './model.js';
 import { ENGLISH_ACTIVITIES, ENGLISH_BANK, ENGLISH_DEFAULTS, ENGLISH_LESSON, validEnglishAnswer, correctEnglishAnswer, describeEnglishAnswer } from './english.js';
 import { LESSONS, STUDY_DEFAULTS, studyActivity, textItem } from './curriculum.js';
 import { renderEnglishIntro, renderEnglishQuestion, renderPositionGuide } from './english-view.js';
@@ -91,6 +91,7 @@ let syncState = 'loading';
 let syncDetails;
 let storageReady = false;
 let pauseSince = null;
+let correction;
 let advanceTimer;
 let deadlineTimer;
 let countdownTicker;
@@ -940,6 +941,10 @@ function focusMathAnswer() {
 function pauseRound() {
   clearTimeout(deadlineTimer);
   clearInterval(countdownTicker);
+  if (correction?.since != null) {
+    correction.remaining = Math.max(0, correction.remaining - (performance.now() - correction.since));
+    correction.since = null;
+  }
   const round = currentRound();
   if (round?.status === 'question' && pauseSince !== null) {
     round.elapsed = activeTime(round);
@@ -960,13 +965,37 @@ function checkMathDeadline(round) {
 
 function resumeRound() {
   const round = currentRound();
-  if (round?.status !== 'question' || document.hidden || selectors.dialog.open || menuOpen || pauseSince !== null) return;
+  if (!round || document.hidden || selectors.dialog.open || menuOpen) return;
+  if (round.status === 'wrong') {
+    const id = round.attempts.at(-1)?.id;
+    if (!correction || correction.id !== id) correction = { id, remaining: ANSWER_REVIEW_MS, since: null };
+    correction.since ??= performance.now();
+    return;
+  }
+  if (round.status !== 'question' || pauseSince !== null) return;
   pauseSince = performance.now();
   const limit = isTextMode(round.mode) ? null : mathTimeLimit(round.settings);
   if (limit !== null) {
     deadlineTimer = setTimeout(() => checkMathDeadline(round), limit - activeTime(round));
     countdownTicker = setInterval(() => paintMathCountdown(round), 50);
   }
+}
+
+function correctionTime(round) {
+  if (round?.status !== 'wrong') return 0;
+  if (!correction || correction.id !== round.attempts.at(-1)?.id) return ANSWER_REVIEW_MS;
+  const elapsed = correction.since === null ? 0 : performance.now() - correction.since;
+  return Math.max(0, correction.remaining - elapsed);
+}
+
+function paintCorrection(round) {
+  const button = selectors.view.querySelector('[data-action="next"], #stark-action');
+  if (!button) return;
+  const remaining = Math.ceil(correctionTime(round) / 1000);
+  const label = remaining ? `Siguiente en ${remaining} s` : 'Siguiente';
+  const text = button.querySelector('span');
+  if (text.textContent !== label) text.textContent = label;
+  button.disabled = Boolean(remaining);
 }
 
 function ensureRound() {
@@ -1042,6 +1071,7 @@ function renderExercise() {
 function drawQuestion({ focus = false } = {}) {
   const round = currentRound();
   if (!round || round.status === 'complete') return;
+  if (round.status === 'wrong') resumeRound();
   if (isTextMode(round.mode)) {
     const panel = document.querySelector('#game-panel');
     if (!panel) return;
@@ -1056,9 +1086,10 @@ function drawQuestion({ focus = false } = {}) {
     panel.dataset.item = item.id;
     const transcript = panel.querySelector('.english-transcript');
     if (transcriptOpen && transcript) transcript.open = true;
+    if (round.status === 'wrong') paintCorrection(round);
     if (focus) {
       if (!isQuestion) panel.querySelector('.english-feedback').scrollIntoView({ block: 'nearest', behavior: 'instant' });
-      panel.querySelector(isQuestion ? '#english-prompt' : '[data-action="next"]')?.focus({ preventScroll: true });
+      panel.querySelector(isQuestion ? '#english-prompt' : round.status === 'wrong' ? '.english-feedback' : '[data-action="next"]')?.focus({ preventScroll: true });
     }
     return;
   }
@@ -1072,9 +1103,12 @@ function drawQuestion({ focus = false } = {}) {
   updateMathProgress(round, icon);
   paintMathCountdown(round);
   updateMathCard({ round, prompt, left, right, timedOut: round.elapsed === mathTimeLimit(round.settings) }, icon);
+  if (round.status === 'wrong') paintCorrection(round);
   if (focus) {
     if (round.status === 'wrong' && !menuOpen && !selectors.dialog.open && !document.hidden) {
-      document.querySelector('#stark-action').focus({ preventScroll: true });
+      const feedback = document.querySelector('#feedback');
+      feedback.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      feedback.focus({ preventScroll: true });
     } else {
       focusMathAnswer();
     }
@@ -1090,6 +1124,7 @@ function drawQuestion({ focus = false } = {}) {
 
 function advanceRound(round) {
   clearTimeout(advanceTimer);
+  correction = null;
   round.index++;
   round.draft = isTextMode(round.mode) ? null : '';
   round.elapsed = 0;
@@ -1101,6 +1136,7 @@ function advanceRound(round) {
 function nextQuestion(focus = true) {
   const round = currentRound();
   if (!round || !['correct', 'wrong'].includes(round.status)) return;
+  if (round.status === 'wrong' && (document.hidden || menuOpen || selectors.dialog.open || correctionTime(round) > 0)) return;
   englishAudio.pause();
   advanceRound(round);
   if (isTextMode(round.mode)) window.scrollTo({ top: 0, behavior: 'instant' });
@@ -1133,8 +1169,7 @@ function commitMathAnswer() {
   if (!mathPractice() || selectors.dialog.open || menuOpen) return;
   const round = currentRound();
   if (round.status === 'wrong') {
-    // Comprobar and Siguiente share a button. A rapid second tap must not dismiss the correction.
-    if (Date.now() - round.attempts.at(-1)?.at >= 240) nextQuestion();
+    nextQuestion();
   } else if (round.status === 'question') {
     const limit = mathTimeLimit(round.settings);
     if (round.draft !== '' || (limit !== null && activeTime(round) >= limit)) gradeMathAnswer(round, round.draft);
@@ -1193,7 +1228,7 @@ function submitEnglishAnswer() {
     subject: studyActivity(round.mode)?.subject ?? 'ingles', lesson: round.lesson, item: id, level: item.level,
     answer: round.draft, correct: correctEnglishAnswer(item, round.draft)
   });
-  if (studyActivity(round.mode)?.kind === 'simulation') nextQuestion();
+  if (round.status === 'correct' && studyActivity(round.mode)?.kind === 'simulation') nextQuestion();
   else drawQuestion({ focus: true });
 }
 
@@ -1851,6 +1886,7 @@ setInterval(() => {
   const round = currentRound();
   const elapsed = document.querySelector('#elapsed');
   if (elapsed && round?.status === 'question') elapsed.textContent = duration(activeTime(round));
+  if (round?.status === 'wrong') paintCorrection(round);
 }, 250);
 // Reloading a review route must never create a live round for Hugo.
 const previousReviewOrigin = history.state?.reviewOrigin;

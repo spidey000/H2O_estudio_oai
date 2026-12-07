@@ -20,7 +20,7 @@ function renderPracticeCard() {
         <label for="answer">Tu respuesta</label>
         <input id="answer" type="text" inputmode="none" readonly autocomplete="off" placeholder="?" aria-describedby="stark-keypad-help">
       </div>
-      <div id="feedback" class="stark-feedback"></div>
+      <div id="feedback" class="stark-feedback" tabindex="-1"></div>
       <span id="stark-announcement" class="sr-only" role="status" aria-atomic="true"></span>
     </div>
   </div>`;
@@ -95,5 +95,5 @@ export function updateMathCard({ round, prompt, left, right, timedOut }, icon) {
   updateMathEntry(round);
   document.querySelector('#stark-announcement').textContent = current ? `Pregunta ${round.index + 1} de ${round.questions.length}. ${left} por ${right}.`
     : round.status === 'correct' ? `¡Correcto! ${solution}.`
-    : `${timedOut ? 'Tiempo agotado. ' : ''}La respuesta correcta es ${product}. Pulsa Siguiente.`;
+    : `${timedOut ? 'Tiempo agotado. ' : ''}La respuesta correcta es ${product}. Lee la corrección antes de seguir.`;
 }

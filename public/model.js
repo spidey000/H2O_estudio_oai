@@ -4,6 +4,7 @@ import { validRunnerQuestion, runnerQuestionResult } from './runner-challenges.j
 
 export const DEFAULT_MATH_SECONDS = 7;
 export const MAX_MATH_SECONDS = 120;
+export const ANSWER_REVIEW_MS = 10_000;
 
 export function validMathSeconds(seconds) {
   return Number.isInteger(seconds) && seconds >= 1 && seconds <= MAX_MATH_SECONDS;

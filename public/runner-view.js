@@ -4,6 +4,7 @@ import { challengeLabels, emptyRunnerLearning, runnerDifficulty } from './runner
 import { runnerFallback } from './runner-fallback.js';
 import { runnerOverlays } from './runner-overlays.js';
 import { renderKeypad } from './practice-view.js';
+import { ANSWER_REVIEW_MS } from './model.js';
 import { reactor } from './stark-ui.js';
 import { defaultRunnerAudio, makeRunnerAudio, promptEffect, runnerTransitionAudio } from './runner-audio.js';
 import { defaultRunnerCamera, recruitmentFrame } from './runner-formation.js';
@@ -21,7 +22,6 @@ const roadNames = { car: 'Vehículo siniestrado', rubble: 'Escombros', trap: 'Tr
   pothole:'Socavón', worksite:'Obras' };
 const approachDuration = APPROACH / SPEED;
 const crossingSpeed = SPEED * 1.65;
-const correctionDuration = 4000;
 const gateEquation = ({table,factor,flipped}) => (flipped ? [factor,table] : [table,factor]).join(' × ');
 const gateSolution = gate => gate.solution ?? `${gateEquation(gate)} = ${gate.product}`;
 const battleProgress = (time,gate,wave) => Math.min(1,time*runnerSpeed(gate)/phaseTravel('battle',gate,null,wave));
@@ -206,12 +206,13 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
       line.textContent=solution;
       return line;
     }));
-    reviewRemaining=correctionDuration;
-    reviewSeconds.textContent=correctionDuration/1000;
+    reviewRemaining=ANSWER_REVIEW_MS;
+    reviewSeconds.textContent=ANSWER_REVIEW_MS/1000;
     reviewTimer.style.transform='scaleX(1)';
     keys.clear();
     drag=null;
     review.showModal();
+    previous=performance.now();
   }
 
   function freezeGateClock() {
@@ -747,7 +748,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
         reviewRemaining=Math.max(0,reviewRemaining-dt);
         const seconds=String(Math.ceil(reviewRemaining/1000));
         if (reviewSeconds.textContent!==seconds) reviewSeconds.textContent=seconds;
-        reviewTimer.style.transform=`scaleX(${reviewRemaining/correctionDuration})`;
+        reviewTimer.style.transform=`scaleX(${reviewRemaining/ANSWER_REVIEW_MS})`;
         if (!reviewRemaining) review.close();
       }
       frame=requestAnimationFrame(tick);
@@ -879,7 +880,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
 
   root.addEventListener('click', event => {
     const button = event.target.closest('button');
-    if (!button || paused()) return;
+    if (!button || paused() || review.open) return;
     if (button.hasAttribute('data-answer')) choose(Number(button.dataset.answer));
     if (button.hasAttribute('data-route') && atObstacle(currentGate())?.kind==='fork') setSteering(button.dataset.route==='0' ? -gateSide : gateSide);
     if (lobby && button.hasAttribute('data-replay')) {

@@ -26,7 +26,7 @@ J.A.R.V.I.S. guía a un escuadrón de Iron Man por una ciudad dañada por los dr
 
 El escuadrón avanza durante la pregunta en los tres niveles. En Inicial y Experto, tocar un portal confirma su opción de inmediato. Si Hugo elige conduciendo, el portal se confirma en el cruce. Pasar por el centro registra «Cruce sin portal» sin crear un intento matemático. En Avanzado, Hugo escribe la respuesta con el teclado integrado o físico. Puede enviarla antes del cruce. Si llega con un número escrito, se comprueba ese número. Con el campo vacío se registra «Tiempo agotado».
 
-Una respuesta incorrecta confirmada detiene la carrera **4 segundos** y muestra el valor correcto y la operación resuelta a pantalla completa. Si el reto compara productos, se muestran las dos multiplicaciones. La cuenta atrás continúa solo mientras la página está visible y la carrera se reanuda automáticamente. Los aciertos, el tiempo agotado y los cruces sin portal siguen el flujo normal de avance.
+Una respuesta incorrecta confirmada detiene la carrera **10 segundos** y muestra el valor correcto y la operación resuelta a pantalla completa. Si el reto compara productos, se muestran las dos multiplicaciones. La cuenta atrás continúa solo mientras la página está visible y la carrera se reanuda automáticamente. Los aciertos, el tiempo agotado y los cruces sin portal siguen el flujo normal de avance.
 
 | Reto | Ejemplo | Efecto |
 | --- | --- | --- |
@@ -204,7 +204,7 @@ Ejecutar `npm run check` y `node scripts/check-design.mjs`. Con el servidor de d
 | Prueba | Criterio de aceptación |
 | --- | --- |
 | Cruces | Cinco, ocho u once por misión o tramo. El escuadrón sigue en marcha durante la pregunta. Tocar el portal o enviar una respuesta escrita registra un intento inmediato. Conduciendo, la decisión se registra al cruzar. |
-| Tiempo y corrección | Los relojes se detienen al ocultar la página. Un error confirmado ocupa toda la pantalla y detiene la carrera 4 segundos antes de reanudarla. Comprobar el resultado, la operación, el caso comparativo y que un acierto o una respuesta en blanco sigue la marcha habitual. |
+| Tiempo y corrección | Los relojes se detienen al ocultar la página. Un error confirmado ocupa toda la pantalla y detiene la carrera 10 segundos antes de reanudarla. Comprobar el resultado, la operación, el caso comparativo y que un acierto o una respuesta en blanco sigue la marcha habitual. |
 | Conducción | El indicador de peligro coincide con la colisión, los escombros y coches se pueden esquivar y cada impacto se aplica una sola vez. |
 | Batalla | El aviso rojo se conserva hasta que empieza el combate, incluidos el cruce y el rescate. La calzada muestra la formación y el contador enemigo desde el arranque de la batalla. Verificar el recuento inicial, las bajas graduales al contacto, la derrota y el siguiente aviso en 3D y en vista simplificada. Incluir un jefe en Misión, otro en Sin fin y la reanudación de un combate antiguo pendiente. |
 | Puntuación | Comprobar un acierto, un pod de calle, una patrulla y un jefe. En Sin fin, el siguiente tramo conserva el total y reinicia el avance del tramo. Al reanudar, el dial recupera la cifra sin volver a celebrar. |
