@@ -3,6 +3,30 @@
   "note": "Inventario de la lámina maestra y las capturas vigentes. Las imágenes de las lecciones se registran en ILLUSTRATIONS.md.",
   "assets": [
     {
+      "path": "captures/admin-medallas/editor-320.png",
+      "role": "original-mobile-capture",
+      "bytes": 139814,
+      "sha256": "09104ded80e51e0d3fa9734f96cfadc3805c66b4e14e5dbb14513c9b8c504a52",
+      "width": 320,
+      "height": 740
+    },
+    {
+      "path": "captures/admin-medallas/editor-390.png",
+      "role": "original-mobile-capture",
+      "bytes": 173164,
+      "sha256": "05affd4f7791fa66f08b184f1f6912e3baf488b3617df3661b6212618987ce2c",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/admin-medallas/leccion-390.png",
+      "role": "original-mobile-capture",
+      "bytes": 285264,
+      "sha256": "13f8d76b338a0c86665ed8271c4889d3e2312f97bab2685e5ed804d3d8cd8ea8",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/correccion-10s/carrera-390.png",
       "role": "original-mobile-capture",
       "bytes": 138913,

@@ -78,11 +78,18 @@ function readLegacy(key, fallback) {
 
 let ready = false;
 let historyKnown = false;
-const student = { settings: {}, rounds: {}, attempts: [], runnerRecords:[] };
-const practiceProfile = () => ({ rounds: {}, settings: structuredClone(student.settings), attempts: [], runnerRecords: [] });
+const student = { settings: {}, rounds: {}, attempts: [], medals: {}, runnerRecords:[] };
+const practiceProfile = () => ({ rounds: {}, settings: structuredClone(student.settings), attempts: [], medals: {}, runnerRecords: [] });
 let study = student;
 let reviewOrigin;
 const isReview = () => study !== student;
+const studyLessonProgress = lesson => lessonProgress(study.attempts, lesson, study.medals);
+const studyExerciseProgress = (lesson, mode, attempts = study.attempts) =>
+  exerciseProgress(attempts, lesson, mode, study.medals);
+const currentMedalRound = (key, round) => {
+  const edit = study.medals[key];
+  return edit?.level == null || !round?.updated || round.updated > edit.updated;
+};
 const runnerOutboxKey = 'h2o-runner-outbox-v1';
 let lastUpdated = 0;
 const timestamp = () => (lastUpdated = Math.max(lastUpdated + 1, Date.now()));
@@ -183,9 +190,11 @@ function applyState(state, known) {
   let refreshExercise = false;
   const changed = !sameProgress({ entries: student.attempts }, { entries: state.entries }) ||
     !sameProgress(student.runnerRecords, state.runnerRecords) ||
-    !sameProgress(student.settings, state.settings) || !sameProgress(student.rounds, state.rounds);
+    !sameProgress(student.settings, state.settings) || !sameProgress(student.rounds, state.rounds) ||
+    !sameProgress(student.medals, state.medals);
   student.attempts = mergeAttempts(student.attempts, state.entries);
   Object.assign(student.settings, state.settings);
+  student.medals = state.medals ?? {};
   for (const [key, value] of Object.entries(state.rounds)) {
     if (key !== activeKey) {
       if (ready && !isReview() && route.page === 'exercise' && key === exerciseKey(route.table, route.mode) &&
@@ -296,7 +305,7 @@ function renderSidebar() {
             </button><div class="nav-unit-lessons" id="unit-${unitId}" ${expandedUnits.has(unit) ? '' : 'hidden'}>` : ''}
             ${lessons.map(lesson => {
               const progress = expanded.has(subject.id) && expandedLessons.has(lesson.id)
-                ? lessonProgress(study.attempts, lesson.table ?? lesson.id) : null;
+                ? studyLessonProgress(lesson.table ?? lesson.id) : null;
               return `<div class="nav-lesson-group">
             <button type="button" class="nav-lesson lesson-toggle" data-action="toggle-lesson" data-value="${lesson.id}" aria-expanded="${expandedLessons.has(lesson.id)}" aria-controls="exercises-${lesson.id}">
               <span>${lesson.label}</span>${icon(expandedLessons.has(lesson.id) ? 'down' : 'chevron', 15)}
@@ -363,7 +372,7 @@ function statCard(symbol, label, value, style = '') {
 
 function tableGrid() {
   return `<div class="table-grid">${TABLES.map(table => {
-    const progress = lessonProgress(study.attempts, table);
+    const progress = studyLessonProgress(table);
     return lessonLink(table, `${artwork(workshopArtwork(table), 'table-tile-art')}<span class="table-number"><small>×</small>${table}</span><span class="table-label">Tabla del ${table}</span>
       <span class="table-level">${progress.finished ? `${icon('check', 12)} Completada` : `<span class="sr-only">Nivel </span>${progress.label}`}</span>
       <span class="table-medals">${lessonMedalCount(progress)}</span>`, `table-tile ${lessonLevelClass(progress)}`);
@@ -373,13 +382,13 @@ function tableGrid() {
 function renderHome() {
   const totals = summarize(student.attempts);
   const subjects = SUBJECTS.map(subject => ({
-    ...subject, pending: subject.lessons.filter(lesson => !lessonProgress(study.attempts, lesson.table ?? lesson.id).finished)
+    ...subject, pending: subject.lessons.filter(lesson => !studyLessonProgress(lesson.table ?? lesson.id).finished)
   }));
   const nextLesson = (subjects.find(subject => subject.id === 'ciencias' && subject.pending.length)
     ?? subjects.find(subject => subject.pending.length))?.pending[0];
-  const resumed = Object.entries(study.rounds).filter(([key, round]) => key !== RUNNER_KEY && round.mode && round.status !== 'complete' &&
+  const resumed = Object.entries(study.rounds).filter(([key, round]) => key !== RUNNER_KEY && currentMedalRound(key, round) && round.mode && round.status !== 'complete' &&
     (round.mode === 'mixed' || studyActivity(round.mode)?.exam ||
-      !exerciseProgress(study.attempts, round.lesson ?? round.table, round.mode).finished))
+      !studyExerciseProgress(round.lesson ?? round.table, round.mode).finished))
     .map(([,round])=>round).sort((a,b)=>(b.updated ?? 0)-(a.updated ?? 0))[0];
   return `
     <section class="hero armor mission-home">
@@ -504,8 +513,9 @@ function exerciseRoundLevel(config, progress) {
 }
 
 function renderPracticeLink(table, mode, progress) {
-  const saved = study.rounds[exerciseKey(table, mode)];
-  const ongoing = saved && saved.status !== 'complete';
+  const key = exerciseKey(table, mode);
+  const saved = study.rounds[key];
+  const ongoing = saved && currentMedalRound(key, saved) && saved.status !== 'complete';
   const level = LEVELS[(ongoing ? saved.level ?? 1 : exerciseRoundLevel(configFor(table, mode), progress)) - 1];
   const label = ongoing ? `Seguir en ${level}` : `Jugar ${level}`;
   return `<a class="button primary compact" href="${exercisePath(table, mode)}" data-exercise-link
@@ -557,7 +567,7 @@ function renderMedals(progress, global = false) {
     return `<li data-earned="${stage.passed}" class="lesson-level-${stage.level}" ${current ? 'aria-current="step"' : ''}>
       <span class="level-medal">${artwork('study-medal')}${stage.passed ? icon('check', 13) : current ? '' : icon('lock', 12)}</span>
       <strong>${stage.label}</strong>
-      ${current ? '' : `<span class="sr-only">${stage.passed ? 'Ganada' : 'Bloqueada'}</span>`}
+      ${current ? '' : `<span class="sr-only">${stage.awarded ? 'Otorgada por administrador' : stage.passed ? 'Ganada' : 'Bloqueada'}</span>`}
       ${global ? `<span class="medal-count">${stage.completed}/${stage.target} ejercicios</span>` : ''}
     </li>`;
   }).join('')}</ol>`;
@@ -595,7 +605,7 @@ function renderLevelOverview(subject, table, compact = false) {
     .filter(lesson => table === 'all' || lessonFilterValue(lesson) === table);
   if (!lessons.length) return '';
   const row = lesson => {
-    const progress = lessonProgress(history, lesson.table ?? lesson.id);
+    const progress = lessonProgress(history, lesson.table ?? lesson.id, compact ? student.medals : study.medals);
     return `<li><a href="${topicPath(lesson)}" class="${lessonLevelClass(progress)}"><span>${lesson.label}</span><strong>${progress.finished ? 'Completada' : progress.label}</strong>${icon('chevron',16)}</a></li>`;
   };
   const relevant = compact ? [...lessons].sort((a,b) => Number(history.some(entry => (entry.lesson ?? String(entry.table)) === lessonFilterValue(b))) - Number(history.some(entry => (entry.lesson ?? String(entry.table)) === lessonFilterValue(a)))) : lessons;
@@ -629,7 +639,7 @@ function renderSubject() {
   const english = subject.id === 'ingles';
   const language = subject.id === 'lengua';
   const groups = [...lessonsByUnit(subject)];
-  const progressByLesson = new Map(subject.lessons.map(lesson => [lesson.id, lessonProgress(study.attempts, lesson.id)]));
+  const progressByLesson = new Map(subject.lessons.map(lesson => [lesson.id, studyLessonProgress(lesson.id)]));
   const pending = subject.lessons.filter(lesson => !progressByLesson.get(lesson.id).finished).length;
   const openModules = [...document.querySelectorAll('.mission-module')];
   return `<section class="mission-heading subject-heading subject-${subject.id}">
@@ -665,7 +675,7 @@ function renderSubject() {
 
 function renderTopic() {
   const lesson = route.lesson;
-  const progress = lessonProgress(study.attempts, lesson.id);
+  const progress = studyLessonProgress(lesson.id);
   const selectedTab = document.querySelector(`[data-lesson-tabs=${lesson.id}] [aria-pressed=true]`)?.dataset.value ?? 'learn';
   const exams = EXAMS.filter(exam => exam.lesson === lesson.id);
   const bedroom = lesson.id === 'bedroom';
@@ -709,7 +719,7 @@ function renderLessonComplete() {
 }
 
 function renderEnglishLesson() {
-  const progress = lessonProgress(study.attempts, ENGLISH_LESSON.id);
+  const progress = studyLessonProgress(ENGLISH_LESSON.id);
   return `${renderEnglishIntro(lessonLevelClass(progress), renderLessonStatus(progress))}
     ${renderLessonProgress(progress)}
     ${renderLessonMission('Escucha el informe, practica cómo preguntar y responde por radio. Al final, di en voz alta un mensaje para JARVIS en el que cuentes quién eres y cómo estás.')}
@@ -718,7 +728,7 @@ function renderEnglishLesson() {
 
 function renderLesson() {
   const { table, lesson } = route;
-  const progress = lessonProgress(study.attempts, table);
+  const progress = studyLessonProgress(table);
   const totals = summarize(student.attempts.filter(attempt => attempt.table === table));
   return `
     <section class="mission-heading table-heading ${lessonLevelClass(progress)}">
@@ -903,8 +913,8 @@ function saveRound(round, key = exerciseKey(round.table, round.mode), { cloud = 
   if (cloud && key !== RUNNER_KEY) data.rounds = { [key]: round };
   if (attempt && key !== RUNNER_KEY) data.entries = [attempt];
   const medal = attempt && key !== RUNNER_KEY &&
-    exerciseProgress(study.attempts.filter(entry => entry.id !== attempt.id), round.lesson ?? round.table, round.mode).level !==
-    exerciseProgress(study.attempts, round.lesson ?? round.table, round.mode).level;
+    studyExerciseProgress(round.lesson ?? round.table, round.mode, study.attempts.filter(entry => entry.id !== attempt.id)).level !==
+    studyExerciseProgress(round.lesson ?? round.table, round.mode).level;
   persist(data, { deviceRounds: { [key]: round }, priority: Boolean(result || medal || round.status === 'complete') });
 }
 
@@ -1002,9 +1012,9 @@ function paintCorrection(round) {
 
 function ensureRound() {
   const key = exerciseKey(route.table, route.mode);
-  if (!study.rounds[key]) {
+  if (!study.rounds[key] || !currentMedalRound(key, study.rounds[key])) {
     // A route may be opened directly. Only an action or answer makes it a cloud change.
-    study.rounds[key] = createRound(route.table, route.mode, configFor(route.table, route.mode), undefined, study.attempts, { preview: isReview() });
+    study.rounds[key] = createRound(route.table, route.mode, configFor(route.table, route.mode), undefined, study.attempts, { preview: isReview(), medals: study.medals });
   }
   const round = study.rounds[key];
   if (round.status === 'correct' && round.advanceAt && Date.now() >= round.advanceAt) advanceRound(round);
@@ -1029,10 +1039,10 @@ function renderExercise() {
   const header = `<div class="game-heading"><div><p class="eyebrow">${roundLabel}${mixed ? '' : ` · ${levelLabel}`}</p><h1>${mode.label}</h1></div></div>`;
   if (round.status === 'complete') {
     const lessonKey = round.lesson ?? round.table;
-    const progress = mixed || exam ? null : exerciseProgress(study.attempts, lessonKey, round.mode);
-    const previous = progress && exerciseProgress(study.attempts.filter(entry => entry.round !== round.id), lessonKey, round.mode);
+    const progress = mixed || exam ? null : studyExerciseProgress(lessonKey, round.mode);
+    const previous = progress && studyExerciseProgress(lessonKey, round.mode, study.attempts.filter(entry => entry.round !== round.id));
     const earned = progress?.stages.filter((stage, index) => stage.passed && !previous.stages[index].passed) ?? [];
-    const lessonMedals = earned.length ? lessonProgress(study.attempts, lessonKey) : null;
+    const lessonMedals = earned.length ? studyLessonProgress(lessonKey) : null;
     const examStages = exam ? examProgress(exam, study.attempts, study.rounds, { unlockAll: isReview() }) : [];
     const nextStage = examStages.find(stage => stage.unlocked && !stage.passed);
     const passed = exam && totals.correct >= mode.goal;
@@ -1405,7 +1415,7 @@ function toggleReview() {
   document.body.classList.add('review-mode');
   history.replaceState(null, '', '#/');
   navigate();
-  showToast('Administrador activo · sin guardar');
+  showToast('Administrador activo · rondas de prueba');
 }
 
 function settingsSwitch(name, label, checked, description = '') {
@@ -1418,6 +1428,74 @@ function settingsSwitch(name, label, checked, description = '') {
       <span class="switch-status" aria-hidden="true"><span>Desactivado</span><span>Activado</span></span>
     </span>
   </label>`;
+}
+
+function medalEditorTargets(subject) {
+  return `<option value="">Elige qué quieres editar</option>
+    <option value="subject:${subject.id}">Toda la asignatura</option>
+    ${subject.lessons.map(lesson => `<optgroup label="${lesson.label}">
+      <option value="lesson:${lesson.id}">Lección: ${lesson.label}</option>
+      ${lesson.modes.map(mode => `<option value="${exerciseKey(lesson.table, mode)}">${activityFor(mode).label}</option>`).join('')}
+    </optgroup>`).join('')}`;
+}
+
+function updateMedalEditorSummary(form) {
+  const { medalSubject, medalTarget } = form.elements;
+  const summary = form.querySelector('#admin-medals-current');
+  const subject = subjectFor(medalSubject.value);
+  const key = medalTarget.value;
+  const exercises = subject.lessons.flatMap(lesson => lesson.modes
+    .filter(mode => key === 'subject:' + subject.id || key === 'lesson:' + lesson.id || key === exerciseKey(lesson.table, mode))
+    .map(mode => exerciseProgress(student.attempts, lesson.table ?? lesson.id, mode, student.medals)));
+  if (exercises.length === 1) {
+    const earned = exercises[0].stages.filter(stage => stage.passed);
+    summary.textContent = `Medallas actuales: ${earned.length} de 3${earned.length ? ' · ' + earned.map(stage => stage.label).join(', ') : ''}.`;
+  } else if (exercises.length) {
+    const totals = LEVELS.map((label, index) => `${label}: ${exercises.filter(exercise => exercise.stages[index].passed).length}/${exercises.length}`);
+    summary.textContent = `Medallas por ejercicio · ${totals.join(' · ')}.`;
+  } else summary.textContent = '';
+}
+
+function showMedalEditor() {
+  if (!isReview()) return;
+  const subject = subjectFor(route.subject) ?? SUBJECTS[0];
+  openDialog('Editar progreso de Hugo', `<form id="admin-medals-form">
+    <p class="dialog-caption">Otorga o ajusta medallas de estudio. Las respuestas y los puntos del historial se conservan.</p>
+    <label>Asignatura<select name="medalSubject">${SUBJECTS.map(item =>
+      `<option value="${item.id}" ${item.id === subject.id ? 'selected' : ''}>${item.label}</option>`).join('')}</select></label>
+    <label>Qué quieres editar<select name="medalTarget" required>${medalEditorTargets(subject)}</select></label>
+    <p class="dialog-caption" id="admin-medals-current" aria-live="polite"></p>
+    <label>Medallas otorgadas<select name="medalLevel" required>
+      <option value="">Elige el avance</option><option value="0">Sin medallas</option>
+      ${LEVELS.map((label, index) => `<option value="${index + 1}">Hasta ${label} · ${index + 1} de 3</option>`).join('')}
+      <option value="history">Usar el historial de respuestas</option>
+    </select></label>
+    <p class="dialog-caption">Las próximas rondas contarán desde el avance que guardes. Puedes volver a calcularlo con el historial.</p>
+    <label>Código de administrador<input name="medalCode" type="password" maxlength="512" autocomplete="off" required></label>
+    <p class="dialog-caption" id="admin-medals-status" role="status"></p>
+    <div class="dialog-actions"><button class="button primary" type="submit">${icon('check',22)} Guardar progreso</button>
+      <button class="button secondary" type="button" data-action="settings">Volver a Ajustes</button></div>
+  </form>`, { style: 'settings' });
+}
+
+async function submitMedalEditor(form) {
+  if (!isReview()) return;
+  const button = form.querySelector('[type="submit"]');
+  if (button.disabled) return;
+  const { medalLevel, medalTarget, medalCode } = form.elements;
+  const status = form.querySelector('#admin-medals-status');
+  status.textContent = 'Guardando…';
+  button.disabled = true;
+  try {
+    await sync.saveMedalEdit(medalTarget.value, medalLevel.value === 'history' ? null : Number(medalLevel.value), medalCode.value);
+    medalCode.value = '';
+    updateMedalEditorSummary(form);
+    status.textContent = 'Progreso guardado en este dispositivo. Se sincronizará al salir del modo Administrador.';
+  } catch (error) {
+    status.textContent = error.message || 'No se pudo guardar el progreso. Inténtalo otra vez.';
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function showSettings() {
@@ -1439,7 +1517,8 @@ function showSettings() {
     groups.push(`<optgroup label="Examen · ${entry.title}">${options.join('')}</optgroup>`);
   }
   openDialog('Ajustes', `<section class="review-setting blue-panel">
-      ${settingsSwitch('administrator', 'Modo Administrador', isReview(), 'Prueba ejercicios sin guardar resultados ni cambios.')}
+      ${settingsSwitch('administrator', 'Modo Administrador', isReview(), 'Las rondas de prueba se quedan en esta pestaña.')}
+      ${isReview() ? `<button class="button secondary compact" type="button" data-action="admin-medals">${icon('trophy',18)} Editar progreso de Hugo</button>` : ''}
     </section>
     <div class="settings-picker">
       <label for="settings-exercise">Ejercicio</label>
@@ -1478,7 +1557,7 @@ function renderExerciseSettings(mode, table) {
   const examActivity = studyActivity(mode)?.exam ? studyActivity(mode) : null;
   const simulation = examActivity?.kind === 'simulation';
   const unlocked = isReview() ? LEVELS.length : english && !examActivity
-    ? exerciseProgress(study.attempts, studyActivity(mode)?.lesson ?? ENGLISH_LESSON.id, mode).level : 1;
+    ? studyExerciseProgress(studyActivity(mode)?.lesson ?? ENGLISH_LESSON.id, mode).level : 1;
   const difficulty = examActivity || (!english && !isReview()) ? '' : `<label>Dificultad<select name="difficulty"><option value="auto" ${!config.difficulty || config.difficulty === 'auto' ? 'selected' : ''}>Según tu progreso</option>${LEVELS.map((label, index) => {
     const value = String(index + 1);
     return `<option value="${value}" ${config.difficulty === value ? 'selected' : ''} ${index + 1 > unlocked ? 'disabled' : ''}>${label}</option>`;
@@ -1584,7 +1663,7 @@ function newRound(mode = route.mode, reviewItems, selectedTable = route.table) {
     location.hash = mathPath;
     return;
   }
-  saveRound(createRound(table, mode, config, reviewItems, study.attempts, { preview: isReview() }));
+  saveRound(createRound(table, mode, config, reviewItems, study.attempts, { preview: isReview(), medals: study.medals }));
   if (!isCurrentExercise(table, mode)) {
     enterExercise(exercisePath(table, mode));
   } else {
@@ -1662,6 +1741,7 @@ document.addEventListener('click', async event => {
   }
   if (action === 'profile') showProfile();
   if (action === 'settings') showSettings();
+  if (action === 'admin-medals') showMedalEditor();
   if (action === 'close-dialog') selectors.dialog.close();
   if (action === 'stats-tab') {
     statsTab = value;
@@ -1750,9 +1830,13 @@ document.addEventListener('click', async event => {
   }
 });
 
-document.addEventListener('submit', event => {
+document.addEventListener('submit', async event => {
   event.preventDefault();
   const form = event.target;
+  if (form.id === 'admin-medals-form') {
+    await submitMedalEditor(form);
+    return;
+  }
   if (form.id === 'mixed-form') {
     updateMixedSelection(form);
     newRound('mixed');
@@ -1818,6 +1902,17 @@ document.addEventListener('input', event => {
 
 document.addEventListener('change', event => {
   const { form, name, checked } = event.target;
+  if (name === 'medalSubject' && form?.id === 'admin-medals-form') {
+    form.elements.medalTarget.innerHTML = medalEditorTargets(subjectFor(event.target.value));
+    updateMedalEditorSummary(form);
+    form.querySelector('#admin-medals-status').textContent = '';
+    return;
+  }
+  if (name === 'medalTarget' && form?.id === 'admin-medals-form') {
+    updateMedalEditorSummary(form);
+    form.querySelector('#admin-medals-status').textContent = '';
+    return;
+  }
   if (name === 'administrator' && event.target.closest('.review-setting')) {
     toggleReview();
     return;

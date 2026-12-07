@@ -3,6 +3,7 @@ import { validAttempt } from './model.js';
 import { openSyncStore } from './indexeddb-store.js';
 import { mergeAttempts, newerRound, sameProgress } from './sync-conflicts.js';
 import { batchOperations, operation, PROFILE, SCHEMA } from './sync-queue.js';
+import { mergeMedalEdits } from './medal-edits.js';
 import { budgetPolicy, DAY, DEFAULT_BUDGET, estimate, HISTORY_REFRESH, HOBBY, MINUTE, recentDays, retryDelay } from './sync-budget.js';
 
 const LOCK = 'h2o-progress-sync';
@@ -56,6 +57,7 @@ export class SyncManager {
   publish() {
     const rounds = { ...this.profile?.rounds };
     const settings = { ...this.profile?.settings };
+    let medals = this.profile?.medals ?? {};
     let entries = this.profile?.entries ?? [];
     const completedRuns = [];
     const overlayRound = (key, round) => {
@@ -63,6 +65,7 @@ export class SyncManager {
     };
     for (const { data } of this.pending) {
       entries = mergeAttempts(data.entries ?? [], entries);
+      if (data.medals) medals = mergeMedalEdits(medals, data.medals);
       for (const [key, round] of Object.entries(data.rounds ?? {})) overlayRound(key, round);
       for (const [key, value] of Object.entries(data.settings ?? {})) {
         if (!(settings[key]?.updated >= value.updated)) settings[key] = value;
@@ -72,7 +75,7 @@ export class SyncManager {
       if (data.runnerResults) completedRuns.push(data.runnerResults);
     }
     for (const [key, round] of Object.entries(this.device)) overlayRound(key, round);
-    this.onState({ rounds, settings, entries, runnerRecords: this.profile?.runnerRecords ?? [], completedRuns }, Boolean(this.profile));
+    this.onState({ rounds, settings, entries, medals, runnerRecords: this.profile?.runnerRecords ?? [], completedRuns }, Boolean(this.profile));
     this.report();
   }
 
@@ -105,6 +108,19 @@ export class SyncManager {
   storageError() {
     this.storageFailed = true;
     this.report();
+  }
+
+  async saveMedalEdit(key, level, code) {
+    const endpoint = new URL(this.endpoint, location.href);
+    endpoint.searchParams.set('admin', 'medals');
+    const response = await fetch(endpoint, { method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(8000),
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, level, code }) }).catch(() => null);
+    const result = await response?.json().catch(() => null);
+    if (!response?.ok || !result?.medals) {
+      throw new Error(result?.error ?? 'No se pudo autorizar el cambio. Comprueba la conexión e inténtalo otra vez.');
+    }
+    await this.enqueue({ medals: result.medals }, { priority: true });
+    await this.load();
   }
 
   async enqueue(data, { deviceRounds = {}, priority = false } = {}) {

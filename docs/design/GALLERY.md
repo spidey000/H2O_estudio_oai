@@ -31,6 +31,10 @@ Cada pregunta muestra la nota y su modelo de respuesta. Capturas con perfiles de
 
 La solución se mantiene visible durante diez segundos antes de avanzar. Capturas del 7 de diciembre de 2026 con perfiles de prueba en Chromium local. [Matemáticas a 320 px](captures/correccion-10s/matematicas-320.png) · [Ciencias en modo Administrador a 390 px](captures/correccion-10s/ciencias-390.png) · [Carrera en vista simplificada a 390 px](captures/correccion-10s/carrera-390.png)
 
+### Administrar medallas
+
+Capturas en Chromium con datos de prueba. El editor concede la medalla Inicial a los dos ejercicios del ciclo del agua y la lección muestra Avanzado como siguiente paso. [Editor a 390 px](captures/admin-medallas/editor-390.png) · [Editor a 320 px](captures/admin-medallas/editor-320.png) · [Lección después de guardar](captures/admin-medallas/leccion-390.png) · [Ficha de administrador](screens/17-administrador.md)
+
 ### Ajustes, exámenes y Carrera
 
 - [Ajustes](captures/stark-aeace35/03-ajustes.jpg) · [Modo Administrador](captures/stark-aeace35/17-administrador.jpg)

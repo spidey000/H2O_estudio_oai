@@ -510,6 +510,14 @@ body { background: var(--mission-bg); }
 .dialog .switch-label { min-height: 44px; border-color: #4a6374; font-size: .86rem; cursor: pointer; }
 .review-setting { padding: .4rem .65rem; }
 .review-setting .switch-label { border: 0; font-weight: 750; }
+#admin-medals-form { display: grid; gap: .65rem; }
+#admin-medals-form label { display: grid; gap: .24rem; font-size: .83rem; font-weight: 650; }
+#admin-medals-form :is(select, input) {
+  width: 100%; min-width: 0; min-height: 44px; padding: .5rem;
+  border: 1px solid #567891; border-radius: .6rem; color: var(--stark-text); background: var(--stark-panel);
+}
+#admin-medals-form :is(.dialog-caption, .dialog-actions) { margin: 0; }
+#admin-medals-form p:empty { display: none; }
 .dialog .switch-label small { display: block; color: var(--stark-muted); font-weight: 500; margin-top: .2rem; }
 .settings-switch {
   position: relative; display: grid; flex: 0 0 78px; justify-items: center; align-content: center;

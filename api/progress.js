@@ -10,6 +10,8 @@ import { mergeRunnerRecords, runnerRecord } from '../public/runner-family.js';
 import { ENGLISH_ACTIVITIES, validEnglishAnswer } from '../public/english.js';
 import { STUDY_ACTIVITIES, studyActivity, textItem } from '../public/curriculum.js';
 import { isWrittenQuestion, validWrittenDraft } from '../public/written-answers.js';
+import { cleanMedalEdits, issueMedalEdits, validAdminCode } from '../lib/admin-medals.js';
+import { mergeMedalEdits } from '../public/medal-edits.js';
 
 const pageSize = 1000;
 const maxExercises = TABLES.length * 2 + 2 + Object.keys(ENGLISH_ACTIVITIES).length + Object.keys(STUDY_ACTIVITIES).length;
@@ -45,7 +47,7 @@ async function readProfile(storage, pathname, meter, required = false) {
   const state = Array.isArray(data) ? { ...emptyState(), entries: data } : data;
   const isMap = value => value && typeof value === 'object' && !Array.isArray(value);
   if (!Array.isArray(state?.entries) || !state.entries.every(entry => entry && typeof entry.id === 'string') ||
-      !isMap(state.rounds) || !isMap(state.settings) || state.runnerRecords && !Array.isArray(state.runnerRecords) ||
+      !isMap(state.rounds) || !isMap(state.settings) || state.medals && !isMap(state.medals) || state.runnerRecords && !Array.isArray(state.runnerRecords) ||
       state.runnerFinishes && !isMap(state.runnerFinishes) || state.runnerCheckpoints && !isMap(state.runnerCheckpoints)) {
     throw responseError(503, 'unavailable', 'No se pudo validar el historial original.', 3600);
   }
@@ -68,6 +70,7 @@ function sharedBudget(state, limits, now) {
 
 function consolidated(state, limits, now) {
   return { entries: state.entries, rounds: state.rounds, settings: state.settings,
+    ...(state.medals ? { medals: state.medals } : {}),
     runnerRecords: state.runnerRecords ?? [], budget: sharedBudget(state, limits, now) };
 }
 
@@ -264,6 +267,13 @@ function mergeProfile(state, updates) {
     state.settings[key] = value;
     changed = true;
   }
+  if (Object.keys(updates.medals).length) {
+    const medals = mergeMedalEdits(state.medals, updates.medals);
+    if (!sameProgress(state.medals, medals)) {
+      state.medals = medals;
+      changed = true;
+    }
+  }
   if (changed) state.entries = [...entries.values()];
   return changed;
 }
@@ -296,9 +306,14 @@ async function saveProfile(storage, pathname, updates, meter, required, limits, 
   }
 }
 
-export function createProgressHandler({ storage, code, production = false, limits = DEFAULT_BUDGET, now = Date.now }) {
+export function createProgressHandler({ storage, code, adminCode = productionAdminCode(code), production = false, limits = DEFAULT_BUDGET, now = Date.now }) {
   const session = createHmac('sha256', code).update('h2o:profile:session:v1').digest('hex');
+  const medalSecret = createHmac('sha256', code).update('h2o:admin-medals:authority:v1').digest('hex');
   const pathname = production ? HUGO_PATH : simulationPath;
+  let blockedUntil = 0;
+  let failures = 0;
+  let windowEnd = 0;
+  let lastMedalEdit = 0;
   return async function handler(req, res) {
     const meter = { simple: 0, advanced: 0, bytes: 0 };
     const respond = (status, data) => {
@@ -311,6 +326,26 @@ export function createProgressHandler({ storage, code, production = false, limit
     const sync = req.query?.sync === '1';
     const cookie = (req.headers.cookie ?? '').split(';').map(value => value.trim()).find(value => value.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1);
     try {
+      if (req.query?.admin === 'medals') {
+        if (req.method !== 'POST') return respond(405, { error: 'Método no admitido.' });
+        const time = Date.now();
+        if (time < blockedUntil) {
+          res.setHeader('Retry-After', Math.ceil((blockedUntil - time) / 1000));
+          return respond(429, { error: 'Espera un minuto antes de volver a intentarlo.' });
+        }
+        if (time >= windowEnd) {
+          windowEnd = time + 60_000;
+          failures = 0;
+        }
+        const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+        if (!validAdminCode(body?.code, adminCode)) {
+          if (++failures >= 5) blockedUntil = time + 60_000;
+          return respond(403, { error: 'El código de administrador no es correcto.' });
+        }
+        lastMedalEdit = Math.max(time, lastMedalEdit + 1);
+        const medals = issueMedalEdits(body.key, body.level, medalSecret, lastMedalEdit);
+        return medals ? respond(200, { medals }) : respond(400, { error: 'Elige un ejercicio, lección o asignatura del catálogo.' });
+      }
       if (req.method === 'HEAD' && sync) {
         setCookie(req, res, session, sessionAge);
         return respond(200, {});
@@ -336,8 +371,9 @@ export function createProgressHandler({ storage, code, production = false, limit
       const { entries = [], legacyCode, runnerResults = [], runnerCheckpoints = [], batch, schema } = body;
       const rounds = patches(body.rounds ?? {}, 'rounds');
       const settings = patches(body.settings ?? {}, 'settings');
+      const medals = cleanMedalEdits(body.medals ?? {}, medalSecret, Date.now());
       if (sync && (schema !== 1 || typeof batch !== 'string' || !uuid.test(batch)) ||
-          !Array.isArray(entries) || entries.length > 500 || !entries.every(validAttempt) || !rounds || !settings ||
+          !Array.isArray(entries) || entries.length > 500 || !entries.every(validAttempt) || !rounds || !settings || !medals ||
           !Array.isArray(runnerResults) || runnerResults.length > 20 || !Array.isArray(runnerCheckpoints) || runnerCheckpoints.length > 20 ||
           legacyCode !== undefined && (typeof legacyCode !== 'string' || !legacyPattern.test(legacyCode))) {
         return respond(400, { error: 'Progreso inválido.' });
@@ -351,7 +387,7 @@ export function createProgressHandler({ storage, code, production = false, limit
       if (results.some(run => !run || !runnerRecord(run)) || checkpoints.some(run => !run)) return respond(400, { error: 'Partida inválida.' });
       const legacy = legacyCode && production
         ? (await readProfile(storage, `progress/v1/${digest(legacyCode)}.json`, meter)).state.entries.filter(validAttempt) : [];
-      const result = await saveProfile(storage, pathname, { entries: [...legacy, ...entries], rounds, settings,
+      const result = await saveProfile(storage, pathname, { entries: [...legacy, ...entries], rounds, settings, medals,
         runnerResults: results, runnerCheckpoints: checkpoints, requireAcknowledgment: sync }, meter, production, limits, now());
       if (sync) return respond(200, { ...consolidated(result, limits, now()), ack: batch });
       return respond(200, { saved: true, rounds: result.rounds, settings: result.settings, runnerRecords: result.runnerRecords ?? [] });
@@ -368,7 +404,14 @@ export function createProgressHandler({ storage, code, production = false, limit
   };
 }
 
-const simulation = createProgressHandler({ storage: new SimulatedBlob(), code: 'local-fixture', limits: { target: 20, preventive: 30, critical: 40, limit: 50 } });
+function productionAdminCode(code) {
+  return process.env.H2O_ADMIN_CODE || code;
+}
+
+const simulation = createProgressHandler({ storage: new SimulatedBlob(), code: 'local-fixture', adminCode: 'prueba-medallas',
+  limits: { target: 20, preventive: 30, critical: 40, limit: 50 } });
+
+let productionHandler;
 
 export default function handler(req, res) {
   if (process.env.VERCEL_ENV !== 'production') return simulation(req, res);
@@ -378,5 +421,6 @@ export default function handler(req, res) {
     res.setHeader('Retry-After', '3600');
     return reply(res, 503, { error: 'El perfil en la nube está pendiente de configuración.' });
   }
-  return createProgressHandler({ storage: blobStorage, code, production: true, limits: limitsFromEnv() })(req, res);
+  productionHandler ??= createProgressHandler({ storage: blobStorage, code, production: true, limits: limitsFromEnv() });
+  return productionHandler(req, res);
 }

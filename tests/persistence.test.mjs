@@ -5,6 +5,7 @@ import { SimulatedBlob } from '../lib/progress-storage.js';
 import { budgetPolicy, DAY, estimate, MINUTE, retryDelay } from '../public/sync-budget.js';
 import { sameProgress } from '../public/sync-conflicts.js';
 import { batchOperations, operation } from '../public/sync-queue.js';
+import { createRound, exerciseProgress, lessonProgress, SUBJECTS } from '../public/model.js';
 
 const fixture = { entries: [], rounds: {}, settings: {} };
 const answer = (id = crypto.randomUUID(), index = 0, at = Date.now()) => ({
@@ -15,8 +16,8 @@ const config = { count: 10, order: 'random', min: 1, max: 10, swap: false, timer
 function system({ production = false, limits } = {}) {
   const blob = new SimulatedBlob();
   let time = Date.now();
-  const handler = createProgressHandler({ storage: blob, code: 'test-secret', production, limits, now: () => time });
-  async function invoke(method, payload, cookie, sync = true) {
+  const handler = createProgressHandler({ storage: blob, code: 'test-secret', adminCode: 'prueba-medallas', production, limits, now: () => time });
+  async function invoke(method, payload, cookie, sync = true, extraQuery = {}) {
     const headers = {};
     let status;
     let data;
@@ -25,12 +26,13 @@ function system({ production = false, limits } = {}) {
       status(value) { status = value; return this; },
       json(value) { data = value; }
     };
-    await handler({ method, body: payload, headers: { cookie }, query: { sync: sync ? '1' : '' } }, res);
+    await handler({ method, body: payload, headers: { cookie }, query: { sync: sync ? '1' : '', ...extraQuery } }, res);
     return { status, data, headers, cookie: headers['Set-Cookie']?.split(';')[0] };
   }
   return {
     blob, get: () => invoke('GET'), session: () => invoke('HEAD'), clock: () => time, advance: ms => { time += ms; },
-    post: (changes, cookie, sync) => invoke('POST', { schema: 1, batch: crypto.randomUUID(), ...changes }, cookie, sync)
+    post: (changes, cookie, sync) => invoke('POST', { schema: 1, batch: crypto.randomUUID(), ...changes }, cookie, sync),
+    medals: (key, level, code = 'prueba-medallas') => invoke('POST', { key, level, code }, '', true, { admin: 'medals' })
   };
 }
 
@@ -43,6 +45,41 @@ test('canonical values and consolidated pending operations', () => {
   assert.equal(batch.body.settings['2:practice'].config.timer, true);
   assert.equal(batch.selected.length, 2);
   assert.notEqual(first.id, second.id);
+});
+
+test('administrator edits are signed, cover every subject and sync without fabricating attempts', async () => {
+  const env = system();
+  assert.equal((await env.medals('2:practice', 1, 'incorrecto')).status, 403);
+  assert.equal((await env.medals('unknown', 1)).status, 400);
+  for (const subject of SUBJECTS) {
+    const result = await env.medals('subject:' + subject.id, 3);
+    assert.equal(result.status, 200);
+    assert.equal(Object.keys(result.data.medals).length, subject.lessons.reduce((sum, lesson) => sum + lesson.modes.length, 0));
+    for (const lesson of subject.lessons) assert.equal(lessonProgress([], lesson.table ?? lesson.id, result.data.medals).finished, true);
+  }
+  assert.equal(env.blob.count.advanced, 0);
+  assert.equal(env.blob.count.simple, 0);
+  const { cookie } = await env.get();
+  const granted = await env.medals('lesson:tabla-2', 1);
+  const medals = granted.data.medals;
+  assert.equal(lessonProgress([], 2, medals).level, 2);
+  assert.equal(createRound(2, 'practice', config, undefined, [], { medals }).level, 2);
+  const key = '2:practice';
+  const forged = { [key]: { ...medals[key], level: 3 } };
+  assert.equal((await env.post({ medals: forged }, cookie)).status, 400);
+  const saved = await env.post({ medals }, cookie);
+  assert.equal(saved.status, 200);
+  assert.equal(saved.data.medals[key].level, 1);
+  assert.deepEqual(saved.data.entries, []);
+
+  const reset = (await env.medals(key, 0)).data.medals;
+  const restored = (await env.medals(key, null)).data.medals;
+  const historical = [crypto.randomUUID(), crypto.randomUUID()].flatMap((id, group) =>
+    [1, 2, 3].map((factor, index) => ({ ...answer(id, index, 1), factor: factor + group * 3, roundSize: 3 })));
+  assert.equal(exerciseProgress(historical, 2, 'practice', reset).stages[0].passed, false);
+  assert.equal(exerciseProgress(historical, 2, 'practice', restored).stages[0].passed, true);
+  const batch = batchOperations([operation({ medals: restored }), operation({ medals: reset })]);
+  assert.equal(batch.body.medals[key].level, null);
 });
 
 test('budget levels, rolling period, persistent-backoff calculation and Retry-After', () => {
