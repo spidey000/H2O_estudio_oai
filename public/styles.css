@@ -573,7 +573,7 @@ select {
   border-radius: .55rem; border: 1px solid #ffffff2d; background: #10101555;
 }
 .english-feedback > strong { display: block; font-size: .98rem; }
-.english-feedback p:not(.english-solution) { color: #f0dfe5; font-size: .87rem; margin-top: .17rem; }
+.english-feedback > p:not(.english-solution) { color: #f0dfe5; font-size: .87rem; margin-top: .17rem; }
 .english-feedback .english-solution { font-size: 1.16rem; font-weight: 750; margin: .18rem 0; }
 .english-feedback .button { margin: .5rem 0 .25rem; }
 .english-feedback .english-say, .round-complete .english-wrap-up { color: #ffe0b0; }

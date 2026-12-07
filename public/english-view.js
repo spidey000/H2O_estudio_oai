@@ -1,3 +1,4 @@
+import { renderExpertFeedback } from './expert-feedback.js';
 import { validEnglishAnswer } from './english.js';
 import { activityArtwork, artwork, briefing, lessonArtwork } from './mission-ui.js';
 import { escapeText, reactor } from './stark-ui.js';
@@ -129,7 +130,7 @@ export function renderEnglishQuestion(question, round, icon, lesson, activity) {
       <textarea id="written-answer" rows="2" maxlength="${WRITTEN_LIMIT}" autocomplete="off" autocorrect="off" spellcheck="false"
         lang="${language === 'en' ? 'en-GB' : language}" aria-describedby="written-target">${escapeText(typeof draft === 'string' ? draft : '')}</textarea>
       <small id="written-target">Necesitas ${WRITTEN_PASS} de 100 para aprobar esta pregunta.</small>
-      ${isAiExpertSubject(activity?.subject) ? '<small>Prueba de IA. Usa una respuesta de ejemplo sin datos personales.</small>' : ''}
+      ${isAiExpertSubject(lesson?.subject ?? 'ingles') ? '<small>Prueba de IA. Usa una respuesta de ejemplo sin datos personales.</small>' : ''}
       <span class="sr-only" id="expert-wait" role="status"></span>
     </div>` : '' : item.words ? wordControls(item, draft, status) : choiceControls(item, draft, status, language, round)}
     ${status === 'question' ? `<button type="button" class="button primary english-check" data-action="english-check" ${checkable ? '' : 'disabled'}>${icon('check', 18)} ${simulation ? 'Guardar respuesta' : 'Comprobar'}</button>` : `
@@ -138,9 +139,9 @@ export function renderEnglishQuestion(question, round, icon, lesson, activity) {
           ? `${score}/100 · ${status === 'correct' ? 'Pregunta aprobada' : 'Revisa tu respuesta'}`
           : status === 'correct' ? '¡Correcto, Hugo!' : 'Revisa este modelo'}</strong>
         ${written && typeof draft === 'string' ? `<p>Tu respuesta: <span class="written-submitted">${escapeText(draft)}</span></p>` : ''}
-        ${written && isAiExpertSubject(activity?.subject) && score !== undefined
+        ${written && isAiExpertSubject(lesson?.subject ?? 'ingles') && score !== undefined
           ? `<p>${aiGrade ? 'Corrección de JARVIS · IA' : 'Corrección local'}</p>` : ''}
-        ${aiGrade ? `<p class="written-submitted">${escapeText(aiGrade.feedback)}</p>` : ''}
+        ${aiGrade ? renderExpertFeedback(aiGrade) : ''}
         <p class="english-solution">${written ? 'Respuesta modelo: ' : ''}<span lang="${language === 'en' ? 'en-GB' : language}">${item.solution}</span></p>
         ${item.translation ? `<p>En español: ${item.translation}</p>` : ''}
         ${settings?.explanations !== false && item.tip ? `<p>${item.tip}</p>` : ''}

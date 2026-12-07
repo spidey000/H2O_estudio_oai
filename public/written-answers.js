@@ -1,3 +1,4 @@
+import { EXPERT_TEXT_SUBJECTS } from './expert-feedback.js';
 import { WRITTEN_ALTERNATIVES } from './written-alternatives.js';
 
 export const WRITTEN_LIMIT = 280;
@@ -6,7 +7,7 @@ export const WRITTEN_PASS = 75;
 export const isWrittenQuestion = (mode, item) => item?.level === 3 && !mode.startsWith('exam-');
 export const isWrittenPractice = (round, item) => isWrittenQuestion(round.mode, item) &&
   !(round.settings?.choicePractice && item.choices);
-export const isAiExpertSubject = subject => subject === 'lengua' || subject === 'ciencias';
+export const isAiExpertSubject = subject => EXPERT_TEXT_SUBJECTS.includes(subject);
 export const validWrittenDraft = value => typeof value === 'string' && value.length <= WRITTEN_LIMIT;
 export const validWrittenAnswer = value => validWrittenDraft(value) && Boolean(value.trim());
 

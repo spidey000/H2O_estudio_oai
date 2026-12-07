@@ -394,6 +394,15 @@ body { background: var(--mission-bg); }
 }
 .written-answer small { color: var(--stark-muted); }
 .written-submitted { overflow-wrap: anywhere; white-space: pre-wrap; }
+.expert-errors {
+  display: grid; gap: .75rem; margin: .65rem 0; padding: 0;
+  list-style: none; text-align: left; font-size: 1rem; line-height: 1.45;
+  color: var(--stark-text); overflow-wrap: anywhere;
+}
+.expert-errors li { display: grid; gap: .3rem; padding-left: .65rem; border-inline-start: 2px solid var(--stark-error); }
+.expert-errors li p { margin: 0; }
+.expert-errors .expert-error { color: var(--stark-error); }
+.stark-feedback:has(.expert-errors) { align-items: flex-start; }
 .mission-question .english-feedback {
   margin: .5rem 0 0;
   scroll-margin-bottom: calc(70px + env(safe-area-inset-bottom));

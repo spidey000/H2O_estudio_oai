@@ -61,8 +61,8 @@
     {
       "path": "captures/experto-ia-preview/correccion-ia-simulada-390.png",
       "role": "original-mobile-capture",
-      "bytes": 175461,
-      "sha256": "1c02075de2f87f9fd2cfdcb61ddfc67fbe3d8e2a8ea57a28c4007370e7680360",
+      "bytes": 216342,
+      "sha256": "796773f6c67c8dd2cff161cc83fc6ad1c2c75c0ce2e9349849f9b556f55982a9",
       "width": 390,
       "height": 844
     },
@@ -71,6 +71,14 @@
       "role": "original-mobile-capture",
       "bytes": 130464,
       "sha256": "22153316ce90480b79ab9aa059a0ee0f2ce63e282f214d7a48b8a319fdf06993",
+      "width": 320,
+      "height": 844
+    },
+    {
+      "path": "captures/experto-ia-preview/correccion-matematicas-320.png",
+      "role": "original-mobile-capture",
+      "bytes": 212217,
+      "sha256": "daed933d755b902e5fc35bfb6120c2b4aac07be3d9e4c11a9c8d7b8d7b5d10d0",
       "width": 320,
       "height": 844
     },

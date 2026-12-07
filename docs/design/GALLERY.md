@@ -31,6 +31,10 @@ Capturas tomadas en Chromium local con rondas de prueba. Inicial propone opcione
 
 Cada pregunta muestra la nota y su modelo de respuesta. Capturas con perfiles de prueba en Chromium local. [Respuesta de Ciencias a 390 px](captures/experto-escrito/experto-respuesta-390.png) · [Corrección de tildes a 320 px](captures/experto-escrito/experto-correccion-320.png)
 
+### Corrección con IA en Experto
+
+Capturas en modo Administrador con DeepSeek simulado. [Ciencias con 87/100 a 390 px](captures/experto-ia-preview/correccion-ia-simulada-390.png) · [Matemáticas a 320 px](captures/experto-ia-preview/correccion-matematicas-320.png) · [Guía del Preview](../EXPERTO_IA_PREVIEW.md)
+
 ### Corrección tras un error
 
 La solución se mantiene visible durante diez segundos antes de avanzar. Capturas del 7 de diciembre de 2026 con perfiles de prueba en Chromium local. [Matemáticas a 320 px](captures/correccion-10s/matematicas-320.png) · [Ciencias en modo Administrador a 390 px](captures/correccion-10s/ciencias-390.png) · [Carrera en vista simplificada a 390 px](captures/correccion-10s/carrera-390.png)

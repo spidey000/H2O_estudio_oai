@@ -1,5 +1,4 @@
-import { evaluateExpert, expertQuestion, EXPERT_ATTEMPT, isExpertPreview, previewDeepSeekKey } from '../lib/expert-evaluation.js';
-import { validWrittenAnswer } from '../public/written-answers.js';
+import { evaluateExpert, expertQuestionFor, EXPERT_ATTEMPT, isExpertPreview, previewDeepSeekKey } from '../lib/expert-evaluation.js';
 
 let windowEnd = 0;
 let requests = 0;
@@ -25,10 +24,11 @@ export default async function handler(req, res) {
   } catch {
     return reply(400, { error: 'Petición inválida.' });
   }
-  const { id, mode, item, answer } = input ?? {};
-  const question = expertQuestion(mode, item);
-  if (!question || typeof id !== 'string' || !EXPERT_ATTEMPT.test(id) || !validWrittenAnswer(answer)) {
-    return reply(400, { error: 'La respuesta debe pertenecer a una pregunta de Experto de Lengua o Ciencias.' });
+  const { id, mode, item, answer, table, factor, flipped, level } = input ?? {};
+  const request = { id, mode, item, answer, table, factor, flipped, level };
+  const question = expertQuestionFor(request);
+  if (!question || typeof id !== 'string' || !EXPERT_ATTEMPT.test(id)) {
+    return reply(400, { error: 'La respuesta debe pertenecer a una práctica de Experto.' });
   }
   const now = Date.now();
   if (now >= windowEnd) {
@@ -42,7 +42,7 @@ export default async function handler(req, res) {
   requests++;
   active++;
   try {
-    return reply(200, await evaluateExpert({ id, mode, item, answer }, question, key));
+    return reply(200, await evaluateExpert(request, question, key));
   } catch {
     return reply(502, { error: 'DeepSeek no pudo evaluar esta respuesta.' });
   } finally {

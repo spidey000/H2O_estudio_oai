@@ -1,3 +1,4 @@
+import { renderExpertFeedback } from './expert-feedback.js';
 import { artwork } from './mission-ui.js';
 import { reactor } from './stark-ui.js';
 import { WRITTEN_PASS } from './written-answers.js';
@@ -100,11 +101,12 @@ export function updateMathCard({ round, prompt, left, right, timedOut }, icon) {
         ${current ? '' : 'disabled'} ${!current && value === product ? 'data-correct' : ''}>${value}</button>`).join('');
   }
   const solution = `${left} × ${right} = ${product}`;
-  const score = round.attempts.at(-1)?.score;
+  const { score, aiGrade } = round.attempts.at(-1) ?? {};
   const mark = Number.isInteger(score) ? `${score}/100 · ` : '';
   document.querySelector('#feedback').innerHTML = current ? '' : round.status === 'correct'
     ? `${icon('check', 20)} <div><strong>${mark}¡Correcto!</strong><span>${solution}</span></div>`
-    : `${icon('cross', 20)} <div><strong>${mark}${timedOut ? 'Tiempo agotado. ' : ''}La respuesta correcta es ${product}</strong><span>${solution}</span></div>`;
+    : `${icon('cross', 20)} <div><strong>${mark}${timedOut ? 'Tiempo agotado. ' : ''}La respuesta correcta es ${product}</strong><span>${solution}</span>
+      ${aiGrade ? `<p>Corrección de JARVIS · IA</p>${renderExpertFeedback(aiGrade)}` : ''}</div>`;
   const action = document.querySelector('#stark-action');
   const next = round.status === 'wrong' || round.status === 'correct' && !round.advanceAt;
   action.innerHTML = `${icon(next ? 'chevron' : 'check', 24)} <span>${next ? 'Siguiente' : 'Comprobar'}</span>`;
