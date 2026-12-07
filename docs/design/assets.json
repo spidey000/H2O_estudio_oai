@@ -3,6 +3,14 @@
   "note": "Inventario de la lámina maestra y las capturas vigentes. Las imágenes de las lecciones se registran en ILLUSTRATIONS.md.",
   "assets": [
     {
+      "path": "captures/admin-medallas/ajustes-admin-390.png",
+      "role": "original-mobile-capture",
+      "bytes": 162346,
+      "sha256": "d559c6d81fbad4ab8311350cf049277a46d96ee97b4896da7d4ed0b0564af3e3",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/admin-medallas/editor-320.png",
       "role": "original-mobile-capture",
       "bytes": 139814,
@@ -219,12 +227,6 @@
       "role": "original-mobile-capture",
       "bytes": 61275,
       "sha256": "6538744c5c0740e21a11f72efe75b1c1d8adae4124ed8c18a789cbb711de2019"
-    },
-    {
-      "path": "captures/stark-aeace35/17-administrador.jpg",
-      "role": "original-mobile-capture",
-      "bytes": 57623,
-      "sha256": "2fc74276ab4edeb49aa13816ff402b39273a65ae0b41002c5c7d8e2e2885215b"
     },
     {
       "path": "captures/stark-aeace35/19-preposiciones.jpg",
