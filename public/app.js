@@ -13,7 +13,8 @@ import { cleanRunner, defaultRunnerTimes, MAX_RUNNER_SECONDS, validRunnerTimes, 
 import { defaultRunnerCamera, runnerCameraRange, validRunnerCamera } from './runner-formation.js';
 import { mergeRunnerRecords, runnerRecord } from './runner-family.js';
 import { challengeLabels, runnerLearning, runnerQuestionSolution } from './runner-challenges.js';
-import { reactor, renderStarkHeader } from './stark-ui.js';
+import { escapeText, reactor, renderStarkHeader } from './stark-ui.js';
+import { gradeWrittenAnswer, isWrittenQuestion, numericReviewScore, validWrittenAnswer, validWrittenDraft } from './written-answers.js';
 import { activityArtwork, artwork, backLink, bedroomVocabulary, briefing, lessonArtwork, reactorStack, roundSegments, workshopArtwork } from './mission-ui.js';
 
 const icons = {
@@ -749,11 +750,12 @@ function renderHistory(entries) {
     const [left, right] = entry.flipped ? [entry.factor, entry.table] : [entry.table, entry.factor];
     const solution = item ? item.solution : entry.challenge ? runnerQuestionSolution(entry) : `${left} × ${right} = ${entry.table * entry.factor}`;
     const lesson = LESSONS[entry.lesson]?.label ?? (english ? ENGLISH_LESSON.label : `Tabla del ${entry.table}`);
-    const answer = item ? describeEnglishAnswer(item, entry.answer) : entry.answer;
+    const answer = typeof entry.answer === 'string' ? escapeText(entry.answer) : item ? describeEnglishAnswer(item, entry.answer) : entry.answer;
+    const mark = Number.isInteger(entry.score) ? `${entry.score}/100 · ` : '';
     return `<article class="history-row${english ? ' language-history' : ''}">
       <span class="result-icon ${entry.correct ? 'correct' : 'wrong'}" aria-label="${entry.correct ? 'Acierto' : 'Error'}">${icon(entry.correct ? 'check' : 'cross', 17)}</span>
       <div class="history-equation"><strong${english ? ' lang="en"' : ''}>${solution}</strong><small>${lesson} · ${LEVELS[(entry.level ?? 1) - 1]} · ${activityFor(entry.mode).label}${entry.challenge ? ` · ${challengeLabels[entry.challenge.type]}` : entry.mode === 'runner' ? ' · Selección' : ''}</small></div>
-      <span class="history-answer ${entry.correct ? 'correct' : 'wrong'}">${entry.correct ? 'Acierto' : entry.answer === null ? 'Tiempo agotado' : `Respuesta: ${answer}`}</span>
+      <span class="history-answer ${entry.correct ? 'correct' : 'wrong'}">${mark}${entry.correct ? 'Acierto' : entry.answer === null ? 'Tiempo agotado' : `Respuesta: ${answer}`}</span>
       <span class="history-time">${icon('clock', 15)} ${seconds(entry.ms)} · +${earnedPoints(entry)} pts</span>
       <time datetime="${new Date(entry.at).toISOString()}">${fullDate.format(entry.at)}</time>
     </article>`;
@@ -1105,7 +1107,7 @@ function drawQuestion({ focus = false } = {}) {
   updateMathCard({ round, prompt, left, right, timedOut: round.elapsed === mathTimeLimit(round.settings) }, icon);
   if (round.status === 'wrong') paintCorrection(round);
   if (focus) {
-    if (round.status === 'wrong' && !menuOpen && !selectors.dialog.open && !document.hidden) {
+    if ((round.status === 'wrong' || round.status === 'correct' && !round.advanceAt) && !menuOpen && !selectors.dialog.open && !document.hidden) {
       const feedback = document.querySelector('#feedback');
       feedback.scrollIntoView({ block: 'nearest', behavior: 'instant' });
       feedback.focus({ preventScroll: true });
@@ -1114,7 +1116,7 @@ function drawQuestion({ focus = false } = {}) {
     }
   }
   clearTimeout(advanceTimer);
-  if (round.status === 'correct') {
+  if (round.status === 'correct' && round.advanceAt) {
     const index = round.index;
     advanceTimer = setTimeout(() => {
       if (currentRound() === round && round.index === index) nextQuestion();
@@ -1168,7 +1170,7 @@ function updateMathDraft(key) {
 function commitMathAnswer() {
   if (!mathPractice() || selectors.dialog.open || menuOpen) return;
   const round = currentRound();
-  if (round.status === 'wrong') {
+  if (round.status === 'wrong' || round.status === 'correct' && !round.advanceAt) {
     nextQuestion();
   } else if (round.status === 'question') {
     const limit = mathTimeLimit(round.settings);
@@ -1181,9 +1183,10 @@ function gradeMathAnswer(round, value) {
   const { table = round.table, factor, flipped } = question;
   const answer = value === '' ? null : Number(value);
   const correct = answer === table * factor;
+  const level = question.level ?? round.level ?? 1;
   round.draft = value;
-  saveAttempt(round, { table, factor, flipped, level: question.level ?? round.level ?? 1, answer, correct });
-  drawQuestion({ focus: !correct });
+  saveAttempt(round, { table, factor, flipped, level, answer, correct, ...(level === 3 ? { score: numericReviewScore(correct) } : {}) });
+  drawQuestion({ focus: !correct || level === 3 });
 }
 
 function saveAttempt(round, result) {
@@ -1199,13 +1202,14 @@ function saveAttempt(round, result) {
   round.elapsed = attempt.ms;
   round.attempts.push(attempt);
   round.status = attempt.correct ? 'correct' : 'wrong';
-  if (attempt.correct && !isTextMode(round.mode)) round.advanceAt = Date.now() + 1000;
+  if (attempt.correct && !isTextMode(round.mode) && attempt.level !== 3) round.advanceAt = Date.now() + 1000;
   saveRound(round, undefined, { attempt });
 }
 
 function updateEnglishAnswer(action, value) {
   const round = currentRound();
   if (round?.status !== 'question') return;
+  if (isWrittenQuestion(round.mode, textItem(round.mode, round.questions[round.index]))) return;
   const index = Number(value);
   const picked = Array.isArray(round.draft) ? round.draft : [];
   if (action === 'english-choice') round.draft = index;
@@ -1223,11 +1227,13 @@ function submitEnglishAnswer() {
   if (round?.status !== 'question') return;
   const id = round.questions[round.index];
   const item = textItem(round.mode, id);
-  if (!validEnglishAnswer(item, round.draft)) return;
+  const written = isWrittenQuestion(round.mode, item);
+  if (written ? !validWrittenAnswer(round.draft) : !validEnglishAnswer(item, round.draft)) return;
   englishAudio.pause();
   saveAttempt(round, {
     subject: studyActivity(round.mode)?.subject ?? 'ingles', lesson: round.lesson, item: id, level: item.level,
-    answer: round.draft, correct: correctEnglishAnswer(item, round.draft)
+    answer: round.draft,
+    ...(written ? gradeWrittenAnswer(round.mode, item, round.draft) : { correct: correctEnglishAnswer(item, round.draft) })
   });
   if (round.status === 'correct' && studyActivity(round.mode)?.kind === 'simulation') nextQuestion();
   else drawQuestion({ focus: true });
@@ -1798,6 +1804,16 @@ document.addEventListener('submit', event => {
   if (event.submitter?.name === 'restart') newRound(mode, undefined, table);
   else if (route.page !== 'exercise') renderView();
   showToast(isReview() ? 'Ajustes de prueba aplicados' : 'Ajustes guardados');
+});
+
+document.addEventListener('input', event => {
+  if (event.target.id !== 'written-answer') return;
+  const round = currentRound();
+  const value = event.target.value;
+  if (round?.status !== 'question' || !validWrittenDraft(value) || round.draft === value) return;
+  round.draft = value;
+  selectors.view.querySelector('[data-action="english-check"]').disabled = !validWrittenAnswer(value);
+  saveRound(round, undefined, { cloud: false });
 });
 
 document.addEventListener('change', event => {

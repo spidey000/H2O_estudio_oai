@@ -386,6 +386,14 @@ body { background: var(--mission-bg); }
 .mission-question .english-choice.right-choice { border-color: #57d69c; background: #15362a; }
 .mission-question .english-choice.wrong-choice { border-color: #ff7080; background: #44202a; }
 .mission-question .english-check { width: 100%; min-height: 49px; font-size: 1.15rem; margin: .65rem 0 .3rem; }
+.written-answer { display: grid; gap: .45rem; margin-top: .65rem; }
+.written-answer label { font-weight: 750; }
+.written-answer textarea {
+  width: 100%; min-height: 76px; padding: .65rem; resize: vertical; font: inherit;
+  color: var(--stark-text); background: var(--stark-panel); border: 1px solid #567891; border-radius: .65rem;
+}
+.written-answer small { color: var(--stark-muted); }
+.written-submitted { overflow-wrap: anywhere; white-space: pre-wrap; }
 .mission-question .english-feedback {
   margin: .5rem 0 0;
   scroll-margin-bottom: calc(70px + env(safe-area-inset-bottom));

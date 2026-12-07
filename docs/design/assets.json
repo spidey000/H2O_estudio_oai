@@ -43,6 +43,22 @@
       "height": 844
     },
     {
+      "path": "captures/experto-escrito/experto-correccion-320.png",
+      "role": "original-mobile-capture",
+      "bytes": 128210,
+      "sha256": "fe8e012889f77e9fc25d1778e42f43b1393535604a08e93ee0a4b30881663f2d",
+      "width": 320,
+      "height": 844
+    },
+    {
+      "path": "captures/experto-escrito/experto-respuesta-390.png",
+      "role": "original-mobile-capture",
+      "bytes": 152447,
+      "sha256": "eb63a927b722d81f410c0a3d24b0daf9dbd60246a5b7759e692b58d1a072e910",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/stark-aeace35/01-inicio.jpg",
       "role": "original-mobile-capture",
       "bytes": 90974,

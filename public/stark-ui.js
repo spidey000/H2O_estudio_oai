@@ -25,3 +25,6 @@ export function renderStarkHeader({ menuOpen, syncState, syncLabel, breadcrumbs,
     <button class="stark-control" type="button" data-action="settings" aria-label="Ajustes" aria-haspopup="dialog">${icon('gear', 22)}</button>
   </div>`;
 }
+export function escapeText(text) {
+  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}

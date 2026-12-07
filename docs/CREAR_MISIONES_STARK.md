@@ -17,8 +17,8 @@ Los tres niveles trabajan la misma habilidad. En Inicial, Hugo reconoce una pist
 |---|---|---|---|
 | **Matemáticas. Preparar las cajas de baterías de Shuri.** | Calcula cuántas baterías hay en tres cajas de seis. | Reconoce la misma multiplicación con los factores en otro orden. | Lee una nota de almacén e identifica los grupos y las piezas por grupo antes de calcular el total. |
 | **Ciencias. Completar el informe de la estación del agua.** | Identifica el estado de un cubito de hielo. | Nombra el cambio cuando el hielo se vuelve agua líquida en el taller. | Usa las pistas del vaso frío y del aire para explicar de dónde vienen las gotas del exterior. |
-| **Lengua. Revisar una nota de Pepper.** | Localiza una palabra con tilde en una frase corta. | Elige dónde se escribe la tilde al completar un aviso. | Aplica la regla a una palabra que Hugo todavía no ha visto y compara dos grafías cercanas. |
-| **Inglés. Ordenar el inventario del dormitorio.** | Reconoce `bed`, `desk` y `rug` en mensajes breves. | Usa una pista en castellano para elegir `on`, `under` o `next to`. | Ordena o contesta una frase breve que sitúe un objeto respecto a otros dos. |
+| **Lengua. Revisar una nota de Pepper.** | Localiza una palabra con tilde en una frase corta. | Elige dónde se escribe la tilde al completar un aviso. | Escribe una palabra o frase y aplica la regla de acentuación. |
+| **Inglés. Ordenar el inventario del dormitorio.** | Reconoce `bed`, `desk` y `rug` en mensajes breves. | Usa una pista en castellano para elegir `on`, `under` o `next to`. | Escribe una frase que sitúe un objeto respecto a otros dos. |
 
 En Inglés, las historias, lecturas largas, narraciones e instrucciones se escriben en castellano. Usa el inglés para palabras, frases y diálogos breves que Hugo pueda practicar. Locuta en inglés británico y a ritmo lento. Genera el audio desde el texto visible y léelo completo en la corrección, rellenando el hueco si lo hay. Las lecturas en castellano usan una voz de España. [Generación y comprobación de audios](#audios-de-inglés) En Ciencias, revisa los hechos y las inferencias. En Lengua, revisa la ortografía y los signos. En Matemáticas, comprueba los datos y la operación de cada problema.
 
@@ -28,6 +28,12 @@ En Inglés, las historias, lecturas largas, narraciones e instrucciones se escri
 - **Lección o tema.** La medalla de un nivel se gana cuando todos los ejercicios de la lección han ganado la medalla de ese nivel. Por ejemplo, si uno de dos ejercicios ha ganado Inicial, la medalla de la lección muestra «1/2 ejercicios». Con las tres medallas, la lección queda «Completada».
 - **Qué ve Hugo.** En el catálogo ve las lecciones pendientes. Al abrir una, encuentra la meta, las tres medallas de la lección y el botón del siguiente ejercicio en el mismo bloque. Cada tarjeta de ejercicio une sus medallas con líneas, resalta el nivel activo en cian y muestra los aciertos y rondas que faltan. Al completar un ejercicio desaparece su botón de jugar, y la lección terminada se puede abrir para leerla o ver las medallas.
 - **Colores.** Azul para Inicial, dorado para Avanzado, violeta para Experto y verde para Completada. Usa siempre el nombre del nivel o el estado junto al color.
+
+## Corrige respuestas escritas en Experto
+
+- Redacta la pregunta para que se entienda por sí sola. En Ciencias y Lengua, pide una respuesta concreta en castellano. En Inglés, pide una frase en inglés o las palabras del audio en una escucha. La transcripción de una escucha Experto aparece al corregir.
+- La corrección usa la respuesta modelo y las variantes válidas registradas por ID de pregunta. Cada pregunta recibe de 1 a 100 y cuenta para la medalla desde 75. Un pequeño error de escritura puede bajar la nota sin suspender. Los distractores conocidos y los fallos en una grafía o signo que se evalúa quedan por debajo de 75. En Matemáticas, el resultado exacto vale 100 y un resultado incorrecto vale 1.
+- Registra las formulaciones equivalentes en `public/written-alternatives.js` y los enunciados que deban cambiar al quitar las opciones. Ejecuta `node scripts/check-written-answers.mjs` para comprobar los modelos, alternativas y distractores.
 
 ## Integra el contenido y comprueba el recorrido
 

@@ -9,6 +9,7 @@ import { validRunnerCamera } from '../public/runner-formation.js';
 import { mergeRunnerRecords, runnerRecord } from '../public/runner-family.js';
 import { ENGLISH_ACTIVITIES, validEnglishAnswer } from '../public/english.js';
 import { STUDY_ACTIVITIES, studyActivity, textItem } from '../public/curriculum.js';
+import { isWrittenQuestion, validWrittenDraft } from '../public/written-answers.js';
 
 const pageSize = 1000;
 const maxExercises = TABLES.length * 2 + 2 + Object.keys(ENGLISH_ACTIVITIES).length + Object.keys(STUDY_ACTIVITIES).length;
@@ -129,7 +130,7 @@ function cleanRound(value, exercise, key) {
     if (!value.questions.every(item => textItem(mode, item))) return null;
     if (exercise.examCount && (value.questions.length !== exercise.examCount || new Set(value.questions).size !== exercise.examCount)) return null;
     const item = textItem(mode, value.questions[index]);
-    if (draft !== null && !validEnglishAnswer(item, draft) && !(item?.words && Array.isArray(draft) &&
+    if (draft !== null && !(isWrittenQuestion(mode, item) && validWrittenDraft(draft)) && !validEnglishAnswer(item, draft) && !(item?.words && Array.isArray(draft) &&
       draft.length < item.words.length && new Set(draft).size === draft.length &&
       draft.every(position => Number.isInteger(position) && position >= 0 && position < item.words.length))) return null;
     questions = value.questions;
@@ -249,8 +250,9 @@ function mergeProfile(state, updates) {
       const accepted = entries.get(`${round.id}:${round.index}`);
       if (accepted) {
         round.status = accepted.correct ? 'correct' : 'wrong';
-        round.draft = typeof round.draft === 'string' ? String(accepted.answer ?? '') : accepted.answer;
-        if (accepted.correct && typeof round.draft === 'string') round.advanceAt = accepted.at + 1000;
+        const numeric = !round.lesson;
+        round.draft = numeric ? String(accepted.answer ?? '') : accepted.answer;
+        if (accepted.correct && numeric && accepted.level !== 3) round.advanceAt = accepted.at + 1000;
         else delete round.advanceAt;
       }
     }

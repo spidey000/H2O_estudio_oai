@@ -1,11 +1,13 @@
 import { artwork } from './mission-ui.js';
 import { reactor } from './stark-ui.js';
+import { WRITTEN_PASS } from './written-answers.js';
 
 function renderPracticeProgress() {
   return `<div id="game-progress" class="stark-progress">
     <div class="stark-progress-row"><span>Pregunta <strong id="stark-question"></strong></span>
       <span class="math-countdown" id="math-countdown" role="timer" aria-label="Tiempo restante" hidden></span>
     </div>
+    <small id="math-expert-target" hidden>Necesitas ${WRITTEN_PASS} de 100 para aprobar esta pregunta.</small>
     <ol class="stark-segments" id="stark-segments" aria-label="Progreso de la ronda"></ol>
   </div>`;
 }
@@ -56,6 +58,7 @@ export function renderMathPractice({ title, tables, backPath, backLabel, art }, 
 
 export function updateMathProgress(round, icon) {
   document.querySelector('#stark-question').textContent = `${round.index + 1} de ${round.questions.length}`;
+  document.querySelector('#math-expert-target').hidden = (round.questions[round.index].level ?? round.level) !== 3;
   const timer = document.querySelector('#math-countdown');
   if (round.settings.timer && timer.hidden) {
     timer.innerHTML = `${icon('clock', 17)}<span class="countdown-digits"><strong class="countdown-seconds"></strong><span class="countdown-decimal"></span><span class="countdown-unit"> s</span></span>`;
@@ -73,7 +76,7 @@ export function updateMathEntry(round) {
   const field = document.querySelector('#answer');
   if (field.value !== round.draft) field.value = round.draft;
   const action = document.querySelector('#stark-action');
-  action.disabled = round.status === 'correct' || (round.status === 'question' && round.draft === '');
+  action.disabled = round.status === 'correct' && Boolean(round.advanceAt) || (round.status === 'question' && round.draft === '');
 }
 
 export function updateMathCard({ round, prompt, left, right, timedOut }, icon) {
@@ -86,14 +89,16 @@ export function updateMathCard({ round, prompt, left, right, timedOut }, icon) {
   for (const key of console.querySelectorAll('.stark-key')) key.disabled = !current;
   const product = left * right;
   const solution = `${left} × ${right} = ${product}`;
+  const score = round.attempts.at(-1)?.score;
+  const mark = Number.isInteger(score) ? `${score}/100 · ` : '';
   document.querySelector('#feedback').innerHTML = current ? '' : round.status === 'correct'
-    ? `${icon('check', 20)} <div><strong>¡Correcto!</strong><span>${solution}</span></div>`
-    : `${icon('cross', 20)} <div><strong>${timedOut ? 'Tiempo agotado. ' : ''}La respuesta correcta es ${product}</strong><span>${solution}</span></div>`;
+    ? `${icon('check', 20)} <div><strong>${mark}¡Correcto!</strong><span>${solution}</span></div>`
+    : `${icon('cross', 20)} <div><strong>${mark}${timedOut ? 'Tiempo agotado. ' : ''}La respuesta correcta es ${product}</strong><span>${solution}</span></div>`;
   const action = document.querySelector('#stark-action');
-  const wrong = round.status === 'wrong';
-  action.innerHTML = `${icon(wrong ? 'chevron' : 'check', 24)} <span>${wrong ? 'Siguiente' : 'Comprobar'}</span>`;
+  const next = round.status === 'wrong' || round.status === 'correct' && !round.advanceAt;
+  action.innerHTML = `${icon(next ? 'chevron' : 'check', 24)} <span>${next ? 'Siguiente' : 'Comprobar'}</span>`;
   updateMathEntry(round);
   document.querySelector('#stark-announcement').textContent = current ? `Pregunta ${round.index + 1} de ${round.questions.length}. ${left} por ${right}.`
-    : round.status === 'correct' ? `¡Correcto! ${solution}.`
-    : `${timedOut ? 'Tiempo agotado. ' : ''}La respuesta correcta es ${product}. Lee la corrección antes de seguir.`;
+    : round.status === 'correct' ? `${mark}¡Correcto! ${solution}.`
+    : `${mark}${timedOut ? 'Tiempo agotado. ' : ''}La respuesta correcta es ${product}. Lee la corrección antes de seguir.`;
 }

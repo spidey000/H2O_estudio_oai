@@ -19,6 +19,8 @@ La revisión del 6 de diciembre de 2026 deja las medallas sin marcos individuale
 
 Cada medalla del ejercicio requiere seis preguntas diferentes acertadas y al menos dos rondas completas con un acierto en cada una. Una ronda puede tener tres preguntas. Al ganar una medalla se abre el siguiente nivel de ese ejercicio. La medalla de la lección se concede cuando la han ganado todos sus ejercicios. Al reunir las tres se retiran los botones de práctica de los ejercicios terminados.
 
+En Experto, Hugo escribe la respuesta y ve una nota por pregunta. Desde 75 de 100 la pregunta cuenta como acierto para la medalla. [Corrección escrita](../../CREAR_MISIONES_STARK.md#corrige-respuestas-escritas-en-experto)
+
 En un ejercicio terminado queda visible «Ejercicio completado» con las tres medallas. La lección terminada se puede abrir para leer el contenido y consultar las medallas. El nivel global del perfil sigue el sistema de puntos descrito en la [ruta de aprendizaje](../../../README.md#ruta-de-aprendizaje).
 
 El historial alimenta `exerciseProgress` y `lessonProgress` en `public/model.js`. Para actualizar la interfaz, reutiliza esos selectores. El chequeo `node scripts/check-medals.mjs` cubre el banco de preguntas, las rondas históricas y las medallas por nivel.

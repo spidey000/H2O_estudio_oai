@@ -1,6 +1,7 @@
-import { ENGLISH_ACTIVITIES, ENGLISH_BANK, ENGLISH_LESSON, englishItem, validEnglishAnswer, correctEnglishAnswer } from './english.js';
+import { ENGLISH_ACTIVITIES, ENGLISH_BANK, ENGLISH_LESSON, validEnglishAnswer, correctEnglishAnswer } from './english.js';
 import { SUBJECTS as TEXT_SUBJECTS, LESSONS, studyActivity, textItem } from './curriculum.js';
 import { validRunnerQuestion, runnerQuestionResult } from './runner-challenges.js';
+import { gradeWrittenAnswer, isWrittenQuestion, numericReviewScore, validWrittenAnswer } from './written-answers.js';
 
 export const DEFAULT_MATH_SECONDS = 7;
 export const MAX_MATH_SECONDS = 120;
@@ -184,13 +185,17 @@ export function validAttempt(attempt) {
     Number.isInteger(attempt.ms) && attempt.ms >= 0 && attempt.ms <= 3600000 &&
     Number.isSafeInteger(attempt.at) && attempt.at > 0 && attempt.at <= 8640000000000000;
   if (!validCommon) return false;
+  const item = textItem(attempt.mode, attempt.item);
+  const validTextAnswer = () => typeof attempt.answer === 'string'
+    ? isWrittenQuestion(attempt.mode, item) && validWrittenAnswer(attempt.answer)
+    : validEnglishAnswer(item, attempt.answer);
   if (Object.hasOwn(ENGLISH_ACTIVITIES, attempt.mode)) {
     return attempt.subject === 'ingles' && attempt.lesson === ENGLISH_LESSON.id && Object.hasOwn(ENGLISH_ACTIVITIES, attempt.mode) &&
-      validEnglishAnswer(englishItem(attempt.mode, attempt.item), attempt.answer);
+      validTextAnswer();
   }
   const activity = studyActivity(attempt.mode);
   if (activity) return attempt.subject === activity.subject && attempt.lesson === activity.lesson &&
-    validEnglishAnswer(textItem(attempt.mode, attempt.item), attempt.answer);
+    validTextAnswer();
   return attempt.subject === undefined &&
     TABLES.includes(attempt.table) && (Object.hasOwn(EXERCISES, attempt.mode) || attempt.mode === 'runner') &&
     TABLES.includes(attempt.factor) && typeof attempt.flipped === 'boolean' &&
@@ -205,14 +210,17 @@ export function cleanAttempt(attempt) {
   if (attempt.subject === 'ingles' || studyActivity(attempt.mode)) {
     const { id, round, subject, lesson, mode, item, answer, ms, at, roundSize } = attempt;
     const question = textItem(mode, item);
-    return { id, round, subject, lesson, mode, item, answer, ms, at, level: question.level, ...(roundSize ? { roundSize } : {}), correct: correctEnglishAnswer(question, answer) };
+    const grade = typeof answer === 'string' ? gradeWrittenAnswer(mode, question, answer) : { correct: correctEnglishAnswer(question, answer) };
+    return { id, round, subject, lesson, mode, item, answer, ms, at, level: question.level, ...(roundSize ? { roundSize } : {}), ...grade };
   }
   const { id, round, table, mode, factor, flipped, answer, ms, at, level, roundSize, challenge, hintsUsed } = attempt;
   const prompt = challenge && {type:challenge.type,
     ...(challenge.missing!==undefined ? {missing:challenge.missing} : {}),
     ...(challenge.other ? {other:{table:challenge.other.table,factor:challenge.other.factor}} : {}) };
+  const correct = answer === runnerQuestionResult(attempt);
   return { id, round, table, mode, factor, flipped, answer, ms, at, level: level ?? 1, ...(roundSize ? { roundSize } : {}),
-    ...(prompt ? {challenge:prompt,hintsUsed} : {}), correct: answer === runnerQuestionResult(attempt) };
+    ...(prompt ? {challenge:prompt,hintsUsed} : {}), correct,
+    ...(level === 3 && mode !== 'runner' ? { score: numericReviewScore(correct) } : {}) };
 }
 
 export const LEVELS = ['Inicial', 'Avanzado', 'Experto'];
