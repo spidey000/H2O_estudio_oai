@@ -37,7 +37,7 @@ En Inglés, las historias, lecturas largas, narraciones e instrucciones se escri
 
 En los ajustes de una lección, «Tres opciones en Experto» activa la modalidad de selección en la próxima ronda de los ejercicios que usan opciones. La práctica escrita también está disponible. En Matemáticas, el ajuste se llama «Elegir entre tres resultados» y funciona en los tres niveles.
 
-Usa `public/choice-distractors.js` para los distractores revisados por pregunta y `public/tiered-choices.js` para la selección de opciones. Mantén una única respuesta correcta. Ejecuta `node scripts/check-tiered-choices.mjs` para verificar el tamaño, la progresión y la compatibilidad con las rondas guardadas.
+Usa `public/choice-revisions.js` para las excepciones revisadas por pregunta y `public/tiered-choices.js` para la selección general. Compara los tres pares de opciones entre sí, no solo cada distractor con la correcta. En ejercicios con respuestas cortas, valora la cercanía por lo que se practica (sonido, significado o función gramatical), no solo por las letras compartidas. Mantén una única respuesta correcta y no cambies el banco de una versión ya usada en intentos guardados. Ejecuta `node scripts/check-tiered-choices.mjs` para verificar el tamaño, la progresión y la compatibilidad con las rondas guardadas.
 
 ## Corrige respuestas escritas en Experto
 

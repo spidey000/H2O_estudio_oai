@@ -2,7 +2,7 @@ import { ENGLISH_ACTIVITIES, ENGLISH_BANK, ENGLISH_LESSON, validEnglishAnswer, c
 import { SUBJECTS as TEXT_SUBJECTS, LESSONS, studyActivity, textItem } from './curriculum.js';
 import { validRunnerQuestion, runnerQuestionResult } from './runner-challenges.js';
 import { gradeWrittenAnswer, isWrittenQuestion, numericReviewScore, validWrittenAnswer } from './written-answers.js';
-import { CHOICE_VERSION, tieredItem } from './tiered-choices.js';
+import { CHOICE_VERSION, tieredItem, validChoiceVersion } from './tiered-choices.js';
 
 export const DEFAULT_MATH_SECONDS = 7;
 export const MAX_MATH_SECONDS = 120;
@@ -191,7 +191,7 @@ export function validAttempt(attempt) {
   if (!validCommon) return false;
   const item = textItem(attempt.mode, attempt.item);
   const validTextAnswer = () => {
-    if (attempt.choiceVersion !== undefined && (attempt.choiceVersion !== CHOICE_VERSION ||
+    if (attempt.choiceVersion !== undefined && (!validChoiceVersion(attempt.choiceVersion) ||
         !item?.choices || !Number.isInteger(attempt.answer) || attempt.mode.startsWith('exam-'))) return false;
     return typeof attempt.answer === 'string'
       ? isWrittenQuestion(attempt.mode, item) && validWrittenAnswer(attempt.answer)
@@ -220,7 +220,7 @@ export function cleanAttempt(attempt) {
     const question = textItem(mode, item);
     const grade = typeof answer === 'string' ? gradeWrittenAnswer(mode, question, answer) : { correct: correctEnglishAnswer(question, answer) };
     return { id, round, subject, lesson, mode, item, answer, ms, at, level: question.level,
-      ...(roundSize ? { roundSize } : {}), ...(choiceVersion === CHOICE_VERSION ? { choiceVersion } : {}), ...grade };
+      ...(roundSize ? { roundSize } : {}), ...(validChoiceVersion(choiceVersion) ? { choiceVersion } : {}), ...grade };
   }
   const { id, round, table, mode, factor, flipped, answer, ms, at, level, roundSize, challenge, hintsUsed } = attempt;
   const prompt = challenge && {type:challenge.type,

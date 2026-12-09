@@ -10,7 +10,7 @@ import { mergeRunnerRecords, runnerRecord } from '../public/runner-family.js';
 import { ENGLISH_ACTIVITIES, validEnglishAnswer } from '../public/english.js';
 import { STUDY_ACTIVITIES, studyActivity, textItem } from '../public/curriculum.js';
 import { isWrittenQuestion, validWrittenDraft } from '../public/written-answers.js';
-import { CHOICE_VERSION, tieredItem } from '../public/tiered-choices.js';
+import { tieredItem, validChoiceVersion } from '../public/tiered-choices.js';
 import { preserveExpertGrade, previewDeepSeekKey } from '../lib/expert-evaluation.js';
 import { cleanMedalEdits, issueMedalEdits, validAdminCode } from '../lib/admin-medals.js';
 import { mergeMedalEdits } from '../public/medal-edits.js';
@@ -132,7 +132,7 @@ function cleanRound(value, exercise, key) {
       !value.attempts.every(attempt => validAttempt(attempt) && attempt.round === value.id && attempt.mode === exercise.mode) ||
       typeof value.elapsed !== 'number' || value.elapsed < 0 || value.elapsed > 3600000) return null;
   const { id, table, mode, index, status, elapsed, draft, updated, advanceAt, choiceVersion } = value;
-  if (choiceVersion !== undefined && (!exercise.lesson || exercise.examCount || choiceVersion !== CHOICE_VERSION)) return null;
+  if (choiceVersion !== undefined && (!exercise.lesson || exercise.examCount || !validChoiceVersion(choiceVersion))) return null;
   const level = [1, 2, 3].includes(value.level) ? value.level : 1;
   let questions;
   if (exercise.lesson) {
@@ -150,7 +150,7 @@ function cleanRound(value, exercise, key) {
   }
   return { id, table, mode, index, status, elapsed, draft, updated, level, questions, settings: config,
     attempts: value.attempts.map(cleanStudyAttempt), review: value.review === true,
-    ...(choiceVersion === CHOICE_VERSION ? { choiceVersion } : {}),
+    ...(validChoiceVersion(choiceVersion) ? { choiceVersion } : {}),
     ...(exercise.lesson ? { lesson: exercise.lesson } : {}),
     ...(mode === 'mixed' ? { tables: config.tables } : {}),
     ...(Number.isSafeInteger(advanceAt) ? { advanceAt } : {}) };

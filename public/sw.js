@@ -1,6 +1,6 @@
 /* The build fills in the version and the static application shell. Runtime media is cached on use. */
-const VERSION = '__H2O_SHELL_VERSION__';
-const SHELL = /* shell:start */ [] /* shell:end */;
+const VERSION = '106775251bd3e7b676e1';
+const SHELL = ["/","/app.js","/choice-distractors.js","/choice-revisions.js","/curriculum.js","/english-extra.js","/english-missions.js","/english-positions.js","/english-units.js","/english-view.js","/english.js","/exam-view.js","/exams.js","/expert-feedback.js","/indexeddb-store.js","/mark.svg","/medal-edits.js","/mission-ui.js","/mission.css","/model.js","/practice-view.js","/practice.css","/runner-assets.js","/runner-audio-clips.js","/runner-audio.js","/runner-challenges.js","/runner-fallback.js","/runner-family.js","/runner-formation.js","/runner-model.js","/runner-overlays.js","/runner-road.js","/runner-scene.js","/runner-track.js","/runner-view.js","/runner-world.js","/runner.css","/stark-ui.css","/stark-ui.js","/styles.css","/sync-budget.js","/sync-conflicts.js","/sync-manager.js","/sync-queue.js","/tiered-choices.js","/topic-questions.js","/written-alternatives.js","/written-answers.js","/assets/inter.woff2","/assets/barlow-condensed-800.woff2"];
 const CACHE = 'h2o-shell-' + VERSION;
 const MEDIA = 'h2o-media-v1';
 

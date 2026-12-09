@@ -1,6 +1,8 @@
 import { choicePrompts, englishDistractors, reviewedDistractors } from './choice-distractors.js';
+import { revisedDistractors, revisedFrames, revisedPrompts } from './choice-revisions.js';
 
-export const CHOICE_VERSION = 1;
+export const CHOICE_VERSION = 2;
+export const validChoiceVersion = version => version === 1 || version === CHOICE_VERSION;
 
 const relatedTerms = [
   ['bed', 'desk', 'rug', 'clock', 'speaker', 'guitar', 'chair', 'lamp', 'hammock', 'cupboard'],
@@ -101,18 +103,40 @@ function distinctChoices(choices, correct) {
   return [...unique.values()].slice(1);
 }
 
-export function tieredItem(mode, item, version = CHOICE_VERSION) {
-  if (version !== CHOICE_VERSION || !item?.choices || mode.startsWith('exam-')) return item;
-  const cached = cache.get(item);
-  if (cached) return cached;
-  const result = buildChoices(mode, item);
-  cache.set(item, result);
-  return result;
-}
-
 const cache = new WeakMap();
 
-function buildChoices(mode, item) {
+export function tieredItem(mode, item, version = CHOICE_VERSION) {
+  if (!validChoiceVersion(version) || !item?.choices || mode.startsWith('exam-')) return item;
+  if (!cache.has(item)) cache.set(item, new Map());
+  const versions = cache.get(item);
+  const key = `${mode}:${version}`;
+  if (!versions.has(key)) versions.set(key, buildChoices(mode, item, version === CHOICE_VERSION));
+  return versions.get(key);
+}
+
+function pairBySimilarity(candidates, correct, level, closest) {
+  let best = -Infinity;
+  let pair = [];
+  const scored = candidates.map(option => ({ option, similarity: choiceSimilarity(correct.label, option.label) }));
+  for (const [index, a] of scored.entries()) {
+    for (const b of scored.slice(index + 1)) {
+      if (closest && a.option !== closest && b.option !== closest) continue;
+      const scores = [a.similarity, b.similarity, choiceSimilarity(a.option.label, b.option.label)].sort((x, y) => x - y);
+      const [low, middle, high] = scores;
+      let score;
+      if (level === 1) score = -(2 * high + middle);
+      else if (level === 2) score = Math.max(a.similarity, b.similarity) - (low + middle) / 2;
+      else score = 2 * low + middle;
+      if (score > best) {
+        best = score;
+        pair = [a.option, b.option];
+      }
+    }
+  }
+  return pair;
+}
+
+function buildChoices(mode, item, revised) {
   const level = item.level ?? 1;
   const id = `${mode}:${item.id}`;
   const base = item.choices[item.correct];
@@ -120,15 +144,22 @@ function buildChoices(mode, item) {
   const language = base.lang;
   const make = label => ({ label, ...(language ? { lang: language } : {}) });
   const curated = (reviewedDistractors[mode]?.[item.id] ?? englishDistractors[id] ?? []).map(make);
-  const frame = scienceFrames[id];
+  const frame = (revised && revisedFrames[id]) || scienceFrames[id];
+  const revisions = revised && revisedDistractors(mode, item.id);
+  const listening = mode.endsWith('-escucha') || mode === 'listen';
   let correct = base;
   let wrong;
 
   if (frame) {
     correct = make(frame[0]);
     wrong = frame.slice(1).map(make);
+  } else if (revisions) {
+    wrong = revisions.map(make);
   } else if (pronounces(mode, base)) {
-    wrong = [...seed, make(level < 3 ? 'Una consonante final' : 'Como cat /æ/')];
+    const extraSounds = revised
+      ? ['Como see /iː/', 'Como cat /æ/', 'Como book /ʊ/']
+      : ['Una consonante final', 'Una consonante final', 'Como cat /æ/'];
+    wrong = [...seed, make(extraSounds[level - 1])];
   } else if (level === 1 && mode === 'complete') {
     wrong = [make('because'), make('ready')];
   } else if (mode === 'where-we-sleep-practica') {
@@ -138,15 +169,26 @@ function buildChoices(mode, item) {
     correct = level === 1 ? base : make(yes ? confirmed : contradicted);
     wrong = [level === 1 ? seed[0] : make(yes ? contradicted : confirmed),
       make(level === 3 ? 'According to the text, we cannot tell.' : 'The text does not tell us.')];
+    if (revised && level === 2) {
+      correct = make(yes ? 'The text says this is true.' : 'The text says this is false.');
+      wrong = [make(yes ? 'The text says this is false.' : 'The text says this is true.'), make('No information.')];
+    }
   } else {
-    const listening = mode.endsWith('-escucha') || mode === 'listen';
     const englishVocabulary = ['animals-practica', 'bedroom-practica'].includes(mode);
     const semantic = listening || englishVocabulary
       ? semanticNeighbors(base.label, item.choices).map(make) : [];
     const peers = (tinyAffirmatives[normalize(base.label)] ?? []).map(make);
     const candidates = distinctChoices([...seed, ...semantic, ...peers], base);
     const ranked = candidates.sort((a, b) => choiceSimilarity(base.label, b.label) - choiceSimilarity(base.label, a.label));
-    if (level === 1) wrong = ranked.slice(-2);
+    if (revised && level === 1) {
+      const initial = base.symbol ? ranked.filter(choice => choice.symbol) : ranked;
+      wrong = pairBySimilarity(initial, base, level);
+    } else if (revised && level === 2) {
+      const candidates = distinctChoices([...curated, ...ranked], base);
+      wrong = pairBySimilarity(candidates, base, level, candidates[0]);
+    } else if (revised && level === 3 && curated.length < 2) {
+      wrong = pairBySimilarity(distinctChoices([...curated, ...peers, ...ranked], base), base, level, curated[0]);
+    } else if (level === 1) wrong = ranked.slice(-2);
     else if (level === 2) {
       const close = curated[0] ?? ranked[0];
       const distant = curated[1] ?? [...ranked].reverse().find(choice => choiceKey(choice.label) !== choiceKey(close?.label));
@@ -154,18 +196,19 @@ function buildChoices(mode, item) {
     } else {
       wrong = distinctChoices([...curated, ...peers, ...ranked], base).slice(0, 2);
     }
-    if (level > 1 && listening && wrong.some(choice => !choice.symbol)) {
-      correct = make(correct.label);
-      wrong = wrong.map(choice => make(choice.label));
-    }
   }
 
   wrong = distinctChoices([...wrong, ...seed], correct).slice(0, 2);
   if (wrong.length !== 2) return item;
+  if (listening && (revised || level > 1) && wrong.some(choice => !choice.symbol)) {
+    correct = make(correct.label);
+    wrong = wrong.map(choice => make(choice.label));
+  }
   // Keep the correct index for existing grading; version the wrong labels in saved attempts.
   const choices = wrong.slice();
   choices.splice(item.correct, 0, correct);
-  return { ...item, prompt: choicePrompts[id] ?? item.prompt, choices };
+  const prompt = (revised ? revisedPrompts[id] : undefined) ?? choicePrompts[id] ?? item.prompt;
+  return { ...item, prompt, choices };
 }
 
 export function mathChoices(question, defaultTable, seed = 0) {
