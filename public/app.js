@@ -14,7 +14,9 @@ import { defaultRunnerCamera, runnerCameraRange, validRunnerCamera } from './run
 import { mergeRunnerRecords, runnerRecord } from './runner-family.js';
 import { challengeLabels, runnerLearning, runnerQuestionSolution } from './runner-challenges.js';
 import { escapeText, reactor, renderStarkHeader } from './stark-ui.js';
-import { gradeWrittenAnswer, isWrittenQuestion, numericReviewScore, validWrittenAnswer, validWrittenDraft } from './written-answers.js';
+import { gradeWrittenAnswer, isAiExpertSubject, isWrittenPractice, numericReviewScore, validWrittenAnswer, validWrittenDraft, WRITTEN_PASS } from './written-answers.js';
+import { validExpertFeedback } from './expert-feedback.js';
+import { tieredItem, mathChoices } from './tiered-choices.js';
 import { activityArtwork, artwork, backLink, bedroomVocabulary, briefing, lessonArtwork, reactorStack, roundSegments, workshopArtwork } from './mission-ui.js';
 
 const icons = {
@@ -100,6 +102,9 @@ let syncDetails;
 let storageReady = false;
 let pauseSince = null;
 let correction;
+let pendingExpert;
+let expertAvailable = false;
+
 let advanceTimer;
 let deadlineTimer;
 let countdownTicker;
@@ -760,7 +765,8 @@ function renderHistory(entries) {
     const [left, right] = entry.flipped ? [entry.factor, entry.table] : [entry.table, entry.factor];
     const solution = item ? item.solution : entry.challenge ? runnerQuestionSolution(entry) : `${left} × ${right} = ${entry.table * entry.factor}`;
     const lesson = LESSONS[entry.lesson]?.label ?? (english ? ENGLISH_LESSON.label : `Tabla del ${entry.table}`);
-    const answer = typeof entry.answer === 'string' ? escapeText(entry.answer) : item ? describeEnglishAnswer(item, entry.answer) : entry.answer;
+    const answer = typeof entry.answer === 'string' ? escapeText(entry.answer)
+      : item ? describeEnglishAnswer(tieredItem(entry.mode, item, entry.choiceVersion ?? 0), entry.answer) : entry.answer;
     const mark = Number.isInteger(entry.score) ? `${entry.score}/100 · ` : '';
     return `<article class="history-row${english ? ' language-history' : ''}">
       <span class="result-icon ${entry.correct ? 'correct' : 'wrong'}" aria-label="${entry.correct ? 'Acierto' : 'Error'}">${icon(entry.correct ? 'check' : 'cross', 17)}</span>
@@ -944,7 +950,8 @@ function paintMathCountdown(round) {
 }
 
 function focusMathAnswer() {
-  const input = document.querySelector('#answer[aria-disabled="false"]');
+  const input = document.querySelector('#math-choices button:enabled') ??
+    document.querySelector('.stark-response:not([hidden]) #answer[aria-disabled="false"]');
   if (!input || menuOpen || selectors.dialog.open || document.hidden) return false;
   input.focus({ preventScroll: true });
   return true;
@@ -975,10 +982,16 @@ function checkMathDeadline(round) {
   }
 }
 
+function needsAnswerReview(round) {
+  if (round?.status === 'wrong') return true;
+  const score = round?.attempts.at(-1)?.score;
+  return round?.status === 'correct' && Number.isInteger(score) && score < 100;
+}
+
 function resumeRound() {
   const round = currentRound();
-  if (!round || document.hidden || selectors.dialog.open || menuOpen) return;
-  if (round.status === 'wrong') {
+  if (!round || document.hidden || selectors.dialog.open || menuOpen || pendingExpert?.round === round) return;
+  if (needsAnswerReview(round)) {
     const id = round.attempts.at(-1)?.id;
     if (!correction || correction.id !== id) correction = { id, remaining: ANSWER_REVIEW_MS, since: null };
     correction.since ??= performance.now();
@@ -994,7 +1007,7 @@ function resumeRound() {
 }
 
 function correctionTime(round) {
-  if (round?.status !== 'wrong') return 0;
+  if (!needsAnswerReview(round)) return 0;
   if (!correction || correction.id !== round.attempts.at(-1)?.id) return ANSWER_REVIEW_MS;
   const elapsed = correction.since === null ? 0 : performance.now() - correction.since;
   return Math.max(0, correction.remaining - elapsed);
@@ -1077,13 +1090,15 @@ function renderExercise() {
       <a class="text-link stark-return" href="${backPath}">${backLabel}</a>
     </section>`;
   }
-  return renderMathPractice({ title: mode.label, tables: mixed ? roundLabel : `${roundLabel} · ${levelLabel}`, backPath, backLabel, art: workshopArtwork(round.table) }, icon);
+  return renderMathPractice({ title: mode.label, tables: mixed ? roundLabel : `${roundLabel} · ${levelLabel}`, backPath, backLabel, art: workshopArtwork(round.table),
+    choicePractice: round.settings.choicePractice }, icon);
 }
 
 function drawQuestion({ focus = false } = {}) {
   const round = currentRound();
   if (!round || round.status === 'complete') return;
-  if (round.status === 'wrong') resumeRound();
+  const reviewingAnswer = needsAnswerReview(round);
+  if (reviewingAnswer) resumeRound();
   if (isTextMode(round.mode)) {
     const panel = document.querySelector('#game-panel');
     if (!panel) return;
@@ -1095,13 +1110,14 @@ function drawQuestion({ focus = false } = {}) {
     const item = textItem(round.mode, round.questions[round.index]);
     const transcriptOpen = panel.dataset.item === item.id && panel.querySelector('.english-transcript')?.open;
     panel.innerHTML = renderEnglishQuestion(item, round, icon, LESSONS[round.lesson], studyActivity(round.mode));
+    if (pendingExpert?.round === round) lockExpertAnswer();
     panel.dataset.item = item.id;
     const transcript = panel.querySelector('.english-transcript');
     if (transcriptOpen && transcript) transcript.open = true;
-    if (round.status === 'wrong') paintCorrection(round);
+    if (reviewingAnswer) paintCorrection(round);
     if (focus) {
       if (!isQuestion) panel.querySelector('.english-feedback').scrollIntoView({ block: 'nearest', behavior: 'instant' });
-      panel.querySelector(isQuestion ? '#english-prompt' : round.status === 'wrong' ? '.english-feedback' : '[data-action="next"]')?.focus({ preventScroll: true });
+      panel.querySelector(isQuestion ? '#english-prompt' : reviewingAnswer ? '.english-feedback' : '[data-action="next"]')?.focus({ preventScroll: true });
     }
     return;
   }
@@ -1115,7 +1131,8 @@ function drawQuestion({ focus = false } = {}) {
   updateMathProgress(round, icon);
   paintMathCountdown(round);
   updateMathCard({ round, prompt, left, right, timedOut: round.elapsed === mathTimeLimit(round.settings) }, icon);
-  if (round.status === 'wrong') paintCorrection(round);
+  if (pendingExpert?.round === round) lockExpertAnswer();
+  if (reviewingAnswer) paintCorrection(round);
   if (focus) {
     if ((round.status === 'wrong' || round.status === 'correct' && !round.advanceAt) && !menuOpen && !selectors.dialog.open && !document.hidden) {
       const feedback = document.querySelector('#feedback');
@@ -1148,7 +1165,7 @@ function advanceRound(round) {
 function nextQuestion(focus = true) {
   const round = currentRound();
   if (!round || !['correct', 'wrong'].includes(round.status)) return;
-  if (round.status === 'wrong' && (document.hidden || menuOpen || selectors.dialog.open || correctionTime(round) > 0)) return;
+  if (needsAnswerReview(round) && (document.hidden || menuOpen || selectors.dialog.open || correctionTime(round) > 0)) return;
   englishAudio.pause();
   advanceRound(round);
   if (isTextMode(round.mode)) window.scrollTo({ top: 0, behavior: 'instant' });
@@ -1164,7 +1181,7 @@ function nextQuestion(focus = true) {
 function updateMathDraft(key) {
   if (!mathPractice() || selectors.dialog.open || menuOpen) return;
   const round = currentRound();
-  if (round.status !== 'question') return;
+  if (round.status !== 'question' || round.settings.choicePractice || pendingExpert?.round === round) return;
   const limit = mathTimeLimit(round.settings);
   if (limit !== null && activeTime(round) >= limit) {
     gradeMathAnswer(round, round.draft);
@@ -1177,9 +1194,25 @@ function updateMathDraft(key) {
   saveRound(round, undefined, { cloud: false });
 }
 
+function pickMathChoice(value) {
+  const round = currentRound();
+  if (!mathPractice() || !round.settings.choicePractice || round.status !== 'question' || selectors.dialog.open || menuOpen) return;
+  const question = round.questions[round.index];
+  if (!mathChoices(question, round.table).includes(Number(value))) return;
+  const limit = mathTimeLimit(round.settings);
+  if (limit !== null && activeTime(round) >= limit) {
+    gradeMathAnswer(round, round.draft);
+    return;
+  }
+  round.draft = value;
+  updateMathEntry(round);
+  saveRound(round, undefined, { cloud: false });
+}
+
 function commitMathAnswer() {
   if (!mathPractice() || selectors.dialog.open || menuOpen) return;
   const round = currentRound();
+  if (pendingExpert?.round === round) return;
   if (round.status === 'wrong' || round.status === 'correct' && !round.advanceAt) {
     nextQuestion();
   } else if (round.status === 'question') {
@@ -1188,14 +1221,25 @@ function commitMathAnswer() {
   }
 }
 
-function gradeMathAnswer(round, value) {
+async function gradeMathAnswer(round, value) {
   const question = round.questions[round.index];
   const { table = round.table, factor, flipped } = question;
   const answer = value === '' ? null : Number(value);
   const correct = answer === table * factor;
   const level = question.level ?? round.level ?? 1;
   round.draft = value;
-  saveAttempt(round, { table, factor, flipped, level, answer, correct, ...(level === 3 ? { score: numericReviewScore(correct) } : {}) });
+  const result = { table, factor, flipped, level, answer, correct };
+  if (level === 3) {
+    result.score = numericReviewScore(correct);
+    if (expertAvailable && !round.settings.choicePractice && !correct && answer !== null) {
+      const index = round.index;
+      const controller = new AbortController();
+      const aiGrade = await requestExpertGrade(round, { table, factor, flipped, level, answer }, controller);
+      if (controller.signal.aborted || currentRound() !== round || round.index !== index) return;
+      if (aiGrade?.score === result.score) result.aiGrade = aiGrade;
+    }
+  }
+  saveAttempt(round, result);
   drawQuestion({ focus: !correct || level === 3 });
 }
 
@@ -1219,7 +1263,7 @@ function saveAttempt(round, result) {
 function updateEnglishAnswer(action, value) {
   const round = currentRound();
   if (round?.status !== 'question') return;
-  if (isWrittenQuestion(round.mode, textItem(round.mode, round.questions[round.index]))) return;
+  if (isWrittenPractice(round, textItem(round.mode, round.questions[round.index]))) return;
   const index = Number(value);
   const picked = Array.isArray(round.draft) ? round.draft : [];
   if (action === 'english-choice') round.draft = index;
@@ -1232,19 +1276,81 @@ function updateEnglishAnswer(action, value) {
   document.querySelector(focus)?.focus({ preventScroll: true });
 }
 
-function submitEnglishAnswer() {
+function lockExpertAnswer() {
+  if (mathPractice()) {
+    const console = selectors.view.querySelector('#math-console');
+    for (const button of console.querySelectorAll('.stark-key, #stark-action')) button.disabled = true;
+    console.querySelector('#stark-action span').textContent = 'Evaluando…';
+    console.querySelector('#stark-announcement').textContent = 'JARVIS está revisando tu respuesta.';
+    return;
+  }
+  const field = selectors.view.querySelector('#written-answer');
+  const button = selectors.view.querySelector('[data-action="english-check"]');
+  field.readOnly = true;
+  button.disabled = true;
+  button.setAttribute('aria-busy', 'true');
+  button.textContent = 'Evaluando…';
+  selectors.view.querySelector('#expert-wait').textContent = 'JARVIS está revisando tu respuesta.';
+}
+
+function cancelExpertEvaluation() {
+  pendingExpert?.controller.abort();
+  pendingExpert = undefined;
+}
+
+
+async function refreshExpertAvailability() {
+  try {
+    const response = await fetch('/api/evaluate-expert', { signal: AbortSignal.timeout(3000) });
+    expertAvailable = response.ok && (await response.json()).enabled === true;
+  } catch {
+    expertAvailable = false;
+  }
+}
+async function requestExpertGrade(round, submission, controller) {
+  pauseRound();
+  pendingExpert = { round, controller };
+  lockExpertAnswer();
+  try {
+    const response = await fetch('/api/evaluate-expert', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: `${round.id}:${round.index}`, mode: round.mode, ...submission }),
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8500)])
+    });
+    if (!response.ok) return null;
+    const grade = await response.json();
+    if (!validExpertFeedback(grade) || typeof grade.receipt !== 'string' || !/^[a-f0-9]{64}$/.test(grade.receipt)) return null;
+    return grade;
+  } catch {
+    return null;
+  } finally {
+    if (pendingExpert?.controller === controller) pendingExpert = undefined;
+  }
+}
+
+async function submitEnglishAnswer() {
   const round = currentRound();
-  if (round?.status !== 'question') return;
+  if (round?.status !== 'question' || pendingExpert?.round === round) return;
   const id = round.questions[round.index];
   const item = textItem(round.mode, id);
-  const written = isWrittenQuestion(round.mode, item);
-  if (written ? !validWrittenAnswer(round.draft) : !validEnglishAnswer(item, round.draft)) return;
+  const written = isWrittenPractice(round, item);
+  const presented = written ? item : tieredItem(round.mode, item, round.choiceVersion ?? 0);
+  const answer = round.draft;
+  if (written ? !validWrittenAnswer(answer) : !validEnglishAnswer(presented, answer)) return;
   englishAudio.pause();
-  saveAttempt(round, {
-    subject: studyActivity(round.mode)?.subject ?? 'ingles', lesson: round.lesson, item: id, level: item.level,
-    answer: round.draft,
-    ...(written ? gradeWrittenAnswer(round.mode, item, round.draft) : { correct: correctEnglishAnswer(item, round.draft) })
-  });
+  const subject = studyActivity(round.mode)?.subject ?? 'ingles';
+  let grade = written ? gradeWrittenAnswer(round.mode, item, answer) : { correct: correctEnglishAnswer(presented, answer) };
+  if (expertAvailable && written && isAiExpertSubject(subject)) {
+    const index = round.index;
+    const controller = new AbortController();
+    const aiGrade = await requestExpertGrade(round, { item: id, answer }, controller);
+    if (controller.signal.aborted || currentRound() !== round || round.index !== index ||
+        round.status !== 'question' || round.draft !== answer) return;
+    if (aiGrade) grade = { aiGrade, score: aiGrade.score, correct: aiGrade.score >= WRITTEN_PASS };
+  }
+  saveAttempt(round, { subject, lesson: round.lesson, item: id, level: item.level, answer, ...grade,
+    ...(!written && item.choices && round.choiceVersion ? { choiceVersion: round.choiceVersion } : {}) });
   if (round.status === 'correct' && studyActivity(round.mode)?.kind === 'simulation') nextQuestion();
   else drawQuestion({ focus: true });
 }
@@ -1293,6 +1399,7 @@ function renderView() {
 }
 
 function navigate() {
+  cancelExpertEvaluation();
   runner?.destroy();
   runner = null;
   if (!ready) {
@@ -1576,6 +1683,8 @@ function renderExerciseSettings(mode, table) {
         ${english ? '' : `<label>Desde<select name="min">${opts(TABLES, config.min)}</select></label>
         <label>Hasta<select name="max">${opts(TABLES, config.max)}</select></label>`}
       </div>
+      ${examActivity ? '' : settingsSwitch('choicePractice', english ? 'Tres opciones en Experto' : 'Elegir entre tres resultados',
+        config.choicePractice === true, english ? 'Para ejercicios de selección. Puedes volver a escribir en una ronda nueva.' : 'Las opciones se acercan al resultado al subir de nivel.')}
       ${english ? '' : settingsSwitch('swap', 'Alternar el orden de los factores', config.swap)}
       ${english && !simulation ? `<h3>Ayudas</h3>
         ${settingsSwitch('hints', 'Ofrecer ayudas', config.hints !== false)}
@@ -1655,6 +1764,7 @@ async function restoreProfile(button) {
 }
 
 function newRound(mode = route.mode, reviewItems, selectedTable = route.table) {
+  cancelExpertEvaluation();
   pauseRound();
   englishAudio.pause();
   const table = mode === 'mixed' || isTextMode(mode) ? null : selectedTable;
@@ -1775,13 +1885,14 @@ document.addEventListener('click', async event => {
   }
   if (action === 'restart') newRound();
   if (action === 'next') nextQuestion();
+  if (action === 'math-choice') pickMathChoice(value);
   if (action === 'math-digit' || action === 'math-delete') {
     updateMathDraft(action === 'math-delete' ? 'Backspace' : value);
     if (event.detail > 0) focusMathAnswer();
   }
   if (action === 'math-commit') commitMathAnswer();
   if (action === 'english-choice' || action === 'english-word' || action === 'english-remove') updateEnglishAnswer(action, value);
-  if (action === 'english-check') submitEnglishAnswer();
+  if (action === 'english-check') await submitEnglishAnswer();
   if (action === 'english-audio') playEnglishAudio(value);
   if (action === 'spaced-review') {
     const round = study.rounds[exerciseKey(null, mode)];
@@ -1862,6 +1973,8 @@ document.addEventListener('submit', async event => {
     ...configFor(table, mode),
     count: Number(values.get('count')), order: english ? values.get('order') : 'random', timer: values.has('timer')
   };
+  if (values.has('choicePractice')) config.choicePractice = true;
+  else delete config.choicePractice;
   if (english) Object.assign(config, {
     ...(form.elements.hints ? {
       hints: values.has('hints'), explanations: values.has('explanations'), shuffleChoices: values.has('shuffleChoices')
@@ -1894,7 +2007,7 @@ document.addEventListener('input', event => {
   if (event.target.id !== 'written-answer') return;
   const round = currentRound();
   const value = event.target.value;
-  if (round?.status !== 'question' || !validWrittenDraft(value) || round.draft === value) return;
+  if (round?.status !== 'question' || pendingExpert?.round === round || !validWrittenDraft(value) || round.draft === value) return;
   round.draft = value;
   selectors.view.querySelector('[data-action="english-check"]').disabled = !validWrittenAnswer(value);
   saveRound(round, undefined, { cloud: false });
@@ -1979,7 +2092,10 @@ document.addEventListener('keydown', event => {
   }
 });
 window.addEventListener('hashchange', navigate);
-window.addEventListener('online', () => sync.run({ refresh: true }).catch(() => sync.storageError()).finally(() => sync.schedule()));
+window.addEventListener('online', () => {
+  refreshExpertAvailability();
+  sync.run({ refresh: true }).catch(() => sync.storageError()).finally(() => sync.schedule());
+});
 window.addEventListener('offline', () => sync.schedule());
 window.addEventListener('pagehide', () => {
   runner?.flush();
@@ -1999,7 +2115,7 @@ setInterval(() => {
   const round = currentRound();
   const elapsed = document.querySelector('#elapsed');
   if (elapsed && round?.status === 'question') elapsed.textContent = duration(activeTime(round));
-  if (round?.status === 'wrong') paintCorrection(round);
+  if (needsAnswerReview(round)) paintCorrection(round);
 }, 250);
 // Reloading a review route must never create a live round for Hugo.
 const previousReviewOrigin = history.state?.reviewOrigin;
@@ -2008,6 +2124,7 @@ if (typeof previousReviewOrigin === 'string' && previousReviewOrigin.startsWith(
 }
 renderSignIn();
 openCloud();
+refreshExpertAvailability();
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => { /* The study session still runs with locally saved progress. */ });

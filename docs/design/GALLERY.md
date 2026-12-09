@@ -23,9 +23,17 @@ Capturas reales del 6 de diciembre de 2026, tomadas en Chromium sobre una copia 
 | Lengua | [Misiones](captures/stark-aeace35/08-lengua.jpg) | [Lectura y comprensión](captures/stark-aeace35/08-mision-lectura.jpg) |
 | Inglés | [Módulos](captures/stark-aeace35/09-ingles.jpg) | [Bedroom](captures/stark-aeace35/10-bedroom.jpg) · [Informe de Laguna en castellano](captures/stark-aeace35/10-lectura-castellano.jpg) · [Escucha con transcripción abierta](captures/stark-aeace35/11-escucha.jpg) · [Preposiciones](captures/stark-aeace35/19-preposiciones.jpg) · [Escucha de preposiciones](captures/stark-aeace35/20-preposiciones-escucha.jpg) |
 
+### Opciones por nivel
+
+Capturas tomadas en Chromium local con rondas de prueba. Inicial propone opciones diferenciadas, Avanzado acerca un distractor y Experto acerca los dos. [Ciencias en Inicial](captures/opciones-por-nivel/ciencias-inicial-320.png) · [Ciencias en Avanzado](captures/opciones-por-nivel/ciencias-avanzado-390.png) · [Lengua en Experto](captures/opciones-por-nivel/lengua-experto-390.png) · [Inglés en Experto](captures/opciones-por-nivel/ingles-experto-390.png) · [Matemáticas en Experto](captures/opciones-por-nivel/matematicas-experto-320.png)
+
 ### Respuesta escrita en Experto
 
 Cada pregunta muestra la nota y su modelo de respuesta. Capturas con perfiles de prueba en Chromium local. [Respuesta de Ciencias a 390 px](captures/experto-escrito/experto-respuesta-390.png) · [Corrección de tildes a 320 px](captures/experto-escrito/experto-correccion-320.png)
+
+### Corrección con IA en Experto
+
+Capturas en modo Administrador con DeepSeek simulado. [Ciencias con 87/100 a 390 px](captures/experto-ia-preview/correccion-ia-simulada-390.png) · [Matemáticas a 320 px](captures/experto-ia-preview/correccion-matematicas-320.png) · [Guía del Preview](../EXPERTO_IA_PREVIEW.md)
 
 ### Corrección tras un error
 

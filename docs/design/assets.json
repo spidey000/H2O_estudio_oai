@@ -91,6 +91,70 @@
       "height": 844
     },
     {
+      "path": "captures/experto-ia-preview/correccion-ia-simulada-390.png",
+      "role": "original-mobile-capture",
+      "bytes": 206853,
+      "sha256": "da1fc3ff8b48cdf8839c2e6901930bb6b714d19ca83c15e438f5bb1e1c7211ed",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/experto-ia-preview/correccion-local-320.png",
+      "role": "original-mobile-capture",
+      "bytes": 130464,
+      "sha256": "22153316ce90480b79ab9aa059a0ee0f2ce63e282f214d7a48b8a319fdf06993",
+      "width": 320,
+      "height": 844
+    },
+    {
+      "path": "captures/experto-ia-preview/correccion-matematicas-320.png",
+      "role": "original-mobile-capture",
+      "bytes": 212217,
+      "sha256": "daed933d755b902e5fc35bfb6120c2b4aac07be3d9e4c11a9c8d7b8d7b5d10d0",
+      "width": 320,
+      "height": 844
+    },
+    {
+      "path": "captures/opciones-por-nivel/ciencias-avanzado-390.png",
+      "role": "original-mobile-capture",
+      "bytes": 178364,
+      "sha256": "8e5babb1b216d76b60b38b87390ac3f7df17bc46e59f546e1ad53ab24bfeab19",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/opciones-por-nivel/ciencias-inicial-320.png",
+      "role": "original-mobile-capture",
+      "bytes": 144507,
+      "sha256": "5dc501520066f4c2999cdd962c43edb7c471f3004339400daa82cb1d01c2f75d",
+      "width": 320,
+      "height": 844
+    },
+    {
+      "path": "captures/opciones-por-nivel/ingles-experto-390.png",
+      "role": "original-mobile-capture",
+      "bytes": 177075,
+      "sha256": "b36b4e36d04384dddc9d3f043ab0cfeed0dc8f446401c3a141e6f5bbc9c7f171",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/opciones-por-nivel/lengua-experto-390.png",
+      "role": "original-mobile-capture",
+      "bytes": 155757,
+      "sha256": "661ea0c1af3bfc9469a219202f65d8b74c1512d34ab05cc4bb95c03bbf70df7e",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/opciones-por-nivel/matematicas-experto-320.png",
+      "role": "original-mobile-capture",
+      "bytes": 164208,
+      "sha256": "796a706bd9bb1ce5f3a35da6363be380582ee9afedd09da2d8b0e3cdd48019a8",
+      "width": 320,
+      "height": 844
+    },
+    {
       "path": "captures/stark-aeace35/01-inicio.jpg",
       "role": "original-mobile-capture",
       "bytes": 90974,

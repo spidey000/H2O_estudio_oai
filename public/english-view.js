@@ -1,7 +1,9 @@
+import { renderExpertFeedback } from './expert-feedback.js';
 import { validEnglishAnswer } from './english.js';
 import { activityArtwork, artwork, briefing, lessonArtwork } from './mission-ui.js';
 import { escapeText, reactor } from './stark-ui.js';
-import { isWrittenQuestion, validWrittenAnswer, writtenAnswerSpec, WRITTEN_LIMIT, WRITTEN_PASS } from './written-answers.js';
+import { isAiExpertSubject, isWrittenPractice, validWrittenAnswer, writtenAnswerSpec, WRITTEN_LIMIT, WRITTEN_PASS } from './written-answers.js';
+import { tieredItem } from './tiered-choices.js';
 
 const objects = {
   '🛏': 'bed', '⏰': 'alarm', '🎸': 'guitar', '🔊': 'speaker', '🖼': 'photos',
@@ -83,15 +85,17 @@ function wordControls(item, draft, status) {
     </div>`;
 }
 
-export function renderEnglishQuestion(item, round, icon, lesson, activity) {
+export function renderEnglishQuestion(question, round, icon, lesson, activity) {
   const { mode, status, draft, settings } = round;
+  const written = isWrittenPractice(round, question)
+    ? writtenAnswerSpec(mode, question, lesson?.subject === 'ingles' || !lesson ? 'en' : 'es') : null;
+  const item = written ? question : tieredItem(mode, question, round.choiceVersion ?? 0);
   const language = lesson && lesson.subject !== 'ingles' ? 'es' : 'en';
   const listening = mode === 'listen' || activity?.kind === 'listen' || item.listening;
   const fillBlank = language === 'en' && !listening && !item.words && item.prompt?.includes('___');
   const simulation = activity?.kind === 'simulation';
   const say = mode === 'dialogue' || item.say;
-  const written = isWrittenQuestion(mode, item) ? writtenAnswerSpec(mode, item, language) : null;
-  const score = round.attempts.at(-1)?.score;
+  const { score, aiGrade } = round.attempts.at(-1) ?? {};
   const checkable = written ? validWrittenAnswer(draft) : validEnglishAnswer(item, draft);
   const workedAudio = !written && activity?.kind === 'order' && item.reply
     ? `<button class="button secondary compact" type="button" data-action="english-audio" data-value="${item.reply}">${icon('volume', 17)} Escuchar el modelo</button>` : '';
@@ -126,6 +130,8 @@ export function renderEnglishQuestion(item, round, icon, lesson, activity) {
       <textarea id="written-answer" rows="2" maxlength="${WRITTEN_LIMIT}" autocomplete="off" autocorrect="off" spellcheck="false"
         lang="${language === 'en' ? 'en-GB' : language}" aria-describedby="written-target">${escapeText(typeof draft === 'string' ? draft : '')}</textarea>
       <small id="written-target">Necesitas ${WRITTEN_PASS} de 100 para aprobar esta pregunta.</small>
+      ${isAiExpertSubject(lesson?.subject ?? 'ingles') ? '<small>Prueba de IA. Usa una respuesta de ejemplo sin datos personales.</small>' : ''}
+      <span class="sr-only" id="expert-wait" role="status"></span>
     </div>` : '' : item.words ? wordControls(item, draft, status) : choiceControls(item, draft, status, language, round)}
     ${status === 'question' ? `<button type="button" class="button primary english-check" data-action="english-check" ${checkable ? '' : 'disabled'}>${icon('check', 18)} ${simulation ? 'Guardar respuesta' : 'Comprobar'}</button>` : `
       <div class="english-feedback" role="status" tabindex="-1">
@@ -133,6 +139,9 @@ export function renderEnglishQuestion(item, round, icon, lesson, activity) {
           ? `${score}/100 · ${status === 'correct' ? 'Pregunta aprobada' : 'Revisa tu respuesta'}`
           : status === 'correct' ? '¡Correcto, Hugo!' : 'Revisa este modelo'}</strong>
         ${written && typeof draft === 'string' ? `<p>Tu respuesta: <span class="written-submitted">${escapeText(draft)}</span></p>` : ''}
+        ${written && isAiExpertSubject(lesson?.subject ?? 'ingles') && score !== undefined
+          ? `<p>${aiGrade ? 'Corrección de JARVIS · IA' : 'Corrección local'}</p>` : ''}
+        ${aiGrade ? renderExpertFeedback(aiGrade) : ''}
         <p class="english-solution">${written ? 'Respuesta modelo: ' : ''}<span lang="${language === 'en' ? 'en-GB' : language}">${item.solution}</span></p>
         ${item.translation ? `<p>En español: ${item.translation}</p>` : ''}
         ${settings?.explanations !== false && item.tip ? `<p>${item.tip}</p>` : ''}
