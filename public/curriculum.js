@@ -222,26 +222,34 @@ const miniMissions = {
   tildes: 'Lee en voz alta láser, robot y cámara. Escribe las tres palabras y subraya la sílaba que suena más fuerte.',
   lectura: 'Lee esta nota: «Pepper recogió los guantes justo antes de salir al patio. La mesa se quedó vacía». Escribe qué recogió y explica por qué la mesa quedó vacía.',
   frases: 'Escribe una instrucción que Tony podría mandar por radio. Rodea el verbo y convierte la instrucción en una pregunta.',
-  sustantivos: 'Prepara fichas para JARVIS con alfombra, Teresa, baloncesto, biblioteca y Alemania. Di qué nombra cada palabra. Analiza el género y el número de los sustantivos comunes. Para seguir practicando, añade «los cascos».'
+  sustantivos: 'Prepara fichas para JARVIS con mochila, Clara, tenis, estación y Portugal. Di qué nombra cada palabra. Analiza el género y el número de los nombres comunes y añade «los guantes» y «las llaves» para practicar el plural.'
 };
 
 const topics = [['ciencias', 'Ciencias', 'target', science], ['lengua', 'Lengua', 'book', language]];
+function topicCards(rows, baseSize, start = 0) {
+  const questionsPerLevel = baseSize / 3;
+  return rows.map(([prompt, solution, wrongA, wrongB, tip, writtenAnswers], index) => {
+    const labels = [solution, wrongA, wrongB];
+    const positions = [0, 1, 2].map(offset => (index + start + offset) % 3);
+    return {
+      id: String(start + index + 1), level: Math.floor((index % baseSize) / questionsPerLevel) + 1,
+      prompt, solution, tip, choices: positions.map(position => ({ label: labels[position] })),
+      correct: positions.indexOf(0), ...(writtenAnswers ? { writtenAnswers } : {})
+    };
+  });
+}
+
 export const LESSONS = { ...UNIT_LESSONS };
 export const STUDY_ACTIVITIES = { ...UNIT_ACTIVITIES, ...EXAM_ACTIVITIES };
 for (const [subject, , , lessons] of topics) for (const [id, label, scene, guide, first, second] of lessons) {
   const modes = [`${id}-identificar`, `${id}-aplicar`];
   LESSONS[id] = { id, label, scene, guide, mission: miniMissions[id], subject, modes };
-  for (const [index, [name, description, questions]] of [first, second].entries()) {
+  for (const [index, [name, description, questions, previous = []]] of [first, second].entries()) {
     const mode = modes[index];
-    const questionsPerLevel = questions.length / 3;
     STUDY_ACTIVITIES[mode] = {
       label: name, description, icon: index ? 'edit' : 'target', lesson: id, subject,
-      bank: [...questions, ...(extraTopicQuestions[id]?.[index] ?? [])].map(([prompt, solution, wrongA, wrongB, tip], index) => {
-        const labels = [solution, wrongA, wrongB];
-        const positions = [0, 1, 2].map(offset => (index + offset) % 3);
-        return { id: String(index + 1), level: Math.floor((index % questions.length) / questionsPerLevel) + 1, prompt, solution, tip,
-          choices: positions.map(position => ({ label: labels[position] })), correct: positions.indexOf(0) };
-      })
+      bank: topicCards([...questions, ...(extraTopicQuestions[id]?.[index] ?? [])], questions.length, previous.length),
+      ...(previous.length ? { previousBank: topicCards(previous, previous.length) } : {})
     };
   }
 }
@@ -252,4 +260,8 @@ export const SUBJECTS = [
 ];
 
 export const studyActivity = mode => Object.hasOwn(STUDY_ACTIVITIES, mode) ? STUDY_ACTIVITIES[mode] : null;
-export const textItem = (mode, id) => studyActivity(mode)?.bank.find(item => item.id === id) ?? englishItem(mode, id);
+export function textItem(mode, id) {
+  const activity = studyActivity(mode);
+  return activity?.bank.find(item => item.id === id) ??
+    activity?.previousBank?.find(item => item.id === id) ?? englishItem(mode, id);
+}

@@ -88,9 +88,11 @@ const isReview = () => study !== student;
 const studyLessonProgress = lesson => lessonProgress(study.attempts, lesson, study.medals);
 const studyExerciseProgress = (lesson, mode, attempts = study.attempts) =>
   exerciseProgress(attempts, lesson, mode, study.medals);
-const currentMedalRound = (key, round) => {
+const isCurrentPracticeRound = (key, round) => {
   const edit = study.medals[key];
-  return edit?.level == null || !round?.updated || round.updated > edit.updated;
+  const previous = studyActivity(round.mode)?.previousBank;
+  const retired = previous?.some(item => round.questions.includes(item.id));
+  return !retired && (edit?.level == null || !round.updated || round.updated > edit.updated);
 };
 const runnerOutboxKey = 'h2o-runner-outbox-v1';
 let lastUpdated = 0;
@@ -391,7 +393,7 @@ function renderHome() {
   }));
   const nextLesson = (subjects.find(subject => subject.id === 'ciencias' && subject.pending.length)
     ?? subjects.find(subject => subject.pending.length))?.pending[0];
-  const resumed = Object.entries(study.rounds).filter(([key, round]) => key !== RUNNER_KEY && currentMedalRound(key, round) && round.mode && round.status !== 'complete' &&
+  const resumed = Object.entries(study.rounds).filter(([key, round]) => key !== RUNNER_KEY && isCurrentPracticeRound(key, round) && round.mode && round.status !== 'complete' &&
     (round.mode === 'mixed' || studyActivity(round.mode)?.exam ||
       !studyExerciseProgress(round.lesson ?? round.table, round.mode).finished))
     .map(([,round])=>round).sort((a,b)=>(b.updated ?? 0)-(a.updated ?? 0))[0];
@@ -479,8 +481,9 @@ function renderActivityCards(table, modes, progress) {
   return `<div class="exercise-grid">${modes.map(mode => {
     const info = activityFor(mode);
     const config = configFor(table, mode);
-    const round = study.rounds[exerciseKey(table, mode)];
-    const inProgress = round && round.status !== 'complete';
+    const key = exerciseKey(table, mode);
+    const round = study.rounds[key];
+    const inProgress = round && isCurrentPracticeRound(key, round) && round.status !== 'complete';
     const english = isEnglishMode(mode);
     const exercise = progress.exercises[mode];
     const review = english && !inProgress && !exercise.finished ? englishReview(study.attempts, mode) : null;
@@ -520,7 +523,7 @@ function exerciseRoundLevel(config, progress) {
 function renderPracticeLink(table, mode, progress) {
   const key = exerciseKey(table, mode);
   const saved = study.rounds[key];
-  const ongoing = saved && currentMedalRound(key, saved) && saved.status !== 'complete';
+  const ongoing = saved && isCurrentPracticeRound(key, saved) && saved.status !== 'complete';
   const level = LEVELS[(ongoing ? saved.level ?? 1 : exerciseRoundLevel(configFor(table, mode), progress)) - 1];
   const label = ongoing ? `Seguir en ${level}` : `Jugar ${level}`;
   return `<a class="button primary compact" href="${exercisePath(table, mode)}" data-exercise-link
@@ -1025,7 +1028,7 @@ function paintCorrection(round) {
 
 function ensureRound() {
   const key = exerciseKey(route.table, route.mode);
-  if (!study.rounds[key] || !currentMedalRound(key, study.rounds[key])) {
+  if (!study.rounds[key] || !isCurrentPracticeRound(key, study.rounds[key])) {
     // A route may be opened directly. Only an action or answer makes it a cloud change.
     study.rounds[key] = createRound(route.table, route.mode, configFor(route.table, route.mode), undefined, study.attempts, { preview: isReview(), medals: study.medals });
   }

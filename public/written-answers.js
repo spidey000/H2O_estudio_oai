@@ -28,7 +28,8 @@ export function writtenAnswerSpec(mode, item, language = 'en') {
   const listening = listeningMode(mode, item);
   const blank = !listening && item.prompt?.includes('___');
   const model = blank ? item.choices[item.correct].label : item.solution;
-  const alternatives = WRITTEN_ALTERNATIVES[mode]?.[item.id];
+  const alternatives = WRITTEN_ALTERNATIVES[mode]?.[item.id] ??
+    (item.writtenAnswers ? { answers: item.writtenAnswers } : undefined);
   const instruction = listening ? 'Escribe en inglés lo que oyes.'
     : blank ? 'Escribe lo que falta en el hueco.'
     : item.words ? 'Escribe la frase en inglés.'
