@@ -2,7 +2,7 @@ import { reactor } from './stark-ui.js';
 
 export const lessonArtwork = {
   agua: 'rain', plantas: 'plant', materiales: 'materials', cuerpo: 'runner',
-  ortografia: 'spelling', tildes: 'accents', lectura: 'book', frases: 'sentence-kit',
+  ortografia: 'spelling', tildes: 'accents', lectura: 'book', frases: 'sentence-kit', sustantivos: 'noun-scanner',
   'to-be': 'radio', animals: 'frog', 'animal-descriptions': 'animal-pair',
   'animal-rhythm': 'animal-drum', 'animals-that-help': 'rescue-dog',
   'animal-questions': 'animal-question', 'animal-speaking': 'animal-headset',

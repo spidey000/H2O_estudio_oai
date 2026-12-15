@@ -2,6 +2,7 @@ import { ENGLISH_ACTIVITIES, ENGLISH_LESSON, englishItem } from './english.js';
 import { EXAM_ACTIVITIES } from './exams.js';
 import { UNIT_LESSONS, UNIT_ACTIVITIES } from './english-units.js';
 import { extraTopicQuestions } from './topic-questions.js';
+import { nounLesson } from './noun-lesson.js';
 
 export const STUDY_DEFAULTS = { count: 3, order: 'random', timer: false, hints: true, explanations: true, difficulty: 'auto', shuffleChoices: true };
 
@@ -208,7 +209,8 @@ const language = [
       ['¿Qué frase mantiene el sentido de «Pepper y Tony llegan», pero empieza por «Ahora»?', 'Ahora llegan Pepper y Tony.', 'Ahora llega Pepper y Tony.', 'Ahora llegas Pepper y Tony.', 'Aunque el sujeto se coloque al final, el verbo sigue en plural.'],
       ['¿Qué frase separa correctamente el aviso y la pregunta?', 'El taller está abierto. ¿Entramos?', 'El taller está abierto ¿Entramos.', 'El taller está abierto? Entramos.', 'La afirmación termina con punto y la pregunta con sus signos.'],
       ['El robot escribió «Shuri revisan los sensores». ¿Qué cambio necesita?', 'Shuri revisa los sensores.', 'Shuri revisamos los sensores.', 'Shuri revisas los sensores.', 'Revisa concuerda con Shuri, la persona que hace la acción.']
-    ]]]
+    ]]],
+  nounLesson
 ];
 
 const miniMissions = {
@@ -219,7 +221,8 @@ const miniMissions = {
   ortografia: 'Escribe para Pepper un aviso de dos frases que incluya batería, vuelo y hielo. Relee el aviso y rodea la b, la v y la h.',
   tildes: 'Lee en voz alta láser, robot y cámara. Escribe las tres palabras y subraya la sílaba que suena más fuerte.',
   lectura: 'Lee esta nota: «Pepper recogió los guantes justo antes de salir al patio. La mesa se quedó vacía». Escribe qué recogió y explica por qué la mesa quedó vacía.',
-  frases: 'Escribe una instrucción que Tony podría mandar por radio. Rodea el verbo y convierte la instrucción en una pregunta.'
+  frases: 'Escribe una instrucción que Tony podría mandar por radio. Rodea el verbo y convierte la instrucción en una pregunta.',
+  sustantivos: 'Prepara fichas para JARVIS con alfombra, Teresa, baloncesto, biblioteca y Alemania. Di qué nombra cada palabra. Analiza el género y el número de los sustantivos comunes. Para seguir practicando, añade «los cascos».'
 };
 
 const topics = [['ciencias', 'Ciencias', 'target', science], ['lengua', 'Lengua', 'book', language]];
@@ -230,12 +233,13 @@ for (const [subject, , , lessons] of topics) for (const [id, label, scene, guide
   LESSONS[id] = { id, label, scene, guide, mission: miniMissions[id], subject, modes };
   for (const [index, [name, description, questions]] of [first, second].entries()) {
     const mode = modes[index];
+    const questionsPerLevel = questions.length / 3;
     STUDY_ACTIVITIES[mode] = {
       label: name, description, icon: index ? 'edit' : 'target', lesson: id, subject,
-      bank: [...questions, ...extraTopicQuestions[id][index]].map(([prompt, solution, wrongA, wrongB, tip], index) => {
+      bank: [...questions, ...(extraTopicQuestions[id]?.[index] ?? [])].map(([prompt, solution, wrongA, wrongB, tip], index) => {
         const labels = [solution, wrongA, wrongB];
         const positions = [0, 1, 2].map(offset => (index + offset) % 3);
-        return { id: String(index + 1), level: Math.floor((index % questions.length) / 3) + 1, prompt, solution, tip,
+        return { id: String(index + 1), level: Math.floor((index % questions.length) / questionsPerLevel) + 1, prompt, solution, tip,
           choices: positions.map(position => ({ label: labels[position] })), correct: positions.indexOf(0) };
       })
     };

@@ -38,6 +38,7 @@ Las ilustraciones en uso se ven en el catálogo, las lecciones y las prácticas 
 | Acentos y tildes | [accents.webp](../../public/assets/stark/accents.webp) |
 | Lectura y comprensión | [book.webp](../../public/assets/stark/book.webp) |
 | Construye y analiza frases | [sentence-kit.webp](../../public/assets/stark/sentence-kit.webp) |
+| Los sustantivos | [noun-scanner.webp](../../public/assets/stark/noun-scanner.webp) |
 
 ### Inglés
 

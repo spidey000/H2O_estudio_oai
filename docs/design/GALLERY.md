@@ -20,7 +20,7 @@ Capturas reales del 6 de diciembre de 2026, tomadas en Chromium sobre una copia 
 |---|---|---|
 | Matemáticas | [Una tabla](captures/stark-aeace35/02-matematicas.jpg) | [Tabla del 6](captures/stark-aeace35/04-tabla-6.jpg) · [Multiplicación con teclado](captures/stark-aeace35/16-multiplicar.jpg) |
 | Ciencias | [Misiones](captures/stark-aeace35/05-ciencias.jpg) | [Ciclo del agua](captures/stark-aeace35/06-agua.jpg) · [Pregunta](captures/stark-aeace35/07-pregunta-ciencias.jpg) |
-| Lengua | [Misiones](captures/stark-aeace35/08-lengua.jpg) | [Lectura y comprensión](captures/stark-aeace35/08-mision-lectura.jpg) |
+| Lengua | [Misiones](captures/stark-aeace35/08-lengua.jpg) | [Lectura y comprensión](captures/stark-aeace35/08-mision-lectura.jpg) · [Los sustantivos](screens/21-sustantivos.md) |
 | Inglés | [Módulos](captures/stark-aeace35/09-ingles.jpg) | [Bedroom](captures/stark-aeace35/10-bedroom.jpg) · [Informe de Laguna en castellano](captures/stark-aeace35/10-lectura-castellano.jpg) · [Escucha con transcripción abierta](captures/stark-aeace35/11-escucha.jpg) · [Preposiciones](captures/stark-aeace35/19-preposiciones.jpg) · [Escucha de preposiciones](captures/stark-aeace35/20-preposiciones-escucha.jpg) |
 
 ### Opciones por nivel

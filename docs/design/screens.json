@@ -211,6 +211,16 @@
       "fixture_only": true,
       "spec": "screens/20-preposiciones-escucha.md",
       "current_capture": "captures/stark-aeace35/20-preposiciones-escucha.jpg"
+    },
+    {
+      "id": "21",
+      "title": "Los sustantivos",
+      "route": "/#/lengua/sustantivos",
+      "kind": "lesson",
+      "status": "implemented-verified",
+      "fixture_only": true,
+      "spec": "screens/21-sustantivos.md",
+      "current_capture": "captures/sustantivos/leccion-390.png"
     }
   ],
   "style_master": "references/00-style-master.png",

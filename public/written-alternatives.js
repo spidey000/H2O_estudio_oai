@@ -1,5 +1,21 @@
 // Alternate models and prompts for Expert cards whose original wording relied on choices.
 export const WRITTEN_ALTERNATIVES = {
+  'sustantivos-identificar': {
+    13: { answers: ['Persona, propio', 'Nombre propio de persona', 'Sustantivo propio de persona'] },
+    14: { answers: ['País, propio', 'Nombre propio de un país', 'Nombre propio de país'] },
+    15: { answers: ['Lugar, común', 'Sustantivo común que nombra un lugar', 'Nombre común de lugar'] },
+    16: { answers: ['Deporte, común', 'Sustantivo común que nombra un deporte', 'Nombre común de un deporte'] },
+    17: { answers: ['Objeto, común', 'Sustantivo común que nombra un objeto', 'Nombre común de un objeto'] },
+    18: { answers: ['Animal, propio', 'Nombre propio de un animal', 'Nombre propio de animal'] }
+  },
+  'sustantivos-aplicar': {
+    13: { answers: ['Singular femenino', 'Femenino y singular', 'Género femenino y número singular'] },
+    14: { answers: ['Singular masculino', 'Masculino y singular', 'Género masculino y número singular'] },
+    15: { answers: ['Plural femenino', 'Femenino y plural', 'Género femenino y número plural'] },
+    16: { answers: ['Plural masculino', 'Masculino y plural', 'Género masculino y número plural'] },
+    17: { answers: ['Plural femenino', 'Femenino y plural', 'Género femenino y número plural'] },
+    18: { answers: ['Plural masculino', 'Masculino y plural', 'Género masculino y número plural'] }
+  },
   'agua-identificar': {
     7: { answers: ['Se condensa el vapor', 'El vapor se condensa'] },
     8: { answers: ['Gotas de agua', 'Gotas líquidas', 'Gotitas de agua líquida', 'Gotas de agua líquida'] },

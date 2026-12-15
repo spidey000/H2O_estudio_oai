@@ -20,7 +20,7 @@ Para revisar el avance y las medallas, usa la [ficha vigente de la ruta de nivel
 | [STYLE_GUIDE.md](STYLE_GUIDE.md) | Identidad, jerarquía, componentes, adaptación móvil y estados |
 | [tokens.json](tokens.json) / [tokens.css](tokens.css) | Valores exactos; las variables existentes se reutilizan, no se duplica la paleta |
 | [GALLERY.md](GALLERY.md) | Capturas reales vigentes por recorrido |
-| [screens.json](screens.json) | Índice de las 20 pantallas con su ficha y captura vigente |
+| [screens.json](screens.json) | Índice de las pantallas con su ficha y captura vigente |
 | [screens/](screens/) | Una ficha por pantalla con su ruta, comportamiento y referencia |
 | [references/](references/) | Lámina maestra de componentes |
 | [captures/](captures/) | Capturas móviles vigentes de la aplicación |
