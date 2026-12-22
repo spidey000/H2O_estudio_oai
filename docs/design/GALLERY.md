@@ -47,6 +47,7 @@ Capturas en Chromium con datos de prueba. El editor concede la medalla Inicial a
 
 - [Ajustes](captures/stark-aeace35/03-ajustes.jpg) · [Modo Administrador](captures/admin-medallas/ajustes-admin-390.png)
 - [Exámenes](captures/stark-aeace35/12-examenes.jpg) · [Recorrido por etapas](captures/stark-aeace35/13-recorrido.jpg) · [Progreso](captures/stark-aeace35/14-progreso.jpg)
+- [Comparativa de la avenida cinematográfica](../graphics/VISUAL-REVIEW.md) · [Pods](captures/cinematic-v2/09-final/A-390-medium-1.png) · [153 unidades](captures/cinematic-v2/09-final/B-390-ultra-3.png)
 - Avenida mojada, Babylon.js en calidad media. [390 px](captures/avenida-lluvia/390.png) · [320 px](captures/avenida-lluvia/320.png) · [Combate](captures/avenida-lluvia/combate.png)
 - Avenida al anochecer, prueba local con perfil aislado. [390 px](captures/avenida-nocturna/390.png) · [320 px](captures/avenida-nocturna/320.png) · [Combate](captures/avenida-nocturna/combate.png)
 - Combate cuerpo a cuerpo en Carrera, verificado en Vercel en la revisión `d2b3c64` con perfil aislado. [Vista 3D a 390 px](captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-390.jpg) · [Vista simplificada a 320 px](captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-320.jpg) · [Ficha de Carrera](screens/18-carrera-refuerzos.md)

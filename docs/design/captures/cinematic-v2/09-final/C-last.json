@@ -1,0 +1,12 @@
+{
+  "width": 322,
+  "height": 490,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "profile": "medium",
+  "options": {},
+  "browser": "156.0.8078.79",
+  "viewport": [
+    390,
+    844
+  ]
+}

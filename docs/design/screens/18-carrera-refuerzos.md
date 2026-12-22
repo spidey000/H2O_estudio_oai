@@ -1,6 +1,8 @@
 # Carrera de refuerzos
 
-Avenida con WebGL 2 en [390 px](../captures/avenida-lluvia/390.png) y [320 px](../captures/avenida-lluvia/320.png). [Combate con 153 unidades](../captures/avenida-lluvia/combate.png). Capturas locales con datos aislados. [Versión anterior](../captures/avenida-nocturna/390.png).
+[Versión cinematográfica](../../graphics/MASTERPLAN.md) · [320 px](../captures/cinematic-v2/09-final/A-320-medium-1.png) · [390 px](../captures/cinematic-v2/09-final/A-390-medium-1.png) · [430 px](../captures/cinematic-v2/09-final/A-430-medium-1.png) · [Combate ULTRA](../captures/cinematic-v2/09-final/B-390-ultra-3.png)
+
+Anterior avenida con WebGL 2 en [390 px](../captures/avenida-lluvia/390.png) y [320 px](../captures/avenida-lluvia/320.png). [Combate con 153 unidades](../captures/avenida-lluvia/combate.png). Capturas locales con datos aislados. [Versión anterior](../captures/avenida-nocturna/390.png).
 
 Para repetir la vista, usar la tabla del 6 en Administrador con la semilla `12345678-1234-1234-1234-000000000022` y 24 pasos del reloj de pruebas de `check-runner-family-browser.py`. Deben verse las 12 armaduras, +3 y +10, y el aviso de 55 drones sin desplegar la patrulla antes de tiempo. El dial y la guía de conducción se dibujan fuera del búfer adaptativo.
 
@@ -58,9 +60,9 @@ Los halos usan `GlowLayer`, los impactos y refuerzos usan partículas de Babylon
 
 | Elemento | Valores aplicados |
 | --- | --- |
-| Cielo | Hemisférica `#82BCDC`, de 0,36 a 0,31 durante la aproximación. Rebote `#425770`. Direccional `#9BCAFF` a 1,14. |
-| Fondo | Niebla lineal `#264760` entre 26 y 94 unidades. |
-| Focos | Dos focos reutilizados, `#FFB46B` con reflejo `#FFE0AE`, intensidad máxima 34 y alcance 6,9 unidades. Gradientes en acera y borde de calzada. |
+| Cielo | Hemisférica `#82BCDC`, de 0,36 a 0,31 durante la aproximación. Rebote `#425770`. Direccional `#91C8FF` a 1,14. |
+| Fondo | Niebla lineal `#486F8E` entre 26 y 94 unidades. |
+| Focos | Dos focos reutilizados, `#FFB46B` con reflejo `#FFE0AE`, intensidad máxima 42 y alcance 6,9 unidades. Gradientes en acera y borde de calzada. |
 | Energía | Cian `#1AD9F5` y núcleo `#C7FCFF`. GlowLayer apagado en Baja, a 0,46 en Media y 0,57 en Alta con resolución de 0,32 y filtro de 12. Reflejo en el suelo mediante una textura independiente. |
 | Entorno de reflexión | `stark-studio.env` RGBD de Studio Small 03, 128 px por cara, ocho niveles prefiltrados e intensidad 0,84 en la avenida. |
 | Armadura roja | `#A30D18`, metalicidad 0,75, rugosidad 0,22 y barniz 1 con rugosidad 0,12 solo en las placas carmín. |
@@ -70,7 +72,7 @@ Los halos usan `GlowLayer`, los impactos y refuerzos usan partículas de Babylon
 | Drones | EyeDrone, QuadShell y Trilobite conservan sus atlas. Metalicidad 0,90 y rugosidad 0,30 con sensores emisivos. |
 | Pods | Atlas de acero con emisión cian en las juntas, metalicidad 0,75 y rugosidad de 0,26 en cantos a 0,46 en caras. |
 | Portales | Bastidor `#32445B`, metalicidad 0,71 y rugosidad 0,39. Cantos `#A5BAC6`, metalicidad 0,81 y rugosidad 0,28. |
-| Asfalto | Asphalt 010 y Asphalt 012, metalicidad 0, rugosidad de 0,15 a 0,85 según la humedad. Sombras de contacto para armaduras, pods y vallas. |
+| Asfalto | Asphalt 010 y Asphalt 012, metalicidad 0, rugosidad de 0,075 a 0,90 según la humedad. Sombras de contacto para armaduras, pods y vallas. |
 
 Los blindados aliados y enemigos concentran sus acabados en texturas de tres o cuatro texeles sobre las mallas articuladas originales. Los reflejos se desplazan por sus superficies al correr y proceden del mapa prefiltrado compartido. El pod conserva su malla, textura UV y apertura. Los dos focos cercanos se reutilizan entre farolas. El resto de farolas se apoya en gradientes, sin mapas de sombras dinámicas. Se redujeron las partículas por impacto de 34 a 24.
 
@@ -99,17 +101,17 @@ Los mapas tienen 1.024 px por lado. Color usa sRGB; normales y ORM usan espacio 
 
 ## Ajustes de cámara
 
-Al final de Ajustes → Carrera de refuerzos, «Cámara» acepta cualquier inclinación numérica finita, incluidos decimales y valores negativos, y un zoom inicial de 80% a 120%. Conserva el valor escrito y usa su inclinación equivalente sobre la calzada para orientar la cámara en el sentido de la carrera. Los valores de serie son 27° bajo la horizontal y 100% del encuadre que se adapta al ancho de pantalla. Un zoom inicial mayor acerca el escuadrón. La cámara ajusta la distancia a medida que crece la formación y mantiene la inclinación elegida. En la vista simplificada, la inclinación ajusta el horizonte de la perspectiva dibujada.
+Al final de Ajustes → Carrera de refuerzos, «Cámara» acepta cualquier inclinación numérica finita, incluidos decimales y valores negativos, y un zoom inicial de 80% a 120%. Conserva el valor escrito y usa su inclinación equivalente sobre la calzada para orientar la cámara en el sentido de la carrera. Los valores de serie son 27° de ajuste (24° efectivos en el encuadre 3D, con corrección gradual de hasta 3° junto al ajuste central) y 100% del encuadre que se adapta al ancho de pantalla. Un zoom inicial mayor acerca el escuadrón. La cámara ajusta la distancia a medida que crece la formación y mantiene la inclinación elegida. En la vista simplificada, la inclinación ajusta el horizonte de la perspectiva dibujada.
 
 En ese mismo bloque, «Velocidad (%)» ajusta el ritmo de desplazamiento entre 75% y 125%. El 100% conserva el ritmo propio del nivel. «Guardar ajustes» conserva los tres valores como preferencias del perfil. Cada partida fija su velocidad al empezar, incluidos los cambios de dispositivo al reanudar. Las clasificaciones comparan carreras a la misma velocidad.
 
 ## Rendimiento con formaciones grandes
 
-El selector Calidad 3D es local a la vista. Baja, Media y Alta apuntan a 30, 30 y 60 FPS con límites de densidad de píxeles de 1, 1,45 y 2. Activan formación densa con 24, 48 y 64 unidades y conservan 1, 3 y 7 figuras detalladas por bando. Las demás comparten poses y sombras por instancias. Cada 45 fotogramas se ajusta la resolución del lienzo según el coste sostenido. En formación densa se aplica además un factor de 0,81 antes del mínimo de cada perfil.
+El selector Calidad 3D es local a la vista. ULTRA fija el DPR en 3 salvo el límite de área o del dispositivo y habilita el espejo y las sombras de alta resolución. Baja, Media y Alta apuntan a 30, 30 y 60 FPS con límites de densidad de píxeles de 1, 1,45 y 2. Activan formación densa con 24, 48 y 64 unidades y conservan 1, 3 y 7 figuras detalladas por bando. Las demás comparten poses y sombras por instancias. Cada 45 fotogramas se ajusta la resolución del lienzo según el coste sostenido. En formación densa se aplica además un factor de 0,88 antes del mínimo de cada perfil.
 
 La escena usa ACES con exposición y contraste de 1,08. En `runner-finish.js`, RainFilm combina dos escalas de `surfaces/rain.webp` de 512 × 512 en coordenadas de la calle para mantener los charcos en su sitio al reciclar la geometría. Las franjas de luz reflejada se simulan en el shader. BrushedPlate filtra el relieve de rugosidad según la huella de cada píxel y añade luz de contorno.
 
-Prueba local en Chromium con WebGL 2 y SwiftShader a 390 × 844. Al reanudar con 87 aliados y 66 drones, la mediana de 13 pasos de render con lectura síncrona de un píxel fue de 132, 180 y 212 llamadas de dibujo y de 389, 483 y 467 ms para Baja, Media y Alta. El reloj de juego estaba controlado. Para validar los objetivos de FPS hace falta repetir en Android físico con reloj real.
+Prueba histórica de 767c85e en Chromium con WebGL 2 y SwiftShader a 390 × 844. Al reanudar con 87 aliados y 66 drones, la mediana de 13 pasos de render con lectura síncrona de un píxel fue de 132, 180 y 212 llamadas de dibujo y de 389, 483 y 467 ms para Baja, Media y Alta. El reloj de juego estaba controlado. Para validar los objetivos de FPS hace falta repetir en Android físico con reloj real.
 
 En Chromium con SwiftShader a 390 px, se midieron 16 fotogramas de la misma batalla de 73 armaduras contra 55 drones forzando la finalización de WebGL en cada fotograma. La mediana bajó de 780 a 452 ms. Es una comparación con renderizado por software.
 
