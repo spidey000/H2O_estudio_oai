@@ -380,7 +380,7 @@ export function city(scene, wrecks, lamps, surfaces, glow) {
       const side=podPositions[index];
       const z=distance-Math.round((distance+2.4)/length)*length+2.4;
       lamp.position.set(side*7.01,3.22,z);
-      lamp.intensity=34*Math.max(0,1-(Math.abs(z)/9.5)**3);
+      lamp.intensity=scene.art.lamps*34*Math.max(0,1-(Math.abs(z)/9.5)**3);
     });
     segment=next;
   };
@@ -762,7 +762,7 @@ export function squad(scene,palette,hostile,glow,crowdGeometry) {
     const hit=combat && clash>.54 && i%4===1 && (day*.19+i*.13)%1>.68;
     const clip=lift>0 ? 'idle' : hit ? 'hit' : combat ? 'attack' : moving ? 'run' : 'idle';
     const progress=!moving || lift>0 ? .16 : (day*(combat ? .23 : .155)+i*.173)%1;
-    const size=(point.scale ?? 1)*UNIT_SCALE;
+    const size=(point.scale ?? 1)*UNIT_SCALE*scene.art.size;
     const pitch=lift>0 ? -.21 : 0;
     const yaw=(point.yaw ?? 0)+(clash ? Math.sin(day*1.8+i)*.23 : 0);
     const z=point.z+clash*Math.sin(day*3+i)*.22;

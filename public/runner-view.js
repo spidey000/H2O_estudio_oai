@@ -167,7 +167,8 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   let reportedEnemyLosses = 0;
   let lastBattleSignal = 0;
   let lastPaint = -Infinity;
-  let quality='medium';
+  const requested=new URLSearchParams(location.hash.split('?')[1]).get('quality') ?? new URLSearchParams(location.search).get('quality');
+  let quality=['low','medium','high','ultra'].includes(requested) ? requested : 'medium';
   let announcedGate = -1;
   let previousIncoming = 0;
   let airborne = false;
@@ -460,6 +461,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
           <option value="low">Baja · 30 FPS</option>
           <option value="medium">Media · Equilibrada</option>
           <option value="high">Alta · 60 FPS</option>
+          <option value="ultra">ULTRA · Cine</option>
         </select></label>
         <label class="runner-guest">Nombre para esta partida <input name="guest" maxlength="24" autocomplete="off" placeholder="Hugo (si lo dejas vacío)"></label>
         <p data-moving-help></p>

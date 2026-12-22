@@ -86,11 +86,8 @@ function collisionProbe() {
   };
 }
 
-const profiles={
-  low:{pixels:1,minimum:.70,frame:1000/30,detail:1,dense:24},
-  medium:{pixels:1.45,minimum:.76,frame:1000/30,detail:3,dense:48},
-  high:{pixels:2,minimum:.85,frame:1000/60,detail:7,dense:64}
-};
+import { profiles, defaults, update } from './runner-quality.js';
+import { diagnostics } from './runner-diagnostics.js';
 
 export function runnerScene(canvas) {
   const context=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});
@@ -191,18 +188,35 @@ export function runnerScene(canvas) {
   let cameraScale=1;
   let crowded=false;
   let profile, resolution, scaleFactor, samples, elapsed;
+  const settings={};
+  scene.art=settings;
+  let mode,limit='';
+  const debug=diagnostics(canvas,scene,engine,settings,configure);
+  function configure(input) {
+    update(settings,input);
+    glow.isEnabled=settings.bloom>0;
+    glow.intensity=settings.bloom;
+    grade.exposure=settings.exposure;
+    grade.contrast=settings.contrast;
+    grade.toneMappingEnabled=!!settings.aces;
+    scene.environmentIntensity=settings.environment;
+    sun.intensity=settings.moon;
+    scene.fogEnabled=settings.fog>0;
+    scene.fogEnd=26+68/Math.max(.01,settings.fog);
+    debug?.sync();
+  }
   function setQuality(name) {
+    mode=name;
     profile=profiles[name] ?? profiles.medium;
     resolution=1;
     samples=elapsed=0;
-    glow.isEnabled=profile!==profiles.low;
-    glow.intensity=profile===profiles.high ? .57 : .46;
+    configure(defaults(profile));
   }
   setQuality('medium');
 
   function fitResolution(interval) {
     // A sustained load can reduce the 3D buffer, never the DOM or simulation tick.
-    if (interval>0 && interval<250) {
+    if (!profile.fixed && interval>0 && interval<250) {
       elapsed+=interval;
       if (++samples>=45) {
         const budget=profile.frame*samples;
@@ -211,8 +225,12 @@ export function runnerScene(canvas) {
         samples=elapsed=0;
       }
     }
-    const ratio=Math.min(window.devicePixelRatio || 1,profile.pixels);
-    const scale=1/Math.max(profile.minimum,ratio*resolution*(crowded ? .81 : 1));
+    const maxSize=engine.getCaps().maxTextureSize;
+    const cap=Math.min(maxSize/Math.max(1,canvas.clientWidth,canvas.clientHeight),Math.sqrt(4000000/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
+    const ratio=Math.min(settings.dpr,profile.pixels,cap);
+    limit=ratio<settings.dpr ? 'Límite de perfil, textura o 4 MP' : '';
+    if (canvas.dataset.limit!==limit) canvas.dataset.limit=limit;
+    const scale=profile.fixed ? 1/ratio : 1/Math.max(profile.minimum,ratio*resolution*(crowded ? .81 : 1));
     if (scaleFactor!==scale) {
       scaleFactor=scale;
       engine.setHardwareScalingLevel(scale);
@@ -236,7 +254,8 @@ export function runnerScene(canvas) {
       const aspect=width/height;
       camera.fov=clamp(2*Math.atan(.335/aspect),.87,1.48);
     }
-    const viewAngle=runnerCameraElevation(cameraSettings.angle)*Math.PI/180;
+    camera.fov=clamp(2*Math.atan(.335*height/width),.87,1.48)*settings.fov;
+    const viewAngle=runnerCameraElevation(cameraSettings.angle+settings.tilt)*Math.PI/180;
     const vertical=Math.sin(viewAngle), horizontal=Math.cos(viewAngle);
     const elevation=cameraAimHeight+cameraOrbit*vertical;
     const back=cameraLookAhead+cameraOrbit*horizontal;
@@ -249,7 +268,7 @@ export function runnerScene(canvas) {
     cameraScale=followCamera(cameraScale,teamSize,dt,reduce.matches,nearScale,farScale);
     const lift=gap ? flightHeight(gap.z) : 0;
     const air=reduce.matches ? 0 : lift/2.7;
-    const scale=cameraScale*(1+.14*air);
+    const scale=cameraScale*(1+.14*air)/settings.zoom;
     const sideFollow=Math.max(air*.72,clamp((cameraScale-nearScale)/(farScale-nearScale),0,1));
     camera.position.set(teamX*.29*sideFollow,
       elevation*scale+(reduce.matches?0:Math.sin(distance*.44)*.065),
@@ -257,7 +276,7 @@ export function runnerScene(canvas) {
     camera.upVector.set(0,horizontal,-vertical);
     const aimX=camera.position.x-teamX*.05*sideFollow*horizontal/cameraDefaultHorizontal;
     camera.setTarget(new Vector3(aimX,cameraAimHeight*scale,cameraLookAhead*scale));
-    skyLight.intensity=.31+.05*Math.exp(-distance/24);
+    skyLight.intensity=settings.ambient*(.31+.05*Math.exp(-distance/24));
     floor(distance,gaps);
     forkSigns.setEnabled(Boolean(fork));
     if (fork) forkSigns.position.z=fork.z;
@@ -310,6 +329,7 @@ export function runnerScene(canvas) {
     gains(reduce.matches?[]:impacts.filter(impact=>impact.gain),!moving);
     losses(reduce.matches?[]:impacts.filter(impact=>!impact.gain),!moving);
     scene.render();
+    debug?.tick(mode,limit);
     const previews=[];
     for (const candidate of [portal,upcoming]) {
       if (!candidate?.answers || candidate.z <= portalDepthLimit || candidate.z > -5 || choosing) continue;
@@ -324,5 +344,5 @@ export function runnerScene(canvas) {
       threat:threat?.kind,
       models:allies.loaded && hostiles.loaded && Boolean(wrecks.container && supplyAsset.container)};
   }
-  return {draw,setQuality,get frameTime(){return profile.frame;},dispose(){ allies.dispose(); hostiles.dispose(); wrecks.dispose(); supplyAsset.dispose(); scene.dispose(); engine.dispose(); }};
+  return {draw,setQuality,configure,get frameTime(){return profile.frame;},dispose(){ allies.dispose(); hostiles.dispose(); wrecks.dispose(); supplyAsset.dispose(); scene.dispose(); engine.dispose(); }};
 }
