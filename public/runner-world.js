@@ -1,3 +1,4 @@
+import { avenue } from './runner-avenue.js';
 import { RainFilm, rainTexture } from './runner-finish.js';
 import { Color3 } from '@babylonjs/core/Maths/math.color.js';
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
@@ -117,7 +118,7 @@ function facade(scene,seed) {
   const bay=256/columns;
   for (let row=0;row<14;row++) {
     const y=row*36+4;
-    const occupied=random()>.65;
+    const occupied=random()>.54;
     paint.fillStyle='#0a111c99';
     paint.fillRect(0,y-3,256,4);
     paint.fillStyle='#a5bdd354';
@@ -135,6 +136,11 @@ function facade(scene,seed) {
       paint.fillRect(x,y,width,26);
       paint.globalAlpha=1;
       if (lit) {
+        paint.fillStyle='#fff4c9';
+        paint.fillRect(x+1,y+2,width*.7,1);
+        paint.fillStyle='#25182984';
+        if(random()>.55) for(let b=0;b<6;b++) paint.fillRect(x,y+2+b*2,width,1);
+        paint.fillRect(x+width*.8,y,width*.18,26);
         paint.fillStyle='#321e2375';
         paint.fillRect(x,y+21,width*.63,5);
         paint.fillRect(x+width*.16,y+17,width*.2,4);
@@ -238,8 +244,9 @@ export function city(scene, wrecks, lamps, surfaces, glow) {
   const {asphalt:base, concrete:pavement, damaged}=surfaces;
   const steel=material(scene,'#263649');
   const patina=roadPatina(scene);
+  const district=avenue(scene);
   const rain=rainTexture(scene);
-  const films=[new RainFilm(base,rain),new RainFilm(damaged,rain)];
+  const films=[new RainFilm(base,rain,district.atlas),new RainFilm(damaged,rain,district.atlas)];
   const fracture=material(scene,'#141e2e');
   const paint=new DynamicTexture('Pintura erosionada',128,scene,true);
   const brush=paint.getContext();
@@ -254,11 +261,11 @@ export function city(scene, wrecks, lamps, surfaces, glow) {
   const gold=material(scene,'#d7ad60',{ glow:.16 });
   const light=material(scene,'#ffd397',{ glow:1.15,halo:.9 });
   const sign=material(scene,'#8b7b92',{ glow:.20 });
-  const facades=[773,488].map(seed=>{
+  const facades=[773,488,255,124,961,642,912,501].map(seed=>{
     const glass=metal(scene,'#9dacbc',.51,seed%2 ? .4 : .22);
     glass.albedoTexture=facade(scene,seed);
     glass.emissiveTexture=glass.albedoTexture;
-    glass.emissiveColor=color('#ffc083').scale(1.55);
+    glass.emissiveColor=color(seed%3 ? '#ffcb90' : '#c7e4ff').scale(1.95);
     glass.environmentIntensity=.18;
     return glass;
   });
@@ -288,47 +295,37 @@ export function city(scene, wrecks, lamps, surfaces, glow) {
       piece(pavement,side*(ROAD_HALF+.86),-.08,0,1.64,.28,length+.03);
       piece(steel,side*(ROAD_HALF+.025),.018,0,.085,.075,length);
       piece(lane,side*(ROAD_HALF+.16),.07,0,.13,.21,length+.02);
+      district.sidewalk(anchor,piece,side,index,steel,pavement);
       for (let j=0;j<2;j++) {
-        const x=side*(11.7+random()*2),z=(j ? 4.65 : -4.85)+random()*1.3;
-        const width=5.8+random()*2, depth=6.9+random()*1.3, h=8+random()*14;
-        const tower=piece(facades[(j+index)%2],x,h/2,z,width,h,depth);
-        tower.rotation.z=(random()-.5)*.045;
-        const front=x-side*width/2;
-        piece(steel,front,2.38,z,.74,.22,depth);
-        piece(steel,front,.18,z,.28,.36,depth);
-        for (const offset of [-.47,0,.47]) {
-          piece(steel,front,1.18,z+depth*offset,.34,2.36,.26);
-        }
-        if ((j+index)%2===0) piece(light,front-side*.29,2.23,z,.09,.055,depth*.76);
-        piece(steel,x,h+.13,z,width*1.04,.36,depth*1.04).rotation.z=tower.rotation.z;
-        if (j===0 && index%2===0) {
-          piece(steel,x-side*2.7,h*.52,z+.11,.7,1.7,depth*.8).rotation.x=.1;
-          piece(pavement,x-side*1.6,h*.82,z,width*.6,.18,depth*.87).rotation.z=side*.16;
-          piece(index%4===0 ? light : sign,x-side*(width*.52),h*.39,z+.85,.08,.19,1.9);
-          piece(gold,x-side*(width*.52),h*.39+.21,z+.85,.08,.06,1.9);
-        }
-        for (let k=0;k<6;k++) {
-          const rubble=piece(k%2?pavement:steel,side*(7.02+random()*2.2),.12,z+(random()-.5)*6,.4+random()*.84,.2+random()*.38,.37+random()*.6);
-          rubble.rotation.set(random(),random()*3,random()*.4);
-        }
+        const variant=(index*3+j+(side>0?4:0))%8;
+        const wall=8.05+(variant%3)*.33;
+        const width=6.5+random(), depth=9.36, h=12+random()*11;
+        const x=side*(wall+width/2), z=j ? 4.75 : -4.75;
+        const skin=facades[variant];
+        piece(skin,x,h/2,z,width,h,depth);
+        const col=district.bay(piece,side,index,j,z,h,depth,wall,steel,pavement,light,variant);
+        district.record(skin.albedoTexture,col,index,z,h,depth);
       }
       const post=piece(steel,side*7.42,1.52,2.4,.11,3.8,.12);
-      post.rotation.z=side*.13;
-      piece(steel,side*7.02,3.32,2.4,.74,.09,.10);
+      post.rotation.z=side*.035;
+      piece(steel,side*7.42,.28,2.4,.28,.52,.28);
+      piece(steel,side*7.02,3.32,2.4,1.12,.09,.10);
       piece(steel,side*7.05,3.38,2.4,.51,.28,.32).rotation.z=side*.37;
-      piece(light,side*7.01,3.22,2.55,.59,.17,.37).rotation.z=side*.37;
+      piece(light,side*6.69,3.17,2.4,.7,.14,.44).rotation.z=side*.37;
       spill(anchor,side*6.92,.074,2.4,2.7,6.6);
       spill(anchor,side*5.96,.008,2.4,3.3,6.6);
     }
     // Only the lamps need a second pass in the energy halo.
     const fixtures=meshes.filter(mesh=>mesh.material===light);
-    combine(scene,anchor,meshes.filter(mesh=>mesh.material!==light));
+    const building=combine(scene,anchor,meshes.filter(mesh=>mesh.material!==light));
+    building.metadata={reflect:true};
     for (const mesh of anchor.getChildMeshes()) {
       if (mesh.material!==light) glow.addExcludedMesh(mesh);
     }
-    combine(scene,anchor,fixtures);
+    combine(scene,anchor,fixtures).metadata={reflect:true};
     return {anchor,surface,markings};
   });
+  district.atlas.update(false);
   let segment = null;
   let pilesPlaced = false;
   function stretch(mesh,from,to) {
@@ -338,6 +335,7 @@ export function city(scene, wrecks, lamps, surfaces, glow) {
     mesh.scaling.z=to-from;
   }
   return (distance,gaps) => {
+    district.place();
     for (const film of films) film.offset=distance%76000;
     if (wrecks.container && !pilesPlaced) {
       chunks.forEach(({anchor}, index) => {
@@ -379,7 +377,7 @@ export function city(scene, wrecks, lamps, surfaces, glow) {
     lamps.forEach((lamp,index)=>{
       const side=podPositions[index];
       const z=distance-Math.round((distance+2.4)/length)*length+2.4;
-      lamp.position.set(side*7.01,3.22,z);
+      lamp.position.set(side*6.69,3.17,z);
       lamp.intensity=scene.art.lamps*34*Math.max(0,1-(Math.abs(z)/9.5)**3);
     });
     segment=next;
