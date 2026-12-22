@@ -360,3 +360,58 @@
 .runner-debug label,.runner-debug input{display:block;width:100%;min-height:44px}
 .runner-debug output{display:block;position:sticky;top:0;background:#08121c;color:#8efaff;overflow-wrap:anywhere}
 .runner-stage.no-vignette::before { display:none; }
+
+/* Controles de cabina. El marco queda fuera de los pases WebGL. */
+.runner {
+  --brush: repeating-linear-gradient(5deg,#ffffff04 0 1px,#02060913 1px 3px),
+    repeating-linear-gradient(112deg,transparent 0 2px,#ffffff03 2px 3px);
+  --lip: linear-gradient(104deg,#99602c,#ffe1a3 9%,#975927 22%,#efb953 40%,#fff5ce 51%,#975423 74%,#f8d68e 95%,#a47136);
+  --lacquer:linear-gradient(165deg,#260910,#711421 22%,#360d16 52%,#54101b 89%,#1e060f);
+  --carbon:linear-gradient(123deg,#1d3441,#0a1219 52%,#111f28);
+}
+.runner-hud,.runner-steering {background:var(--lip); text-shadow:0 2px 2px #000;}
+.runner-hud::before {
+  background:var(--brush),radial-gradient(ellipse at 9% 60%,#6a1e2c99,transparent 35%),
+    linear-gradient(96deg,#380d18 17%,#0d181f 33%,#162734 58%,#070f16);
+  box-shadow:inset 0 0 0 2px #05080b,inset 0 3px 4px #ffdb9c75,inset 0 -7px 13px #0009;
+}
+.runner-steering::before {background:var(--brush),var(--lacquer);box-shadow:inset 0 0 0 2px #1f080e,inset 0 3px 6px #ffc17a85,inset 0 -6px 6px #14040a;}
+.runner-steering input::-webkit-slider-runnable-track{background:linear-gradient(90deg,transparent,#00f2ff 42% 58%,transparent) center/100% 2px no-repeat,#04111a; height:12px;}
+.runner-steering input::-webkit-slider-thumb{margin-top:-17px;}
+.runner-score-dial{background:repeating-conic-gradient(#ffdc86 0deg 1.7deg,transparent 1.7deg 7.5deg),#271114;}
+.runner-score-face{border:1px solid #35e0e9;box-shadow:0 0 9px #0af4ff80,inset 0 0 9px #000;}
+.runner-score-face strong{font-size:clamp(1.48rem,7.3vw,2rem)}
+.runner-score-face strong[data-wide]{font-size:clamp(.85rem,4.1vw,1.15rem)}
+.runner-score-gain b {top:.12rem;right:-.45rem;font-size:.95rem;animation-name:runner-score-fade}
+.runner-score {border-right-color:#deb05e99}
+.runner-route-heading strong{font-size:clamp(1rem,5.1vw,1.37rem);color:#ffd47d;}
+.runner-metrics,.runner-briefing{font-size:clamp(.71rem,3.35vw,.92rem)}
+.runner-route-hud progress::-webkit-progress-value{background:linear-gradient(#84ffff,#04e6ee 36%,#06c7cb)}
+.runner[data-phase="battle"] .runner-message {
+  position:relative; isolation:isolate; margin-top:.48rem; padding:.52rem .6rem;
+  width:92%; border:0; background:var(--lip);clip-path:var(--chamfer); text-shadow:0 2px 2px #000;
+}
+.runner[data-phase="battle"] .runner-message::before {
+  content:"";position:absolute;inset:1.5px;z-index:-1;clip-path:inherit;
+  background:linear-gradient(transparent,#16fcff,transparent) left 3px center/2px 46% no-repeat,
+    linear-gradient(transparent,#16fcff,transparent) right 3px center/2px 46% no-repeat,var(--brush),var(--carbon);
+  box-shadow:inset 0 0 0 2px #05080c,inset 0 4px 8px #fff2,inset 0 -7px 10px #000a;
+}
+.runner[data-phase="battle"] h2{font:800 clamp(1.14rem,5.2vw,1.52rem)/1.1 var(--body,Inter,sans-serif)}
+.runner[data-phase="battle"] .runner-message p{font-size:clamp(.71rem,3.3vw,.93rem)}
+.runner[data-phase="battle"] .runner-message b{font-size:1.06em;border-bottom:1px solid #ffdc9880;padding-inline:.26rem;}
+.runner-enemies {background:linear-gradient(#671c20,#270a0e); border-color:#ffa765;}
+@media (max-width:360px) {
+  .runner {gap:.36rem}
+  .runner-heading {gap:.4rem}
+  .runner-heading h1 {font-size:1.23rem}
+  .runner-hud {padding:.37rem .53rem;gap:.45rem}
+  .runner-score-dial {width:3.85rem;height:3.85rem}
+  .runner[data-renderer="3d"][data-phase="battle"] .runner-stage {height:min(62svh,calc(100svh - 250px));min-height:240px}
+}
+@media(max-width:440px){
+  body:has(.runner) .stark-header-inner {gap:4px;padding-inline:6px}
+  body:has(.runner) .stark-sync {flex:0 1 auto;min-width:44px;white-space:normal;line-height:1.13;padding-inline:7px;overflow-wrap:anywhere}
+  body:has(.runner) .stark-identity {gap:4px;font-size:.95rem}
+  .runner-route-hud,.runner-hud,.runner-stage,.runner-controls {min-width:0}
+}

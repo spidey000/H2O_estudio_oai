@@ -61,9 +61,9 @@ export class RainFilm extends MaterialPluginBase {
         float glints=smoothstep(.12,.87,weather.g+.32*(weather.b-.5));
         float nearRoad=1.-smoothstep(26.,90.,abs(vPositionW.z));
         float visibility=weatherMix.w>.5?1.:1.-smoothstep(15.,24.,hit.y);
-        vec3 image=windows*visibility*(.56+fresnel)*(.48+.65*glints);
+        vec3 image=windows*visibility*(.43+fresnel*.68)*(.48+.65*glints);
         finalColor.rgb+=nearRoad*weatherMix.z*(.08+1.35*film)*
-          (image+vec3(1.,.51,.155)*band*(.08+2.3*glints)+vec3(.074,.16,.22)*film);
+          (image+vec3(1.,.51,.155)*band*(.08+2.3*glints)+vec3(.052,.098,.14)*film);
       `
     };
   }

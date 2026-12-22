@@ -356,7 +356,7 @@ export function runnerScene(canvas) {
       .map(item=>({at:viewPoint(item.x,1.65,item.z),amount:item.amount,lane:item.lane+1}));
     return {portals:visible && phase==='gate' && portal.z < 5 ? portalLabels(portal.z) : [], previews,podLabels,
       team:viewPoint(teamX,2.24*settings.size*UNIT_SCALE+lift,0),
-      enemy:drones ? viewPoint(enemyX,2.24*settings.size*UNIT_SCALE,enemyZ) : null,
+      enemy:drones ? viewPoint(enemyX,2.24*settings.size*UNIT_SCALE,enemyZ-.65*Math.floor((drones-1)/10)) : null,
       threat:threat?.kind,
       models:allies.loaded && hostiles.loaded && Boolean(wrecks.container && supplyAsset.container)};
   }
