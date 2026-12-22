@@ -89,7 +89,8 @@ export class BrushedPlate extends MaterialPluginBase {
     return {
       CUSTOM_FRAGMENT_DEFINITIONS:'varying vec2 plateUV; float sensor;',
       CUSTOM_FRAGMENT_BEFORE_LIGHTS:this.drone ? `
-        sensor=smoothstep(.15,.43,surfaceAlbedo.r-surfaceAlbedo.b);
+        sensor=smoothstep(.12,.36,surfaceAlbedo.r-surfaceAlbedo.b);
+        surfaceAlbedo=mix(surfaceAlbedo,vec3(.11,.15,.19),.20);
         surfaceAlbedo=mix(surfaceAlbedo,vec3(.16,.008,.003),sensor);
       ` : 'sensor=0.;',
       CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS:`

@@ -698,7 +698,7 @@ export function squad(scene,palette,hostile,glow,crowdGeometry) {
   const armorName=hostile?'armor-guard':'armor-rig';
   const armor=runnerAsset(scene,armorName);
   const machines=hostile ? [
-    {name:'sci-eye',size:1.04,lift:.63},
+    {name:'sci-eye',size:1.22,lift:.63},
     {name:'sci-quad',size:1.15},
     {name:'sci-trilobite',size:1.42}
   ].map(variant=>({...variant,asset:runnerAsset(scene,variant.name)}))
@@ -755,7 +755,7 @@ export function squad(scene,palette,hostile,glow,crowdGeometry) {
     return actor;
   };
   function pose(i, point, day, moving, clash, gaps, sharePose) {
-    const variant=hostile && i%4===0 ? machines[Math.floor(i/4)%machines.length] : null;
+    const variant=hostile && i%4!==3 ? machines[i%4] : null;
     const asset=variant?.asset ?? armor;
     const hover=variant?.lift && moving ? Math.sin(day*.8+i)*.13 : 0;
     const lift=gaps?.reduce((height,gap)=>Math.max(height,flightHeight(gap.z-point.z)),0) ?? 0;
@@ -826,6 +826,16 @@ export function squad(scene,palette,hostile,glow,crowdGeometry) {
       for (let slot=0;slot<total;slot++) {
         const point=recruitment?.slots.has(slot)?recruitment.slots.get(slot):formationSlot(slot,x,z,hostile);
         if (point) {
+          // Spread out only in automatic melee. Steering and the road probe use the original slots.
+          if (clash>0 && !recruitment?.slots.has(slot)) {
+            const columns=Math.min(total,hostile ? 10 : 9);
+            const row=Math.floor(slot/columns);
+            const spread=Math.min(1,clash*14);
+            const bound=ROAD_HALF-.44-(columns-1)*.355;
+            const center=Math.min(bound,Math.max(-bound,x));
+            point.x+=(center+(slot%columns-(columns-1)/2)*(hostile ? .71 : .63)-point.x)*spread;
+            point.z+=(z+(hostile?-1:1)*row*.65-point.z)*spread;
+          }
           const sharePose=i>=detailed;
           pose(i++,point,day,moving,clash,gaps,sharePose);
         }

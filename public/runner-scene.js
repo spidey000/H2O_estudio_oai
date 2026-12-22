@@ -198,6 +198,7 @@ export function runnerScene(canvas) {
   const debug=diagnostics(canvas,scene,engine,settings,configure);
   function configure(input) {
     update(settings,input);
+    if (debug) settings.study=!!input.study;
     glow.isEnabled=settings.bloom>0;
     glow.intensity=settings.bloom;
     grade.exposure=settings.exposure;
@@ -282,6 +283,10 @@ export function runnerScene(canvas) {
     camera.upVector.set(0,horizontal,-vertical);
     const aimX=camera.position.x-teamX*.05*sideFollow*horizontal/cameraDefaultHorizontal;
     camera.setTarget(new Vector3(aimX,cameraAimHeight*scale,cameraLookAhead*scale));
+    if (debug && settings.study) {
+      camera.position.set(.13,1.18,2.1);
+      camera.setTarget(new Vector3(0,.61,0));
+    }
     skyLight.intensity=settings.ambient*(.31+.05*Math.exp(-distance/24));
     settings.movingTime=reduce.matches?0:distance*.12;
     floor(distance,gaps);
@@ -346,8 +351,8 @@ export function runnerScene(canvas) {
     const podLabels=objects.filter(item=>item.kind==='pod' && !item.collected && item.z<=2 && item.z>=-32)
       .map(item=>({at:viewPoint(item.x,1.65,item.z),amount:item.amount,lane:item.lane+1}));
     return {portals:visible && phase==='gate' && portal.z < 5 ? portalLabels(portal.z) : [], previews,podLabels,
-      team:viewPoint(teamX,2.24*UNIT_SCALE+lift,0),
-      enemy:drones ? viewPoint(enemyX,2.24*UNIT_SCALE,enemyZ) : null,
+      team:viewPoint(teamX,2.24*settings.size*UNIT_SCALE+lift,0),
+      enemy:drones ? viewPoint(enemyX,2.24*settings.size*UNIT_SCALE,enemyZ) : null,
       threat:threat?.kind,
       models:allies.loaded && hostiles.loaded && Boolean(wrecks.container && supplyAsset.container)};
   }
