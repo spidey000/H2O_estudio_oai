@@ -32,7 +32,7 @@ def open_review(browser, base, width, height):
       const stop = AudioBufferSourceNode.prototype.stop;
       AudioBufferSourceNode.prototype.start = function (when, offset, duration) {
         const result = start.call(this,when,offset,duration);
-        this.cue = { radio:this.buffer.duration>20, offset };
+        this.cue = { radio:this.buffer.duration>window.effectsDuration, offset };
         played.push(this.cue);
         return result;
       };
@@ -47,7 +47,10 @@ def open_review(browser, base, width, height):
     page.get_by_role('switch', name='Modo Administrador').check()
     page.goto(base + '/#/matematicas/escudron?tabla=6')
     runner = page.locator('.runner')
-    expect(runner).to_have_attribute('data-models', 'ready', timeout=24000)
+    if os.getenv('RUNNER_AUDIO_2D'):
+        expect(runner).to_have_attribute('data-renderer', '2d')
+    else:
+        expect(runner).to_have_attribute('data-models', 'ready', timeout=24000)
     return page, runner, errors, writes
 
 
@@ -66,6 +69,7 @@ def verify(browser, base, captures):
         return {road:runnerRoad(gate,state).map(item=>({...item,x:steerCm(propX(item))})),
           position:gate.answers.indexOf(gate.correct), product:gate.product, type:gate.type};
       });
+      window.effectsDuration=Math.ceil(Math.max(...Object.values(effectClips).map(([start,len])=>start+len))+.2);
       return [gates,effectClips,radioClips];
     }''', SEED)
 
@@ -123,7 +127,8 @@ def verify(browser, base, captures):
             expect(runner).to_have_attribute('data-phase','road',timeout=26000)
 
     expect(runner).to_have_attribute('data-phase','battle',timeout=30000)
-    cue('fight')
+    for name in ('fork-ahead','route-lock','boost','convoy-ahead','armor-lock'):
+        cue(name)
     cue('fight',radio=True)
     capture('batalla-voz')
     page.locator('#topbar').get_by_role('button',name='Ajustes',exact=True).click()
@@ -162,6 +167,8 @@ def main():
     args = parser.parse_args()
     args.captures.mkdir(parents=True,exist_ok=True)
     flags=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']
+    if os.getenv('RUNNER_AUDIO_2D'):
+        flags.append('--disable-webgl')
     if os.getenv('CHROMIUM_PROXY_SPKI'):
         flags.append('--ignore-certificate-errors-spki-list='+os.environ['CHROMIUM_PROXY_SPKI'])
     with sync_playwright() as pw:

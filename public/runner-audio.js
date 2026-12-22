@@ -24,10 +24,12 @@ export function runnerTransitionAudio(before, after, event, gate, boss) {
     const {kind}=object;
     if (kind==='supplies') {
       const hit=roadImpact(object,event.value,before.troops);
-      effects.push(after.delta>0 ? 'pod-open' : after.delta<0 ? hit.kind==='car' ? 'car-hit' : 'rubble-hit' : 'clear');
-    } else if (kind==='convoy') effects.push(after.delta<0 ? 'car-hit' : 'clear');
-    else if (kind==='fork') effects.push('portal-cross');
-    else if (kind==='gap') effects.push(after.delta<0 ? 'rubble-hit' : 'clear');
+      if (after.delta > 0) effects.push(after.delta === object.risky ? 'power-pod' : 'pod-open');
+      else if (after.delta < 0) effects.push(hit.kind === 'car' ? 'car-hit' : 'rubble-hit');
+      else effects.push('clear');
+    } else if (kind==='convoy') effects.push(after.delta<0 ? 'car-hit' : 'convoy-pass');
+    else if (kind==='fork') effects.push('route-lock');
+    else if (kind==='gap') effects.push(after.delta<0 ? 'rubble-hit' : 'land');
     else if (kind === 'pod') effects.push(after.delta > 0 ? 'pod-open' : 'pod-missed');
     else if (kind === 'trap') effects.push(after.delta<0 ? 'clash' : 'clear');
     else effects.push(after.delta < 0 ? ['pothole','worksite'].includes(kind) ? 'rubble-hit' : `${kind}-hit` : 'clear');
@@ -43,6 +45,7 @@ export function runnerTransitionAudio(before, after, event, gate, boss) {
     voice = 'rescue';
     priority = 2;
   } else if (event.type === 'fight' || event.type==='contact' && before.phase==='rally') {
+    effects.push(boss ? 'core-surge' : 'armor-lock');
     voice = boss ? 'boss' : 'fight';
     priority = 2;
   } else if (before.phase === 'battle' && event.type === 'continue') {
@@ -59,6 +62,7 @@ export function runnerTransitionAudio(before, after, event, gate, boss) {
 export function makeRunnerAudio({ settings, paused }) {
   const controller = new AbortController();
   const loads = {};
+  const decoded = {};
   const sources = new Set();
   let context;
   let effects;
@@ -72,7 +76,10 @@ export function makeRunnerAudio({ settings, paused }) {
     return loads[channel] ??= fetch(assetPath + files[channel],{signal:controller.signal}).then(response => {
       if (!response.ok) throw new Error('Audio unavailable');
       return response.arrayBuffer();
-    }).then(data => disposed ? null : context.decodeAudioData(data)).catch(() => {
+    }).then(data => disposed ? null : context.decodeAudioData(data)).then(buffer => {
+      decoded[channel] = buffer;
+      return buffer;
+    }).catch(() => {
       delete loads[channel];
       return null;
     });
@@ -101,7 +108,8 @@ export function makeRunnerAudio({ settings, paused }) {
     if (!context || disposed || paused() || !settings()[channel] || !clip) return;
     const revision = generation;
     const deadline = performance.now() + (request ? 1250 : 600);
-    const buffer = await load(channel);
+    // Start decoded cues before a slow 3D frame can delay the next microtask.
+    const buffer = decoded[channel] ?? await load(channel);
     if (!buffer || disposed || revision !== generation || paused() || !settings()[channel] ||
         context.state !== 'running' || performance.now() > deadline || request && voiceRequest !== request) return;
     const source = context.createBufferSource();

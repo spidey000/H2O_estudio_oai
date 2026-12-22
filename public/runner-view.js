@@ -163,6 +163,8 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   let previous = performance.now();
   let frame;
   let wasPaused = false;
+  const impacts = ['clash', 'armor-hit', 'armor-ring'];
+  let impactIndex = 0;
   let reportedLosses = 0;
   let reportedEnemyLosses = 0;
   let lastBattleSignal = 0;
@@ -587,8 +589,8 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   const needsRescue = () => !state.detour && state.troops <= battlePower(state);
   const announceRoad = () => {
     const {kind}=atObstacle(currentGate());
-    audio.effect(kind==='fork' ? 'compare' : ['gap','pothole'].includes(kind) ? 'trap-ahead' : kind==='worksite' ? 'rubble-ahead' :
-      kind==='supplies' ? 'pod-ahead' : kind==='convoy' ? 'car-ahead' : `${kind}-ahead`);
+    audio.effect(['gap','pothole'].includes(kind) ? 'trap-ahead' : kind==='worksite' ? 'rubble-ahead' :
+      kind==='supplies' ? 'pod-ahead' : `${kind}-ahead`);
   };
 
   function commit(event) {
@@ -743,7 +745,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     if (total <= reportedLosses && enemyTotal <= reportedEnemyLosses || !end && phaseTime-lastBattleSignal < 320) return;
     overlays.change(reportedLosses-total,distance,teamX,false,-1.2);
     overlays.change(reportedEnemyLosses-enemyTotal,distance,0,true);
-    audio.effect('clash');
+    audio.effect(impacts[impactIndex++ % impacts.length]);
     reportedLosses = total;
     reportedEnemyLosses = enemyTotal;
     lastBattleSignal = phaseTime;
@@ -808,7 +810,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
       : { objects: [], supply: [], portal: null };
     const lift=world.gap ? flightHeight(world.gap.z) : 0;
     if (lift>0 && !airborne && !blocked) {
-      audio.effect('clear');
+      audio.effect('boost');
       const notice=panel.querySelector('[data-gap]');
       if (notice) notice.textContent=atObstacle(gate)?.blocked ?
         `Propulsores encendidos · Carriles cerrados: ${numberList.format(atObstacle(gate).blocked.map(lane=>String(lane+1)))}` : 'Propulsores encendidos';

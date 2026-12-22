@@ -34,6 +34,17 @@ export const effectClips = {
   "battle-loss": [13.209705, 0.13932],
   "mission-win": [13.449025, 0.490431],
   "mission-loss": [14.039456, 0.511973],
+  "boost": [14.651429, 0.76],
+  "land": [15.511429, 0.32],
+  "convoy-ahead": [15.931429, 0.550023],
+  "convoy-pass": [16.581451, 0.32],
+  "fork-ahead": [17.001451, 0.350023],
+  "route-lock": [17.451474, 0.161497],
+  "power-pod": [17.712971, 0.528617],
+  "armor-lock": [18.341587, 0.444082],
+  "core-surge": [18.885669, 0.84],
+  "armor-hit": [19.825669, 0.26],
+  "armor-ring": [20.185669, 0.266984],
 };
 export const radioClips = {
   "ready": [0.1, 1.899002],

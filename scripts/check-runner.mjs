@@ -620,10 +620,19 @@ console.log('1.350 partidas simuladas, con error, tiempo agotado, retirada y rec
     assert(effectClips[hits.effects[0]] && effectClips[passes.effects[0]] && effectClips[`${kind}-ahead`]);
     assert.notEqual(hits.effects[0],passes.effects[0]);
   }
+  for (const name of ['boost','armor-hit','armor-ring','convoy-ahead','fork-ahead']) assert(effectClips[name]);
+  for (const [kind,delta,expected] of [['convoy',0,'convoy-pass'],['fork',0,'route-lock'],['gap',0,'land'],
+    ['gap',-2,'rubble-hit'],['supplies',10,'power-pod'],['supplies',3,'pod-open']]) {
+    const sound=runnerTransitionAudio({phase:'road',road:0,troops:12},{delta},{type:'drive',value:0},
+      {...gate,road:[{kind,safe:3,risky:10}]},false);
+    assert.deepEqual(sound.effects,[expected]);
+    assert(effectClips[expected]);
+  }
   for (const boss of [false,true]) {
     const sound=runnerTransitionAudio({phase:'rally'},{phase:'battle'},{type:'fight'},gate,boss);
     assert.equal(sound.voice,boss ? 'boss' : 'fight');
-    assert.deepEqual(sound.effects,[]);
+    assert.deepEqual(sound.effects,[boss ? 'core-surge' : 'armor-lock']);
+    assert(effectClips[sound.effects[0]]);
   }
   assert.equal(runnerTransitionAudio({phase:'battle'},{phase:'defeat'},{type:'continue'},gate,false).voice,'mission-loss');
   assert.equal(runnerTransitionAudio({phase:'battle'},{phase:'complete'},{type:'continue'},gate,true).voice,'mission-win');
