@@ -1,13 +1,13 @@
 export const MINUTE = 60_000;
 export const DAY = 1440 * MINUTE;
-export const DEFAULT_BUDGET = { target: 1000, preventive: 1200, critical: 1400, limit: 1500 };
+export const DEFAULT_BUDGET = { target: 600, preventive: 800, critical: 950, limit: 1100 };
 export const HOBBY = { simple: 10_000, advanced: 2000, bytes: 10_000_000_000 };
-export const HISTORY_REFRESH = 15 * MINUTE;
+export const HISTORY_REFRESH = 60 * MINUTE;
 
 export function budgetPolicy(advanced, limits = DEFAULT_BUDGET) {
   if (advanced >= limits.limit) return { interval: 30 * MINUTE, priority: 30 * MINUTE, blocked: true };
-  const minutes = advanced >= limits.critical ? 30 : advanced >= limits.preventive ? 15 : advanced >= limits.target ? 10 : 5;
-  return { interval: minutes * MINUTE, priority: (minutes === 5 ? 2 : minutes) * MINUTE, blocked: false };
+  const minutes = advanced >= limits.critical ? 30 : advanced >= limits.preventive ? 20 : advanced >= limits.target ? 15 : 10;
+  return { interval: minutes * MINUTE, priority: (minutes === 10 ? 5 : minutes) * MINUTE, blocked: false };
 }
 
 // Keep the oldest partial UTC day until it is entirely outside the last 30 days.

@@ -58,7 +58,7 @@ El progreso se calcula con las rondas consolidadas y las respuestas guardadas en
 
 El perfil de Hugo se carga automáticamente en todos los dispositivos, sin códigos ni enlaces de activación. La función de Vercel firma una cookie con el secreto del servidor y usa un único perfil en Vercel Blob. Al ser público el dominio, todas las personas que lo visiten pueden consultar y continuar el mismo progreso.
 
-Vercel Blob conserva el perfil consolidado. IndexedDB guarda las respuestas, ajustes y partidas antes de sincronizar. La nube agrupa los cambios cada cinco minutos y da prioridad a los finales de ronda o partida dentro del presupuesto. Al pulsar la nube puedes consultar el estado, solicitar una sincronización y exportar los cambios pendientes. También puedes importar el historial de versiones anteriores desde el navegador original.
+Vercel Blob conserva el perfil consolidado. IndexedDB guarda las respuestas, ajustes y partidas antes de sincronizar. La nube agrupa los cambios cada diez minutos y da prioridad a los finales de ronda o partida dentro del presupuesto. Al pulsar la nube puedes consultar el estado, solicitar una sincronización y exportar los cambios pendientes. También puedes importar el historial de versiones anteriores desde el navegador original.
 
 Durante una caída puedes seguir practicando, incluso al cerrar y reabrir el navegador con la aplicación en caché. Si ese dispositivo aún no tiene el historial de Hugo, la web lo indica y conserva los resultados nuevos hasta que se puedan fusionar. Consulta el [contrato de persistencia, recuperación y pruebas](docs/PERSISTENCE_AND_SYNC.md).
 

@@ -156,18 +156,22 @@ export class SyncManager {
     return op?.id;
   }
 
+  get recovering() {
+    return this.meta.status === 'suspended' && Boolean(this.meta.next);
+  }
+
   schedule() {
     clearTimeout(this.timer);
     this.next = 0;
     if (!this.store || !this.canSync() || this.active || document.hidden || !navigator.onLine) return this.report();
     const now = Date.now();
     const policy = budgetPolicy(this.advanced, this.limits);
-    if (!this.pending.length && this.profile) return this.report();
+    if (!this.pending.length && this.profile && !this.recovering) return this.report();
     const since = this.pending[0]?.created ?? now;
     const important = this.pending.some(op => op.priority);
-    const due = !this.profile ? now : important ? since + 5000 : since + policy.interval;
+    const due = !this.profile || this.recovering ? now : important ? since + 5000 : since + policy.interval;
     const gap = important ? policy.priority : policy.interval;
-    this.next = Math.max(due, (this.meta.lastWrite ?? 0) + gap, this.meta.next ?? 0, this.waitLock ?? 0,
+    this.next = Math.max(due, this.recovering ? 0 : (this.meta.lastWrite ?? 0) + gap, this.meta.next ?? 0, this.waitLock ?? 0,
       policy.blocked ? (this.meta.recheck ?? 0) : 0);
     this.timer = setTimeout(() => this.run().catch(() => this.storageError()), Math.min(2 ** 31 - 1, Math.max(100, this.next - now)));
     this.report();
@@ -236,7 +240,8 @@ export class SyncManager {
     const upload = Boolean(this.profile && selected.length);
     // Cold start/recovery checks still run with an exhausted write budget.
     const recheck = policy.blocked && now >= (this.meta.recheck ?? 0);
-    const freshProfile = !this.profile || recheck || refresh && now >= (this.meta.last ?? 0) + HISTORY_REFRESH;
+    const refreshInterval = manual ? 15 * MINUTE : HISTORY_REFRESH;
+    const freshProfile = !this.profile || this.recovering || recheck || refresh && now >= (this.meta.last ?? 0) + refreshInterval;
     if (!upload && !freshProfile) {
       if (writable && due && !selected.length) await this.finish({ status: 'error', next: now + DAY });
       return false;

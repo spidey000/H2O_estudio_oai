@@ -83,6 +83,36 @@ def test_future_write(playwright, base, artifacts):
     browser.close()
 
 
+def test_cached_recovery(playwright, base, _artifacts):
+    browser = playwright.chromium.launch(executable_path=os.environ.get('CHROMIUM', '/usr/bin/chromium'), args=['--no-sandbox'])
+    context = browser.new_context()
+    page = open_page(context, base, '/')
+    expect(page.locator('#topbar .stark-sync')).to_have_attribute('data-sync', 'synced')
+    # Advance beyond the refresh window and fast-forward only the long suspension timer.
+    context.add_init_script("""(() => {
+        let offset = 3601000;
+        const now = Date.now, timeout = window.setTimeout;
+        Date.now = () => now() + offset;
+        window.setTimeout = (fn, delay, ...args) => delay >= 21599000 && delay <= 27001000
+            ? timeout(() => { offset += delay + 100; fn(...args); }, 800)
+            : timeout(fn, delay, ...args);
+    })()""")
+    calls = []
+    def suspended_once(route):
+        calls.append(route.request.method)
+        if len(calls) == 1:
+            route.fulfill(status=503, headers={'Retry-After': '21600', 'X-H2O-Sync': 'suspended'}, json={})
+        else:
+            route.continue_()
+    context.route('**/api/progress*', suspended_once)
+    page.reload()
+    expect(page.locator('#topbar .stark-sync')).to_have_attribute('data-sync', 'suspended')
+    expect(page.locator('#topbar .stark-sync')).to_have_attribute('data-sync', 'synced')
+    assert calls == ['GET', 'GET'], calls
+    assert not queue(page)
+    browser.close()
+
+
 def test_outage_and_restart(playwright, base, artifacts):
     chromium = playwright.chromium
     options = dict(executable_path=os.environ.get('CHROMIUM', '/usr/bin/chromium'), args=['--no-sandbox'],
@@ -117,7 +147,7 @@ def test_outage_and_restart(playwright, base, artifacts):
         expect(page.locator('#stark-action')).to_contain_text('Siguiente')
         assert any(op['data'].get('entries', [{}])[0].get('id') == identifier for op in queue(page))
         # Service recovery after the persisted Retry-After window.
-        context.add_init_script('Date.now = (() => { const now = Date.now; return () => now() + 7 * 3600000; })();')
+        context.add_init_script('Date.now = (() => { const now = Date.now; return () => now() + 8 * 3600000; })();')
         context.set_offline(False)
         page.reload()
         expect(page.locator('#topbar .stark-sync')).to_have_attribute('data-sync', 'pending', timeout=10000)
@@ -214,12 +244,12 @@ def test_medal(playwright, base, _artifacts):
 if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--base', default='http://localhost:3200')
-    cli.add_argument('--case', choices=['tabs', 'outage', 'inflight', 'medal'], required=True)
+    cli.add_argument('--case', choices=['cached', 'tabs', 'outage', 'inflight', 'medal'], required=True)
     cli.add_argument('--artifacts', type=Path)
     args = cli.parse_args()
     assert urlparse(args.base).hostname in ['localhost', '127.0.0.1'], 'Use the isolated development server.'
     if args.artifacts:
         args.artifacts.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as pw:
-        {'tabs': test_future_write, 'outage': test_outage_and_restart, 'inflight': test_inflight, 'medal': test_medal}[args.case](pw, args.base, args.artifacts)
+        {'cached': test_cached_recovery, 'tabs': test_future_write, 'outage': test_outage_and_restart, 'inflight': test_inflight, 'medal': test_medal}[args.case](pw, args.base, args.artifacts)
     print(f'{args.case}: OK')

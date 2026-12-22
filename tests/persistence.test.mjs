@@ -83,8 +83,9 @@ test('administrator edits are signed, cover every subject and sync without fabri
 });
 
 test('budget levels, rolling period, persistent-backoff calculation and Retry-After', () => {
-  assert.deepEqual([0, 1000, 1200, 1400, 1500].map(value => budgetPolicy(value).interval / MINUTE), [5, 10, 15, 30, 30]);
-  assert(budgetPolicy(1500).blocked);
+  assert.deepEqual([0, 600, 800, 950, 1100].map(value => budgetPolicy(value).interval / MINUTE), [10, 15, 20, 30, 30]);
+  assert(budgetPolicy(1100).blocked);
+  assert.equal(budgetPolicy(0).priority, 5 * MINUTE);
   assert.equal(estimate({ 3: { advanced: 5 }, 4: { advanced: 7 } }, 34 * DAY).advanced, 7);
   assert.equal(retryDelay(1, '120', 'error', 0, () => 0), 120_000);
   assert.equal(retryDelay(1, 'Thu, 01 Jan 1970 00:03:00 GMT', 'error', 0, () => 0), 180_000);
@@ -217,4 +218,36 @@ test('measured one-hour and three-hour replay with hundreds of answers and multi
   backlog.advance(5 * MINUTE);
   const rest = batchOperations(operations.slice(500));
   assert.equal((await backlog.post(rest.body, cookie)).data.entries.length, 720);
+});
+
+test('overlapping reads share one request and the next read sees another device', async () => {
+  const env = system({ production: true });
+  env.blob.seed(HUGO_PATH, fixture);
+  const responses = await Promise.all(Array.from({ length: 10 }, () => env.get()));
+  assert(responses.every(r => r.status === 200));
+  assert.equal(env.blob.count.simple, 1);
+  env.blob.seed(HUGO_PATH, [answer()]);
+  assert.equal((await env.get()).data.entries.length, 1);
+});
+
+test('suspension suppresses reads and writes until recovery, then preserves both attempts', async () => {
+  const env = system({ production: true });
+  const old = answer(), fresh = answer();
+  env.blob.seed(HUGO_PATH, [old]);
+  env.blob.failure = new Error('Failed to fetch blob: 403 Forbidden');
+  const first = await env.get();
+  assert.equal(first.headers['X-H2O-Sync'], 'suspended');
+  env.blob.failure = null;
+  env.advance(60 * MINUTE);
+  assert.equal((await env.get()).headers['Retry-After'], 18000);
+  const pending = await env.post({ entries: [fresh] }, first.cookie);
+  assert.equal(pending.status, 503);
+  assert.equal(pending.data.ack, undefined);
+  assert.equal(env.blob.count.simple, 1);
+  env.advance(300 * MINUTE);
+  for (let i = 0; i < 2; i++) {
+    const saved = await env.post({ entries: [fresh] }, first.cookie);
+    assert.deepEqual(saved.data.entries.map(e => e.id), [old.id, fresh.id]);
+  }
+  assert.equal(env.blob.count.advanced, 1);
 });

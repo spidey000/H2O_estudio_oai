@@ -1,5 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
-import { BlobError, BlobPreconditionFailedError } from '@vercel/blob';
+import { BlobStoreSuspendedError, BlobError, BlobPreconditionFailedError } from '@vercel/blob';
 import { blobStorage, SimulatedBlob } from '../lib/progress-storage.js';
 import { sameProgress, newerRound } from '../public/sync-conflicts.js';
 import { budgetPolicy, DAY, DEFAULT_BUDGET, estimate, recentDays } from '../public/sync-budget.js';
@@ -321,6 +321,24 @@ export function createProgressHandler({ storage, code, adminCode = productionAdm
   let failures = 0;
   let windowEnd = 0;
   let lastMedalEdit = 0;
+  // Share only overlapping reads in this instance. Never merge a POST against a cached profile.
+  let reading;
+  let suspendedUntil = 0;
+  function checkStore() {
+    if (suspendedUntil > now()) {
+      throw responseError(503, 'suspended', 'Almacén temporalmente suspendido.', Math.ceil((suspendedUntil - now()) / 1000));
+    }
+  }
+  function loadProfile(meter) {
+    checkStore();
+    if (!reading) {
+      const current = readProfile(storage, pathname, meter, production).finally(() => {
+        if (reading === current) reading = null;
+      });
+      reading = current;
+    }
+    return reading;
+  }
   return async function handler(req, res) {
     const meter = { simple: 0, advanced: 0, bytes: 0 };
     const respond = (status, data) => {
@@ -361,7 +379,7 @@ export function createProgressHandler({ storage, code, adminCode = productionAdm
         const after = String(req.query?.after ?? '');
         if (after && !/^[a-f0-9-]{36}:\d{1,9}$/.test(after)) return respond(400, { error: 'Cursor inválido.' });
         if (!req.query?.page) setCookie(req, res, session, sessionAge);
-        const { state } = await readProfile(storage, pathname, meter, production);
+        const { state } = await loadProfile(meter);
         if (sync) return respond(200, consolidated(state, limits, now()));
         const start = after ? state.entries.findIndex(entry => entry.id === after) + 1 : 0;
         const entries = state.entries.slice(start, start + pageSize);
@@ -392,16 +410,19 @@ export function createProgressHandler({ storage, code, adminCode = productionAdm
       const results = cleanRuns(runnerResults);
       const checkpoints = cleanRuns(runnerCheckpoints);
       if (results.some(run => !run || !runnerRecord(run)) || checkpoints.some(run => !run)) return respond(400, { error: 'Partida inválida.' });
+      checkStore();
       const legacy = legacyCode && production
         ? (await readProfile(storage, `progress/v1/${digest(legacyCode)}.json`, meter)).state.entries.filter(validAttempt) : [];
       const result = await saveProfile(storage, pathname, { entries: [...legacy, ...entries], rounds, settings, medals,
         runnerResults: results, runnerCheckpoints: checkpoints, requireAcknowledgment: sync }, meter, production, limits, now());
+      reading = null;
       if (sync) return respond(200, { ...consolidated(result, limits, now()), ack: batch });
       return respond(200, { saved: true, rounds: result.rounds, settings: result.settings, runnerRecords: result.runnerRecords ?? [] });
     } catch (error) {
       if (error instanceof SyntaxError) return respond(400, { error: 'Formato inválido.' });
-      const suspended = /store suspended|limits.exceeded|suspension|failed to fetch blob: 403/i.test(error.message) || error.status === 403;
+      const suspended = error instanceof BlobStoreSuspendedError || /store suspended|limits.exceeded|suspension|failed to fetch blob: 403/i.test(error.message) || error.status === 403;
       const retry = Math.max(error.retry ?? error.retryAfter ?? 0, suspended ? 21600 : 0);
+      if (production && suspended) suspendedUntil = now() + retry * 1000;
       if (retry) res.setHeader('Retry-After', retry);
       if (suspended || typeof error.code === 'string') res.setHeader('X-H2O-Sync', suspended ? 'suspended' : error.code);
       if (!error.status && production) console.error('Progress storage request failed:', error.constructor.name);
