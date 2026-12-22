@@ -1,3 +1,4 @@
+import { reflections } from './runner-reflections.js';
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration.js';
 import { Engine } from '@babylonjs/core/Engines/engine.js';
 import { Scene } from '@babylonjs/core/scene.js';
@@ -191,6 +192,7 @@ export function runnerScene(canvas) {
   const settings={};
   scene.art=settings;
   let mode,limit='';
+  const reflect=reflections(scene,settings);
   const debug=diagnostics(canvas,scene,engine,settings,configure);
   function configure(input) {
     update(settings,input);
@@ -203,6 +205,7 @@ export function runnerScene(canvas) {
     sun.intensity=settings.moon;
     scene.fogEnabled=settings.fog>0;
     scene.fogEnd=26+68/Math.max(.01,settings.fog);
+    reflect();
     debug?.sync();
   }
   function setQuality(name) {
@@ -277,6 +280,7 @@ export function runnerScene(canvas) {
     const aimX=camera.position.x-teamX*.05*sideFollow*horizontal/cameraDefaultHorizontal;
     camera.setTarget(new Vector3(aimX,cameraAimHeight*scale,cameraLookAhead*scale));
     skyLight.intensity=settings.ambient*(.31+.05*Math.exp(-distance/24));
+    settings.movingTime=reduce.matches?0:distance*.12;
     floor(distance,gaps);
     forkSigns.setEnabled(Boolean(fork));
     if (fork) forkSigns.position.z=fork.z;

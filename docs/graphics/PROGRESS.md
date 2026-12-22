@@ -6,3 +6,4 @@ Base 767c85e0d1f1897055ab5a1cc0985ae8a37eb465 en visuals/avenida-nocturna. Rama 
 
 1. runner-quality, runner-diagnostics, runner-scene y runner-view añaden ULTRA, límites, panel y JSON. study.py confirmó 366 × 557 a DPR 1. Llegó la referencia visual de 865 puntos. Siguiente paso, generar la arquitectura y el mobiliario.
 2. runner-avenue y furniture.py crean ocho variantes, ventanas, soportales y mobiliario GLB instanciado en Blender 4.3.2. La vista D confirma la continuidad de las aceras. Falta sustituir las franjas de luz.
+3. RainFilm usa normales, mapa ORM, Fresnel y proyección del atlas de cada manzana o espejo recortado sin el suelo. D-atlas y D-mirror registran 20 muestras. La primera pasada resultó demasiado tenue en bordes. Siguiente paso, luz y contraste.

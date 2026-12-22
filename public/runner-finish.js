@@ -3,45 +3,67 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture.js';
 
 // World-space mapping keeps puddles fixed while the street meshes recycle and split.
 export class RainFilm extends MaterialPluginBase {
-  constructor(material, noise) {
+  constructor(material, noise, atlas) {
     super(material,'RainFilm',180,{},true,true);
     this.noise=noise;
+    this.atlas=atlas;
+    this.city=material.getScene();
+    material.indexOfRefraction=1.33;
     this.offset=0;
   }
   getUniforms() {
-    return {ubo:[{name:'streetOffset',size:1,type:'float'}],fragment:'uniform float streetOffset;'};
+    return {ubo:[{name:'streetOffset',size:1,type:'float'},{name:'weatherMix',size:4,type:'vec4'},{name:'filmSize',size:4,type:'vec4'}],
+      fragment:'uniform float streetOffset; uniform vec4 weatherMix; uniform vec4 filmSize;'};
   }
-  getSamplers(list) { list.push('rainMap'); }
+  getSamplers(list) { list.push('rainMap','townMap'); }
   bindForSubMesh(buffer) {
     buffer.updateFloat('streetOffset',this.offset);
+    const {art,roadMirror}=this.city;
+    const engine=this.city.getEngine();
+    buffer.updateFloat4('weatherMix',art.wet,art.rough,art.reflection,roadMirror?1:0);
+    buffer.updateFloat4('filmSize',engine.getRenderWidth(),engine.getRenderHeight(),art.ripples,art.movingTime??0);
+    buffer.setTexture('townMap',roadMirror??this.atlas);
     buffer.setTexture('rainMap',this.noise);
   }
   getCustomCode(stage) {
     if (stage!=='fragment') return null;
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: `
-        uniform sampler2D rainMap;
+        uniform sampler2D rainMap; uniform sampler2D townMap;
         float film;
       `,
       CUSTOM_FRAGMENT_BEFORE_LIGHTS: `
         vec2 street=vec2(vPositionW.x,vPositionW.z-streetOffset);
         vec3 weather=texture2D(rainMap,street*vec2(.071,.044)).rgb;
         float runoff=texture2D(rainMap,street.yx*vec2(.013,.133)).r;
-        film=smoothstep(.22,.74,weather.r*.72+runoff*.28);
+        float curb=smoothstep(4.25,6.1,abs(street.x));
+        film=clamp(smoothstep(.22,.83,weather.r*.68+runoff*.32+curb*.24)*weatherMix.x,0.,1.);
+        normalW=normalize(mix(normalW,vec3(0.,1.,0.),.67*film*film));
         surfaceAlbedo*=mix(1.0,.45,film);
       `,
       CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS: `
-        metallicRoughness=vec2(0.,mix(clamp(metallicRoughness.g,.56,.85),.15,film));
+        metallicRoughness=vec2(0.,clamp(mix(clamp(metallicRoughness.g,.65,.90),.075,film)*weatherMix.y,.045,1.));
       `,
       CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR: `
-        // Project the rows of streetlights onto the rough water film.
-        float d=abs(street.x)+.48*(weather.g-.5);
+        vec3 ray=reflect(-viewDirectionW,vec3(0.,1.,0.));
+        float side=sign(ray.x);
+        float path=clamp((8.35-side*street.x)/max(.001,abs(ray.x)),0.,110.);
+        vec3 hit=vec3(street.x,0.,street.y)+path*ray;
+        float scatter=(weather.g-.5)*(.85-.52*film)+(weather.b-.5)*.24;
+        if(filmSize.z>.5) scatter+=.07*sin(55.*length(fract(street*.6)-.5)-filmSize.w*5.);
+        vec2 uv=vec2(.5+side*.5*(1.-clamp(hit.y/24.+scatter*.18,0.,1.)),.95+hit.z/190.+scatter*.007);
+        if(weatherMix.w>.5) uv=gl_FragCoord.xy/filmSize.xy+scatter*vec2(.025,.11);
+        vec3 windows=texture2D(townMap,uv).rgb;
+        float fresnel=.022+.978*pow(1.-clamp(viewDirectionW.y,0.,1.),5.);
+        float d=abs(street.x)+.45*scatter;
         float along=mod(street.y-2.4+9.5,19.)-9.5;
-        float band=exp(-1.6*abs(d-5.46)-.078*along*along);
-        float glints=smoothstep(.17,.95,weather.g);
+        float band=exp(-3.2*abs(d-5.3)-.09*along*along);
+        float glints=smoothstep(.12,.87,weather.g+.32*(weather.b-.5));
         float nearRoad=1.-smoothstep(26.,90.,abs(vPositionW.z));
-        finalColor.rgb+=nearRoad*(.22+.78*film)*(.21+.94*glints)*
-          (vec3(1.,.51,.155)*band+vec3(.05,.17,.22)*film);
+        float visibility=weatherMix.w>.5?1.:1.-smoothstep(15.,24.,hit.y);
+        vec3 image=windows*visibility*(.29+fresnel)*(.48+.65*glints);
+        finalColor.rgb+=nearRoad*weatherMix.z*(.12+.88*film)*
+          (image+vec3(1.,.51,.155)*band*(.12+1.6*glints)+vec3(.04,.11,.14)*film);
       `
     };
   }
