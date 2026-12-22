@@ -1,3 +1,4 @@
+import { RainFilm, rainTexture } from './runner-finish.js';
 import { Color3 } from '@babylonjs/core/Maths/math.color.js';
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
@@ -129,8 +130,15 @@ function facade(scene,seed) {
       pane.addColorStop(0,lit?'#ffe5ac':'#101d2e');
       pane.addColorStop(.28,lit?'#ffbf76':random()>.5?'#344e68':'#192e42');
       pane.addColorStop(1,lit?'#87462e':'#0e1a2a');
+      paint.globalAlpha=lit ? .66+random()*.34 : 1;
       paint.fillStyle=pane;
       paint.fillRect(x,y,width,26);
+      paint.globalAlpha=1;
+      if (lit) {
+        paint.fillStyle='#321e2375';
+        paint.fillRect(x,y+21,width*.63,5);
+        paint.fillRect(x+width*.16,y+17,width*.2,4);
+      }
       paint.fillStyle='#0b1626a8';
       paint.fillRect(x,y+7,width,1);
       paint.fillRect(x+width*.62,y,1,26);
@@ -230,14 +238,31 @@ export function city(scene, wrecks, lamps, surfaces, glow) {
   const {asphalt:base, concrete:pavement, damaged}=surfaces;
   const steel=material(scene,'#263649');
   const patina=roadPatina(scene);
+  const rain=rainTexture(scene);
+  const films=[new RainFilm(base,rain),new RainFilm(damaged,rain)];
   const fracture=material(scene,'#141e2e');
-  const lane=material(scene,'#c7d1d6',{ glow:.08 });
+  const paint=new DynamicTexture('Pintura erosionada',128,scene,true);
+  const brush=paint.getContext();
+  const chips=randomMaker(431);
+  brush.fillStyle='#bbc8cc';
+  brush.fillRect(0,0,128,128);
+  brush.fillStyle='#263a4d';
+  for (let i=0;i<560;i++) brush.fillRect(chips()*128,chips()*128,2+chips()*18,1+chips()*2);
+  paint.update(false);
+  const lane=material(scene,'#d7e3ed',{texture:paint,glow:.28});
+  lane.emissiveTexture=paint;
   const gold=material(scene,'#d7ad60',{ glow:.16 });
   const light=material(scene,'#ffd397',{ glow:1.15,halo:.9 });
   const sign=material(scene,'#8b7b92',{ glow:.20 });
-  const facades=[773,488].map(seed=>material(scene,'#eef0f4',{glow:.17,texture:facade(scene,seed)}));
-  facades.forEach(mat=>{mat.emissiveTexture=mat.diffuseTexture;});
-  const spill=groundStamps(scene,'Luz sobre la acera','255,157,76',.54);
+  const facades=[773,488].map(seed=>{
+    const glass=metal(scene,'#9dacbc',.51,seed%2 ? .4 : .22);
+    glass.albedoTexture=facade(scene,seed);
+    glass.emissiveTexture=glass.albedoTexture;
+    glass.emissiveColor=color('#ffc083').scale(1.55);
+    glass.environmentIntensity=.18;
+    return glass;
+  });
+  const spill=groundStamps(scene,'Luz sobre la acera','255,159,74',.74);
   const length=19;
   const chunks=Array.from({ length:10 }, (_,index) => {
     const anchor=node(scene,`manzana ${index}`);
@@ -291,7 +316,7 @@ export function city(scene, wrecks, lamps, surfaces, glow) {
       post.rotation.z=side*.13;
       piece(steel,side*7.02,3.32,2.4,.74,.09,.10);
       piece(steel,side*7.05,3.38,2.4,.51,.28,.32).rotation.z=side*.37;
-      piece(light,side*7.01,3.19,2.4,.46,.085,.29).rotation.z=side*.37;
+      piece(light,side*7.01,3.22,2.55,.59,.17,.37).rotation.z=side*.37;
       spill(anchor,side*6.92,.074,2.4,2.7,6.6);
       spill(anchor,side*5.96,.008,2.4,3.3,6.6);
     }
@@ -313,6 +338,7 @@ export function city(scene, wrecks, lamps, surfaces, glow) {
     mesh.scaling.z=to-from;
   }
   return (distance,gaps) => {
+    for (const film of films) film.offset=distance%76000;
     if (wrecks.container && !pilesPlaced) {
       chunks.forEach(({anchor}, index) => {
         if (index % 2 !== 0) return;
@@ -354,7 +380,7 @@ export function city(scene, wrecks, lamps, surfaces, glow) {
       const side=podPositions[index];
       const z=distance-Math.round((distance+2.4)/length)*length+2.4;
       lamp.position.set(side*7.01,3.22,z);
-      lamp.intensity=18*Math.max(0,1-(Math.abs(z)/9.5)**3);
+      lamp.intensity=34*Math.max(0,1-(Math.abs(z)/9.5)**3);
     });
     segment=next;
   };
@@ -696,6 +722,13 @@ export function squad(scene,palette,hostile,glow,crowdGeometry) {
     mesh.makeGeometryUnique();
     if (indices && indices.length!==mesh.getTotalIndices()) mesh.setIndices(indices);
   };
+  // One thin-instance buffer for the contact shadows of the shared poses.
+  const shadowRoot=node(scene,'Oclusión de la formación');
+  const shadow=CreateGround('Contacto',{width:.60,height:.84},scene);
+  shadow.parent=shadowRoot;
+  shadow.material=scene.getMaterialByName('Sombras de contacto');
+  shadow.isPickable=false;
+  const shadows=crowdInstances(shadowRoot,[shadow]);
   let jets;
   const makeJets=root=>combine(scene,root,podPositions.map(side=>{
     const flame=CreateCylinder('Propulsor del pie',{diameterTop:.24,diameterBottom:.025,height:.85,tessellation:6},scene);
@@ -747,6 +780,7 @@ export function squad(scene,palette,hostile,glow,crowdGeometry) {
       }
       batch.phase=movingPose ? (day*(combat ? .23 : .155)+batch.offset)%1 : .16;
       batch.add(point.x,lift+hover,z,pitch,yaw,size);
+      if (lift<.65) shadows.add(point.x,.01,z-.08,0,yaw,1);
       if (lift>0) {
         if (!jets) {
           const root=node(scene,'Propulsores de la formación');
@@ -777,10 +811,11 @@ export function squad(scene,palette,hostile,glow,crowdGeometry) {
   }
   return {
     get loaded() { return Boolean(armor.container) && machines.every(({asset})=>asset.container); },
-    draw(total,x,z,day,moving,recruitment,clash=0,gaps,crowded=false) {
+    draw(total,x,z,day,moving,recruitment,clash=0,gaps,detailLimit=Infinity) {
       for (const batch of batches.values()) batch.reset();
       jets?.reset();
-      const detailed=crowded && this.loaded ? 3 : total;
+      shadows.reset();
+      const detailed=this.loaded ? Math.min(total,detailLimit) : total;
       pool.forEach((actor,index)=>{
         if (index<Math.min(detailed,total)) return;
         actor.root.setEnabled(false);
@@ -799,6 +834,7 @@ export function squad(scene,palette,hostile,glow,crowdGeometry) {
         pool[index]?.shadow.setEnabled(false);
       }
       for (const batch of batches.values()) batch.draw(batch.clip,Math.floor(batch.phase*24)/24);
+      shadows.draw();
       jets?.draw();
     },
     dispose() { armor.dispose(); machines.forEach(({asset})=>asset.dispose()); }

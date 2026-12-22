@@ -1,3 +1,4 @@
+import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration.js';
 import { Engine } from '@babylonjs/core/Engines/engine.js';
 import { Scene } from '@babylonjs/core/scene.js';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera.js';
@@ -19,7 +20,7 @@ import { ROAD_HALF, LANE_WIDTH, laneX, roadBounds, flightHeight } from './runner
 import { runnerAsset } from './runner-assets.js';
 
 const clamp = (x,lo,hi) => Math.min(hi,Math.max(lo,x));
-const sky='#657b96';
+const sky='#264760';
 const cameraHeight=17.8;
 const cameraBack=18.6;
 const cameraLookAhead=-15.6;
@@ -85,6 +86,12 @@ function collisionProbe() {
   };
 }
 
+const profiles={
+  low:{pixels:1,minimum:.70,frame:1000/30,detail:1,dense:24},
+  medium:{pixels:1.45,minimum:.76,frame:1000/30,detail:3,dense:48},
+  high:{pixels:2,minimum:.85,frame:1000/60,detail:7,dense:64}
+};
+
 export function runnerScene(canvas) {
   const context=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});
   if (!context) throw new Error('WebGL 2 unavailable');
@@ -92,32 +99,37 @@ export function runnerScene(canvas) {
   const scene=new Scene(engine);
   scene.useRightHandedSystem=true;
   scene.skipPointerMovePicking=true;
-  scene.clearColor=Color4.FromHexString(`${sky}ff`);
+  scene.clearColor=Color4.FromHexString('#0b2b42ff');
   scene.fogMode=Scene.FOGMODE_LINEAR;
-  scene.fogStart=21;
-  scene.fogEnd=108;
+  scene.fogStart=26;
+  scene.fogEnd=94;
   scene.fogColor=color(sky);
   scene.environmentTexture=CubeTexture.CreateFromPrefilteredData('/assets/runner/stark-studio.env',scene);
   scene.environmentTexture.onLoadObservable.addOnce(texture=>{canvas.dataset.reflections=String(texture.isReady());});
-  scene.environmentIntensity=.67;
+  scene.environmentIntensity=.84;
+  const grade=scene.imageProcessingConfiguration;
+  grade.toneMappingType=ImageProcessingConfiguration.TONEMAPPING_ACES;
+  grade.toneMappingEnabled=true;
+  grade.exposure=1.08;
+  grade.contrast=1.08;
   const camera=new FreeCamera('Cámara de persecución',new Vector3(0,cameraHeight,cameraBack),scene);
   camera.minZ=.08; camera.maxZ=175;
   camera.setTarget(new Vector3(0,cameraAimHeight,cameraLookAhead));
   scene.activeCamera=camera;
   const skyLight=new HemisphericLight('Cielo de la ciudad',Vector3.Up(),scene);
-  skyLight.diffuse=color('#c3d6ed'); skyLight.groundColor=color('#4c576e');
+  skyLight.diffuse=color('#82bcdc'); skyLight.groundColor=color('#425770');
   skyLight.specular=color('#9dbbd7');
   const sun=new DirectionalLight('Última luz del cielo',new Vector3(.47,-.75,-.53),scene);
-  sun.intensity=1.08; sun.diffuse=color('#cbdcf9'); sun.specular=color('#e0ecff');
+  sun.intensity=1.14; sun.diffuse=color('#9bcaff'); sun.specular=color('#e0ecff');
   const lamps=[-1,1].map(side=>{
     const lamp=new SpotLight('Foco de obra',Vector3.Zero(),new Vector3(-side*.32,-.94,.085),1.48,2,scene);
     lamp.range=6.9;
-    lamp.diffuse=color('#FFC17A');
+    lamp.diffuse=color('#ffb46b');
     lamp.specular=color('#FFE0AE');
     return lamp;
   });
   const glow=new GlowLayer('Reactor, pods y portales',scene,{mainTextureRatio:.32,blurKernelSize:12});
-  glow.intensity=.68;
+  glow.intensity=.48;
   glow.customEmissiveColorSelector=(_mesh,_sub,mat,result)=>{
     const scale=mat.metadata?.halo ?? (mat.name==='Arc light' ? .74 : mat.name==='MI_Props_Batch2' ? .65 : 0);
     const emission=mat.emissiveColor;
@@ -125,9 +137,9 @@ export function runnerScene(canvas) {
     else result.set(0,0,0,0);
   };
   const surfaces={
-    asphalt:streetSurface(scene,'asphalt-010','#748ca9',{normal:.43,u:3,v:4,reflection:.36}),
+    asphalt:streetSurface(scene,'asphalt-010','#536b82',{normal:.43,u:3,v:4,reflection:.46}),
     damaged:streetSurface(scene,'asphalt-012','#8795A8',{normal:.44,u:3,v:4,reflection:.19}),
-    concrete:streetSurface(scene,'concrete-034','#828fa4',{normal:.30,u:1,v:3,reflection:.22}),
+    concrete:streetSurface(scene,'concrete-034','#58697c',{normal:.30,u:1,v:3,reflection:.22}),
     rusted:streetSurface(scene,'metal-plate-02','#ADA49A',{normal:.36,u:1,v:1,reflection:.4})
   };
   const palette={
@@ -178,6 +190,34 @@ export function runnerScene(canvas) {
   let width=0,height=0;
   let cameraScale=1;
   let crowded=false;
+  let profile, resolution, scaleFactor, samples, elapsed;
+  function setQuality(name) {
+    profile=profiles[name] ?? profiles.medium;
+    resolution=1;
+    samples=elapsed=0;
+    glow.isEnabled=profile!==profiles.low;
+    glow.intensity=profile===profiles.high ? .57 : .46;
+  }
+  setQuality('medium');
+
+  function fitResolution(interval) {
+    // A sustained load can reduce the 3D buffer, never the DOM or simulation tick.
+    if (interval>0 && interval<250) {
+      elapsed+=interval;
+      if (++samples>=45) {
+        const budget=profile.frame*samples;
+        if (elapsed>budget*1.18) resolution=Math.max(.68,resolution-.08);
+        else if (elapsed<budget*1.045) resolution=Math.min(1,resolution+.04);
+        samples=elapsed=0;
+      }
+    }
+    const ratio=Math.min(window.devicePixelRatio || 1,profile.pixels);
+    const scale=1/Math.max(profile.minimum,ratio*resolution*(crowded ? .81 : 1));
+    if (scaleFactor!==scale) {
+      scaleFactor=scale;
+      engine.setHardwareScalingLevel(scale);
+    }
+  }
   const framePosition=new Vector3();
   const viewPoint = (x,y,z) => {
     framePosition.set(x,y,z);
@@ -186,12 +226,10 @@ export function runnerScene(canvas) {
   };
   const portalLabels = z => [-1,1].map(side=>viewPoint(side*ROAD_HALF/2,1.47,z+.50));
 
-  function draw({ cameraSettings=defaultRunnerCamera, phase, choosing, distance, teamX, moving, troops, teamSize=troops, drones, objects, supply, portal, upcoming, fork, gap, gaps=[], recruitment, battleTime, enemyZ, enemyX=0, impacts, core, dt=16 }) {
+  function draw({ interval, cameraSettings=defaultRunnerCamera, phase, choosing, distance, teamX, moving, troops, teamSize=troops, drones, objects, supply, portal, upcoming, fork, gap, gaps=[], recruitment, battleTime, enemyZ, enemyX=0, impacts, core, dt=16 }) {
     if (!canvas.clientWidth || !canvas.clientHeight || context.isContextLost()) return {portals:[], previews:[]};
-    const dense=troops+drones >= (crowded ? 34 : 48);
-    if (crowded!==dense || canvas.clientWidth!==width || canvas.clientHeight!==height)
-      engine.setHardwareScalingLevel(1/(Math.min(window.devicePixelRatio || 1,1.45)*(dense ? .77 : 1)));
-    crowded=dense;
+    crowded=troops+drones >= profile.dense*(crowded ? .72 : 1);
+    fitResolution(moving ? interval : 0);
     if (canvas.clientWidth!==width || canvas.clientHeight!==height) {
       width=canvas.clientWidth; height=canvas.clientHeight;
       engine.resize();
@@ -219,7 +257,7 @@ export function runnerScene(canvas) {
     camera.upVector.set(0,horizontal,-vertical);
     const aimX=camera.position.x-teamX*.05*sideFollow*horizontal/cameraDefaultHorizontal;
     camera.setTarget(new Vector3(aimX,cameraAimHeight*scale,cameraLookAhead*scale));
-    skyLight.intensity=.49+.08*Math.exp(-distance/24);
+    skyLight.intensity=.31+.05*Math.exp(-distance/24);
     floor(distance,gaps);
     forkSigns.setEnabled(Boolean(fork));
     if (fork) forkSigns.position.z=fork.z;
@@ -267,8 +305,8 @@ export function runnerScene(canvas) {
       coreLight.material=core.shutDown ? palette.steel : palette.amber;
       coreLight.scaling.setAll(combat && !reduce.matches ? 1+.16*Math.sin(distance*2) : 1);
     }
-    allies.draw(troops,teamX,0,distance,moving && !reduce.matches,recruitment,combat?battleTime:0,gaps,crowded);
-    hostiles.draw(drones,enemyX,enemyZ,distance,combat && !reduce.matches,null,battleTime,null,crowded);
+    allies.draw(troops,teamX,0,distance,moving && !reduce.matches,recruitment,combat?battleTime:0,gaps,crowded ? profile.detail : Infinity);
+    hostiles.draw(drones,enemyX,enemyZ,distance,combat && !reduce.matches,null,battleTime,null,crowded ? profile.detail : Infinity);
     gains(reduce.matches?[]:impacts.filter(impact=>impact.gain),!moving);
     losses(reduce.matches?[]:impacts.filter(impact=>!impact.gain),!moving);
     scene.render();
@@ -286,5 +324,5 @@ export function runnerScene(canvas) {
       threat:threat?.kind,
       models:allies.loaded && hostiles.loaded && Boolean(wrecks.container && supplyAsset.container)};
   }
-  return {draw,dispose(){ allies.dispose(); hostiles.dispose(); wrecks.dispose(); supplyAsset.dispose(); scene.dispose(); engine.dispose(); }};
+  return {draw,setQuality,get frameTime(){return profile.frame;},dispose(){ allies.dispose(); hostiles.dispose(); wrecks.dispose(); supplyAsset.dispose(); scene.dispose(); engine.dispose(); }};
 }

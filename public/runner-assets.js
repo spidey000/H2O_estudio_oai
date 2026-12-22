@@ -1,3 +1,4 @@
+import { BrushedPlate } from './runner-finish.js';
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
@@ -11,6 +12,16 @@ export function runnerAsset(scene, file) {
   LoadAssetContainerAsync(`${root}${file}.glb`, scene).then(asset => {
     if (disposed) asset.dispose();
     else {
+      for (const material of asset.materials) {
+        if (material.name==='Armor paint') new BrushedPlate(material,false);
+      }
+      if (file.startsWith('sci-') && file!=='sci-pod') {
+        for (const material of asset.materials) {
+          material.metallic=.90;
+          material.roughness=.30;
+          new BrushedPlate(material,true);
+        }
+      }
       if (file==='wrecks') {
         for (const material of asset.materials) material.environmentIntensity=.26;
       }

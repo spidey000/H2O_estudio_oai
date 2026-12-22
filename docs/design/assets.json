@@ -35,6 +35,30 @@
       "height": 844
     },
     {
+      "path": "captures/avenida-lluvia/320.png",
+      "role": "original-mobile-capture",
+      "bytes": 210964,
+      "sha256": "bace7da0d8bc7b5614b9e61747a12b7f1bde6dd56cd64ed5f3aed424b1827602",
+      "width": 320,
+      "height": 620
+    },
+    {
+      "path": "captures/avenida-lluvia/390.png",
+      "role": "original-mobile-capture",
+      "bytes": 365711,
+      "sha256": "6308471330bc00a9b17d141d99dfe9cc16eb71f405055e6f23beafeabf4d2ce5",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/avenida-lluvia/combate.png",
+      "role": "original-mobile-capture",
+      "bytes": 352555,
+      "sha256": "140e728dde2e0aeb7fb0129648f2fe8e19116093a9b8e57160dd982f6dfc7f57",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/avenida-nocturna/320.png",
       "role": "original-mobile-capture",
       "bytes": 187787,

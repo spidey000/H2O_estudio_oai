@@ -298,3 +298,60 @@
 .runner-credits { color: var(--stark-muted); font-size: .79rem; }
 .runner-credits summary { min-height: 44px; align-content: center; cursor: pointer; }
 .runner-credits a { color: var(--stark-cyan); }
+
+/* Brushed metal and polished edges on the instruments, outside the WebGL buffer. */
+.runner {
+  --instrument: #080d12;
+  --petrol: #0b1924;
+  --brass: #e4b456;
+  --energy: #00eaf5;
+  --titanium: #f1f4f7;
+  --brush: repeating-linear-gradient(2deg,#ffffff06 0 1px,#02060915 1px 3px);
+  --chamfer: polygon(11px 0,calc(100% - 11px) 0,100% 11px,100% calc(100% - 11px),
+    calc(100% - 11px) 100%,11px 100%,0 calc(100% - 11px),0 11px);
+}
+.runner-quality {
+  display:flex; align-items:center; justify-content:space-between; gap:.6rem;
+  font-size:.86rem; font-weight:700;
+}
+.runner-quality select { min-height:44px; width:62%; }
+.runner[data-renderer="2d"] .runner-quality { display:none; }
+.runner-hud, .runner-steering {
+  position:relative; isolation:isolate; clip-path:var(--chamfer); border:0; border-radius:0;
+  background:linear-gradient(112deg,#9d651d,#ffe4a3 16%,#99601b 33%,var(--brass) 58%,#fff5cd 74%,#8f5822);
+}
+.runner-hud::before, .runner-steering::before {
+  content:""; position:absolute; inset:1.5px; clip-path:inherit; z-index:-1;
+  background:var(--brush),linear-gradient(122deg,#891322,#350d17 19%,#1e2c36 19.5%,var(--petrol) 40%,var(--instrument) 92%,#580f1a 92.5%);
+  box-shadow:inset 0 2px 3px #fff3, inset 0 -4px 8px #000b;
+}
+.runner-steering::before {
+  background:var(--brush),linear-gradient(110deg,#891322 6%,#290b12 11%,#293947 12%,#08111b 38%,#14232d 86%,#4a0b16 87%,#891322);
+}
+.runner-score-dial { box-shadow:0 0 0 2px #0a1016,0 0 0 3px #edbd6c90,0 0 13px #00eaf54a; }
+.runner-score-face { box-shadow:inset 0 0 9px #00eaf548,inset 0 0 0 3px #070d15; }
+.runner-route-heading strong { color:#ffd58b; letter-spacing:.025em; }
+.runner-route-meter { filter:drop-shadow(0 0 3px #00eaf567); }
+.runner-route-hud progress::-webkit-progress-value { background:linear-gradient(#c0ffff,var(--energy) 40%,#0095b8); }
+.runner-route-hud progress::-moz-progress-bar { background:linear-gradient(#c0ffff,var(--energy) 40%,#0095b8); }
+.runner-stage::before {
+  content:""; position:absolute; inset:0; pointer-events:none; z-index:1;
+  background:radial-gradient(ellipse at 50% 49%,transparent 55%,#01070e47);
+  box-shadow:inset 0 0 18px #02050760;
+}
+.runner-road-alert,.runner-message,.runner-equation {
+  border:1px solid #c6934b; border-radius:4px;
+  color:var(--titanium); background:var(--brush),linear-gradient(115deg,#182f40f7,#080d12f7 65%,#112534fa);
+  box-shadow:inset 0 1px #fff3,0 3px 8px #0009;
+}
+.runner-road-alert { text-align:center; text-wrap:balance; margin-inline:.37rem; }
+.runner-pod-labels span,.runner-team {
+  background:linear-gradient(160deg,#105061f5,#061924fa 70%);
+  color:#e4ffff; border-color:#76f6ff;
+  box-shadow:0 0 9px #00eaf547,inset 0 1px #cff5,0 3px 4px #02091299;
+}
+.runner-enemies { background:linear-gradient(145deg,#891322,#320913); }
+.runner-controls .button.primary {
+  background:var(--brush),linear-gradient(#c2243b,#891322 55%,#570916);
+  border-top:2px solid #ffda84; box-shadow:inset 0 2px 3px #fff3,inset 0 -3px 4px #290008;
+}

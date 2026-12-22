@@ -1,7 +1,7 @@
 """Build the runner's twilight materials from the original rigs and Sci-Fi models.
 
 Usage: python scripts/build-runner-twilight.py <directory with the original GLBs>
-Requires NumPy and Pillow. Meshes, joints, and animation channels are retained.
+Requires NumPy, SciPy and Pillow. Meshes, joints, and animation channels are retained.
 """
 
 import argparse
@@ -79,7 +79,23 @@ class Model:
                          struct.pack('<I4s', len(self.payload), b'BIN\0') + self.payload)
 
 
-def armor(path, hostile=False, gold=(255,216,145)):
+def rain_map():
+    from scipy.ndimage import map_coordinates
+
+    rng = np.random.default_rng(1284)
+    y, x = np.mgrid[0:512, 0:512] / 512
+
+    def noise(n, m):
+        return map_coordinates(rng.normal(size=(n, m)), [y*n, x*m], order=1, mode='grid-wrap')
+
+    wet = noise(6,5) + noise(13,11)*.5 + noise(37,34)*.32 + noise(130,100)*.18
+    streak = noise(250,18) + noise(450,64)*.7
+    data = np.stack([wet, streak, noise(512,512)], axis=-1)
+    image = Image.fromarray(np.clip(data*55+128, 0, 255).astype('uint8'))
+    image.save(OUTPUT/'surfaces/rain.webp', quality=90)
+
+
+def armor(path, hostile=False, gold=(217,164,65)):
     model = Model(path)
     finish, arc = model.definition['materials']
     attributes = model.definition['meshes'][0]['primitives'][0]['attributes']
@@ -93,8 +109,8 @@ def armor(path, hostile=False, gold=(255,216,145)):
         finishes = [(0,52,237), (0,40,248), (0,170,76)]
     else:
         original = np.array([[.418,.019,.048], [.753,.397,.056], [.038,.030,.041], [.133,.004,.024]])
-        palette = [[168,23,41], gold, [47,52,61], [113,21,35]]
-        finishes = [(128,74,148), (0,76,245), (0,184,20), (0,89,145)]
+        palette = [[163,13,24], gold, [48,56,68], [114,8,24]]
+        finishes = [(255,56,191), (0,64,255), (0,185,20), (210,69,178)]
     index = np.argmin(((colors[:,None] - original)**2).sum(axis=2), axis=1)
     srgb = np.array(palette) / 255
     colors[:] = np.where(srgb > .04045, ((srgb+.055)/1.055)**2.4, srgb/12.92)[index]
@@ -107,7 +123,7 @@ def armor(path, hostile=False, gold=(255,216,145)):
     texture = model.add_image(swatches, 'Laca, dorado y juntas', 0)
     finish['pbrMetallicRoughness'] = {'metallicFactor': 1, 'roughnessFactor': 1, 'metallicRoughnessTexture': texture}
     if not hostile:
-        finish['extensions'] = {'KHR_materials_clearcoat': {'clearcoatFactor': 1, 'clearcoatTexture': texture, 'clearcoatRoughnessFactor': .15}}
+        finish['extensions'] = {'KHR_materials_clearcoat': {'clearcoatFactor': 1, 'clearcoatTexture': texture, 'clearcoatRoughnessFactor': .12}}
         model.definition['extensionsUsed'].append('KHR_materials_clearcoat')
         arc['emissiveFactor'] = [.44,.89,1]
         arc['extensions']['KHR_materials_emissive_strength']['emissiveStrength'] = 1.28
@@ -216,6 +232,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
     source = parser.parse_args().source
+    rain_map()
     armor(source/'armor-rig.glb')
     armor(source/'armor-guard.glb', hostile=True)
     for name,roughness in [('sci-eye',.19), ('sci-quad',.24), ('sci-trilobite',.26)]:

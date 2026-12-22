@@ -167,6 +167,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   let reportedEnemyLosses = 0;
   let lastBattleSignal = 0;
   let lastPaint = -Infinity;
+  let quality='medium';
   let announcedGate = -1;
   let previousIncoming = 0;
   let airborne = false;
@@ -238,6 +239,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   import('./vendor/babylon-runner.js').then(({ runnerScene }) => {
     if (controller.signal.aborted) return;
     scene = runnerScene(canvas);
+    scene.setQuality(quality);
     paint = scene.draw;
     view.dataset.renderer = '3d';
     view.dataset.engine = 'babylon';
@@ -454,6 +456,11 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
         <p><strong>Tablas</strong> ${tables.length ? numberList.format(tables.map(String)) : 'Elige al menos una en Matemáticas.'}</p>
         <div class="runner-fields"><label>Nivel<select name="level">${difficulty.map((name,i) => `<option value="${i+1}" ${i+1===run?.level ? 'selected' : ''}>${name}</option>`).join('')}</select></label>
         <label>Modalidad<select name="race-mode"><option value="mission">Misión</option><option value="endless" ${run?.mode==='endless' ? 'selected' : ''}>Sin fin</option></select></label></div>
+        <label class="runner-quality">Calidad 3D<select name="graphics">
+          <option value="low">Baja · 30 FPS</option>
+          <option value="medium">Media · Equilibrada</option>
+          <option value="high">Alta · 60 FPS</option>
+        </select></label>
         <label class="runner-guest">Nombre para esta partida <input name="guest" maxlength="24" autocomplete="off" placeholder="Hugo (si lo dejas vacío)"></label>
         <p data-moving-help></p>
         <button type="submit" class="button ${state ? 'secondary' : 'primary'}" ${tables.length ? '' : 'disabled'}>Iniciar nueva partida</button>
@@ -462,6 +469,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
       <details data-previous-records hidden><summary>Récords del recorrido anterior</summary><ol></ol></details>
       </details><details class="runner-credits"><summary>Créditos</summary>
       <p>Modelo articulado de Iron Man aportado al proyecto. Vehículos del <a href="https://kenney.nl/assets/car-kit">Car Kit de Kenney</a>. Pods, drones y animaciones de <a href="https://quaternius.com/">Quaternius</a> (CC0).</p></details>`;
+      controls.querySelector('[name="graphics"]').value=quality;
       showLevelDescription();
       refreshRecords();
       return;
@@ -788,7 +796,8 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
       const text = `${formed} soldados · ${battle.enemies} drones`;
       if (count.textContent !== text) count.textContent = text;
     }
-    if (now-lastPaint < 25) {
+    const interval=now-lastPaint;
+    if (interval < (scene?.frameTime ?? 33)-1) {
       frame = requestAnimationFrame(tick);
       return;
     }
@@ -817,7 +826,7 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
     previousIncoming = recruitment.incoming;
     const enemyZ = -10.6 + 10.1*Math.min(1,battleTime/.34);
     const drones = battle?.enemies ?? 0;
-    const points = paint({ cameraSettings:cameraSettings(), phase, choosing: deciding(), distance, teamX, moving, ...world,
+    const points = paint({ interval, cameraSettings:cameraSettings(), phase, choosing: deciding(), distance, teamX, moving, ...world,
       troops, teamSize:formed, recruitment, drones, battleTime, enemyZ, enemyX:teamX*Math.min(.96,battleTime*2.85), dt:blocked ? 0 : Math.min(dt,66),
       impacts: overlays.impacts(distance) });
     overlays.render(points,formed,drones,recruitment.incoming,active());
@@ -939,6 +948,11 @@ export function mountRunner(root, { tables, learning = () => ({learning:emptyRun
   },options);
 
   root.addEventListener('change', event => {
+    if (event.target.matches('.runner-config [name="graphics"]')) {
+      quality=event.target.value;
+      scene?.setQuality(quality);
+      return;
+    }
     if (event.target.matches('.runner-config [name="level"]')) showLevelDescription();
     if (lobby && event.target.matches('.runner-config select')) refreshRecords();
   },options);

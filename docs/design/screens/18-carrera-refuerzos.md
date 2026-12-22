@@ -1,6 +1,8 @@
 # Carrera de refuerzos
 
-Avenida con WebGL 2 en [390 px](../captures/avenida-nocturna/390.png) y [320 px](../captures/avenida-nocturna/320.png). [Combate con 153 unidades](../captures/avenida-nocturna/combate.png). Capturas locales con datos aislados.
+Avenida con WebGL 2 en [390 px](../captures/avenida-lluvia/390.png) y [320 px](../captures/avenida-lluvia/320.png). [Combate con 153 unidades](../captures/avenida-lluvia/combate.png). Capturas locales con datos aislados. [Versión anterior](../captures/avenida-nocturna/390.png).
+
+Para repetir la vista, usar la tabla del 6 en Administrador con la semilla `12345678-1234-1234-1234-000000000022` y 24 pasos del reloj de pruebas de `check-runner-family-browser.py`. Deben verse las 12 armaduras, +3 y +10, y el aviso de 55 drones sin desplegar la patrulla antes de tiempo. El dial y la guía de conducción se dibujan fuera del búfer adaptativo.
 
 La avenida comparte una textura de desgaste de 512 × 1024 con huellas, sombras de bordillo y rejillas. Se oculta junto con las líneas en las roturas de la calle. Las ventanas iluminadas y las zonas de sombra se generan una sola vez. De la geometría fija de cada manzana solo las luminarias participan en el pase de brillo.
 
@@ -56,19 +58,19 @@ Los halos usan `GlowLayer`, los impactos y refuerzos usan partículas de Babylon
 
 | Elemento | Valores aplicados |
 | --- | --- |
-| Cielo | Hemisférica `#C3D6ED`, de 0,57 a 0,49 durante la aproximación. Rebote `#4C576E`. Direccional `#CBDCF9` a 1,08. |
-| Fondo | Niebla lineal `#657B96` entre 21 y 108 unidades. |
-| Focos | Dos focos reutilizados, `#FFC17A` con reflejo `#FFE0AE`, intensidad máxima 18 y alcance 6,9 unidades. Gradientes en acera y borde de calzada. |
-| Energía | Cian `#1AD9F5` y núcleo `#C7FCFF`. GlowLayer a 0,68 con resolución de 0,32 y filtro de 12. Reflejo en el suelo mediante una textura independiente. |
-| Entorno de reflexión | `stark-studio.env` RGBD de Studio Small 03, 128 px por cara, ocho niveles prefiltrados e intensidad 0,67 en la avenida. |
-| Armadura roja | `#A81729`, metalicidad 0,58, rugosidad 0,29 y barniz 0,50 con rugosidad 0,15 solo en las placas carmín. |
-| Piezas doradas | `#FFD891` sRGB, metalicidad 0,96, rugosidad 0,30. |
-| Juntas de grafito | `#2F343D`, metalicidad 0,08, rugosidad 0,72. |
+| Cielo | Hemisférica `#82BCDC`, de 0,36 a 0,31 durante la aproximación. Rebote `#425770`. Direccional `#9BCAFF` a 1,14. |
+| Fondo | Niebla lineal `#264760` entre 26 y 94 unidades. |
+| Focos | Dos focos reutilizados, `#FFB46B` con reflejo `#FFE0AE`, intensidad máxima 34 y alcance 6,9 unidades. Gradientes en acera y borde de calzada. |
+| Energía | Cian `#1AD9F5` y núcleo `#C7FCFF`. GlowLayer apagado en Baja, a 0,46 en Media y 0,57 en Alta con resolución de 0,32 y filtro de 12. Reflejo en el suelo mediante una textura independiente. |
+| Entorno de reflexión | `stark-studio.env` RGBD de Studio Small 03, 128 px por cara, ocho niveles prefiltrados e intensidad 0,84 en la avenida. |
+| Armadura roja | `#A30D18`, metalicidad 0,75, rugosidad 0,22 y barniz 1 con rugosidad 0,12 solo en las placas carmín. |
+| Piezas doradas | `#D9A441` sRGB, metalicidad 1, rugosidad 0,25. |
+| Juntas de grafito | `#303844`, metalicidad 0,08, rugosidad 0,72. |
 | Blindados enemigos | Acero pulido con metalicidad 0,93–0,97 y rugosidad 0,16–0,20. Juntas oscuras con rugosidad 0,67. |
-| Drones | EyeDrone, QuadShell y Trilobite conservan sus atlas. Metalicidad 0,87 y rugosidad 0,19, 0,24 y 0,26, respectivamente. |
+| Drones | EyeDrone, QuadShell y Trilobite conservan sus atlas. Metalicidad 0,90 y rugosidad 0,30 con sensores emisivos. |
 | Pods | Atlas de acero con emisión cian en las juntas, metalicidad 0,75 y rugosidad de 0,26 en cantos a 0,46 en caras. |
 | Portales | Bastidor `#32445B`, metalicidad 0,71 y rugosidad 0,39. Cantos `#A5BAC6`, metalicidad 0,81 y rugosidad 0,28. |
-| Asfalto | Asphalt 010 y Asphalt 012, metalicidad 0, rugosidad por mapa de 0,60 a 0,94. Sombras de contacto para armaduras, pods y vallas. |
+| Asfalto | Asphalt 010 y Asphalt 012, metalicidad 0, rugosidad de 0,15 a 0,85 según la humedad. Sombras de contacto para armaduras, pods y vallas. |
 
 Los blindados aliados y enemigos concentran sus acabados en texturas de tres o cuatro texeles sobre las mallas articuladas originales. Los reflejos se desplazan por sus superficies al correr y proceden del mapa prefiltrado compartido. El pod conserva su malla, textura UV y apertura. Los dos focos cercanos se reutilizan entre farolas. El resto de farolas se apoya en gradientes, sin mapas de sombras dinámicas. Se redujeron las partículas por impacto de 34 a 24.
 
@@ -82,7 +84,7 @@ El avance se acelera con cada cruce de la misión. La dificultad y los tramos de
 
 ## Materiales PBR de la avenida
 
-Se reprodujo la esfera de Clear Coat del Playground de Babylon.js. La prueba aislada usó una armadura, un pod y asfalto con una cámara baja y el mismo entorno, encuadre y luces. Se compararon el oro `#FFD891` y el oro `#CFA24F` con los mismos valores de metalicidad y rugosidad. Se eligió el primero para separar mejor las placas doradas del rojo. [Demo Clear Coat](https://playground.babylonjs.com/#FEEK7G#36) · [PBR avanzado](https://doc.babylonjs.com/features/featuresDeepDive/materials/using/masterPBR/) · [Filament](https://google.github.io/filament/main/materials.html)
+En la versión anterior se reprodujo la esfera de Clear Coat del Playground de Babylon.js. La prueba aislada usó una armadura, un pod y asfalto con una cámara baja y el mismo entorno, encuadre y luces. Se compararon el oro `#FFD891` y el oro `#CFA24F` con los mismos valores de metalicidad y rugosidad. Se eligió el primero para separar mejor las placas doradas del rojo. [Demo Clear Coat](https://playground.babylonjs.com/#FEEK7G#36) · [PBR avanzado](https://doc.babylonjs.com/features/featuresDeepDive/materials/using/masterPBR/) · [Filament](https://google.github.io/filament/main/materials.html)
 
 | Archivo o familia | Mapas y valores |
 | --- | --- |
@@ -103,7 +105,11 @@ En ese mismo bloque, «Velocidad (%)» ajusta el ritmo de desplazamiento entre 7
 
 ## Rendimiento con formaciones grandes
 
-La escena entra en modo de formación densa con 48 armaduras y drones combinados y sale al bajar de 34. Los primeros tres de cada bando conservan el detalle completo. Los demás comparten poses y usan mallas simplificadas cuando están disponibles. Cada figura conserva su posición y sus movimientos de combate, salto e incorporación. El búfer 3D se dibuja al 77 % de su resolución habitual durante la formación densa. Los rótulos mantienen su resolución y los reactores lejanos mantienen su emisión sin un halo adicional.
+El selector Calidad 3D es local a la vista. Baja, Media y Alta apuntan a 30, 30 y 60 FPS con límites de densidad de píxeles de 1, 1,45 y 2. Activan formación densa con 24, 48 y 64 unidades y conservan 1, 3 y 7 figuras detalladas por bando. Las demás comparten poses y sombras por instancias. Cada 45 fotogramas se ajusta la resolución del lienzo según el coste sostenido. En formación densa se aplica además un factor de 0,81 antes del mínimo de cada perfil.
+
+La escena usa ACES con exposición y contraste de 1,08. En `runner-finish.js`, RainFilm combina dos escalas de `surfaces/rain.webp` de 512 × 512 en coordenadas de la calle para mantener los charcos en su sitio al reciclar la geometría. Las franjas de luz reflejada se simulan en el shader. BrushedPlate filtra el relieve de rugosidad según la huella de cada píxel y añade luz de contorno.
+
+Prueba local en Chromium con WebGL 2 y SwiftShader a 390 × 844. Al reanudar con 87 aliados y 66 drones, la mediana de 13 pasos de render con lectura síncrona de un píxel fue de 132, 180 y 212 llamadas de dibujo y de 389, 483 y 467 ms para Baja, Media y Alta. El reloj de juego estaba controlado. Para validar los objetivos de FPS hace falta repetir en Android físico con reloj real.
 
 En Chromium con SwiftShader a 390 px, se midieron 16 fotogramas de la misma batalla de 73 armaduras contra 55 drones forzando la finalización de WebGL en cada fotograma. La mediana bajó de 780 a 452 ms. Es una comparación con renderizado por software.
 
