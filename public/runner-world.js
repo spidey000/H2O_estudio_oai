@@ -256,9 +256,9 @@ export function city(scene, wrecks, lamps, surfaces, glow) {
   brush.fillStyle='#263a4d';
   for (let i=0;i<560;i++) brush.fillRect(chips()*128,chips()*128,2+chips()*18,1+chips()*2);
   paint.update(false);
-  const lane=material(scene,'#d7e3ed',{texture:paint,glow:.28});
+  const lane=material(scene,'#d7e3ed',{texture:paint,glow:.54});
   lane.emissiveTexture=paint;
-  const gold=material(scene,'#d7ad60',{ glow:.16 });
+  const gold=material(scene,'#d7ad60',{ glow:.39 });
   const light=material(scene,'#ffd397',{ glow:1.15,halo:.9 });
   const sign=material(scene,'#8b7b92',{ glow:.20 });
   const facades=[773,488,255,124,961,642,912,501].map(seed=>{
@@ -269,13 +269,14 @@ export function city(scene, wrecks, lamps, surfaces, glow) {
     glass.environmentIntensity=.18;
     return glass;
   });
-  const spill=groundStamps(scene,'Luz sobre la acera','255,159,74',.74);
+  const spill=groundStamps(scene,'Luz sobre la acera','255,157,63',.96);
   const length=19;
   const chunks=Array.from({ length:10 }, (_,index) => {
     const anchor=node(scene,`manzana ${index}`);
     const meshes=[];
     const piece=(mat,...args)=>{ const mesh=block(scene,anchor,mat,...args); meshes.push(mesh); return mesh; };
     const surface=Array.from({length:3},()=>block(scene,anchor,base,0,-.20,0,ROAD_HALF*2+.38,.35,1));
+    for(const slab of surface) slab.receiveShadows=true;
     for (let j=0;j<7;j++) {
       const direction=(random()-.5)*2.1, x=(random()-.5)*(ROAD_HALF*2-1), z=(random()-.5)*16;
       piece(fracture,x,.001,z,.025,.009,.38+random()*.97).rotation.y=direction;
@@ -306,14 +307,16 @@ export function city(scene, wrecks, lamps, surfaces, glow) {
         const col=district.bay(piece,side,index,j,z,h,depth,wall,steel,pavement,light,variant);
         district.record(skin.albedoTexture,col,index,z,h,depth);
       }
-      const post=piece(steel,side*7.42,1.52,2.4,.11,3.8,.12);
-      post.rotation.z=side*.035;
-      piece(steel,side*7.42,.28,2.4,.28,.52,.28);
-      piece(steel,side*7.02,3.32,2.4,1.12,.09,.10);
-      piece(steel,side*7.05,3.38,2.4,.51,.28,.32).rotation.z=side*.37;
-      piece(light,side*6.69,3.17,2.4,.7,.14,.44).rotation.z=side*.37;
-      spill(anchor,side*6.92,.074,2.4,2.7,6.6);
-      spill(anchor,side*5.96,.008,2.4,3.3,6.6);
+      for(const lampZ of [2.4,-7.1]) {
+        const post=piece(steel,side*7.42,1.52,lampZ,.11,3.8,.12);
+        post.rotation.z=side*.035;
+        piece(steel,side*7.42,.28,lampZ,.28,.52,.28);
+        piece(steel,side*7.02,3.32,lampZ,1.12,.09,.10);
+        piece(steel,side*7.05,3.38,lampZ,.51,.28,.32).rotation.z=side*.37;
+        piece(light,side*6.69,3.17,lampZ,.7,.14,.44).rotation.z=side*.37;
+        spill(anchor,side*6.92,.084,lampZ,3.8,8.4);
+        spill(anchor,side*5.96,.008,lampZ,3.6,7.8);
+      }
     }
     // Only the lamps need a second pass in the energy halo.
     const fixtures=meshes.filter(mesh=>mesh.material===light);
@@ -376,9 +379,9 @@ export function city(scene, wrecks, lamps, surfaces, glow) {
     // One light per sidewalk. Distant lamps use the shared ground gradient.
     lamps.forEach((lamp,index)=>{
       const side=podPositions[index];
-      const z=distance-Math.round((distance+2.4)/length)*length+2.4;
+      const z=distance-Math.round((distance+2.4)/9.5)*9.5+2.4;
       lamp.position.set(side*6.69,3.17,z);
-      lamp.intensity=scene.art.lamps*34*Math.max(0,1-(Math.abs(z)/9.5)**3);
+      lamp.intensity=scene.art.lamps*42*Math.max(0,1-(Math.abs(z)/4.75)**3);
     });
     segment=next;
   };

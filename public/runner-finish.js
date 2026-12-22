@@ -56,14 +56,14 @@ export class RainFilm extends MaterialPluginBase {
         vec3 windows=texture2D(townMap,uv).rgb;
         float fresnel=.022+.978*pow(1.-clamp(viewDirectionW.y,0.,1.),5.);
         float d=abs(street.x)+.45*scatter;
-        float along=mod(street.y-2.4+9.5,19.)-9.5;
-        float band=exp(-3.2*abs(d-5.3)-.09*along*along);
+        float along=mod(street.y-2.4+4.75,9.5)-4.75;
+        float band=exp(-3.2*abs(d-5.24)-.21*along*along);
         float glints=smoothstep(.12,.87,weather.g+.32*(weather.b-.5));
         float nearRoad=1.-smoothstep(26.,90.,abs(vPositionW.z));
         float visibility=weatherMix.w>.5?1.:1.-smoothstep(15.,24.,hit.y);
-        vec3 image=windows*visibility*(.29+fresnel)*(.48+.65*glints);
-        finalColor.rgb+=nearRoad*weatherMix.z*(.12+.88*film)*
-          (image+vec3(1.,.51,.155)*band*(.12+1.6*glints)+vec3(.04,.11,.14)*film);
+        vec3 image=windows*visibility*(.56+fresnel)*(.48+.65*glints);
+        finalColor.rgb+=nearRoad*weatherMix.z*(.08+1.35*film)*
+          (image+vec3(1.,.51,.155)*band*(.08+2.3*glints)+vec3(.074,.16,.22)*film);
       `
     };
   }

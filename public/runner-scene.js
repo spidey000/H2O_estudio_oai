@@ -1,3 +1,4 @@
+import { lighting } from './runner-lighting.js';
 import { reflections } from './runner-reflections.js';
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration.js';
 import { Engine } from '@babylonjs/core/Engines/engine.js';
@@ -21,7 +22,7 @@ import { ROAD_HALF, LANE_WIDTH, laneX, roadBounds, flightHeight } from './runner
 import { runnerAsset } from './runner-assets.js';
 
 const clamp = (x,lo,hi) => Math.min(hi,Math.max(lo,x));
-const sky='#264760';
+const sky='#4883a5';
 const cameraHeight=17.8;
 const cameraBack=18.6;
 const cameraLookAhead=-15.6;
@@ -97,7 +98,7 @@ export function runnerScene(canvas) {
   const scene=new Scene(engine);
   scene.useRightHandedSystem=true;
   scene.skipPointerMovePicking=true;
-  scene.clearColor=Color4.FromHexString('#0b2b42ff');
+  scene.clearColor=Color4.FromHexString('#2b7093ff');
   scene.fogMode=Scene.FOGMODE_LINEAR;
   scene.fogStart=26;
   scene.fogEnd=94;
@@ -118,7 +119,7 @@ export function runnerScene(canvas) {
   skyLight.diffuse=color('#82bcdc'); skyLight.groundColor=color('#425770');
   skyLight.specular=color('#9dbbd7');
   const sun=new DirectionalLight('Última luz del cielo',new Vector3(.47,-.75,-.53),scene);
-  sun.intensity=1.14; sun.diffuse=color('#9bcaff'); sun.specular=color('#e0ecff');
+  sun.intensity=1.14; sun.diffuse=color('#91c8ff'); sun.specular=color('#e0ecff');
   const lamps=[-1,1].map(side=>{
     const lamp=new SpotLight('Foco de obra',Vector3.Zero(),new Vector3(-side*.32,-.94,.085),1.48,2,scene);
     lamp.range=6.9;
@@ -192,6 +193,7 @@ export function runnerScene(canvas) {
   const settings={};
   scene.art=settings;
   let mode,limit='';
+  const illuminate=lighting(scene,sun,lamps,settings);
   const reflect=reflections(scene,settings);
   const debug=diagnostics(canvas,scene,engine,settings,configure);
   function configure(input) {
@@ -205,6 +207,7 @@ export function runnerScene(canvas) {
     sun.intensity=settings.moon;
     scene.fogEnabled=settings.fog>0;
     scene.fogEnd=26+68/Math.max(.01,settings.fog);
+    illuminate();
     reflect();
     debug?.sync();
   }
