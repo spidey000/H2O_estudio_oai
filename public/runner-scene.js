@@ -262,7 +262,7 @@ export function runnerScene(canvas) {
       camera.fov=clamp(2*Math.atan(.335/aspect),.87,1.48);
     }
     camera.fov=clamp(2*Math.atan(.335*height/width),.87,1.48)*settings.fov;
-    const viewAngle=runnerCameraElevation(cameraSettings.angle+settings.tilt)*Math.PI/180;
+    const viewAngle=runnerCameraElevation(cameraSettings.angle+settings.tilt*Math.max(0,1-Math.abs(cameraSettings.angle-27)/12))*Math.PI/180;
     const vertical=Math.sin(viewAngle), horizontal=Math.cos(viewAngle);
     const elevation=cameraAimHeight+cameraOrbit*vertical;
     const back=cameraLookAhead+cameraOrbit*horizontal;
@@ -284,7 +284,7 @@ export function runnerScene(canvas) {
     const aimX=camera.position.x-teamX*.05*sideFollow*horizontal/cameraDefaultHorizontal;
     camera.setTarget(new Vector3(aimX,cameraAimHeight*scale,cameraLookAhead*scale));
     if (debug && settings.study) {
-      camera.position.set(.13,1.18,2.1);
+      camera.position.set(.13,1.18,2.8);
       camera.setTarget(new Vector3(0,.61,0));
     }
     skyLight.intensity=settings.ambient*(.31+.05*Math.exp(-distance/24));

@@ -13,8 +13,8 @@ export const parameters={
   shadows:['Sombras',0,0,1,1],map:['Mapa log₂',11,10,12,1],ao:['SSAO',0,0,1,1],
   aces:['ACES',1,0,1,1],grade:['Color',1,0,1,1],sharp:['Nitidez',0,0,1],vignette:['Viñeta',1,0,1,1],
   mist:['Vapor',0,0,1,1],ripples:['Ondas',0,0,1,1],dust:['Partículas',0,0,1,1],
-  tilt:['Ángulo relativo',0,-15,40],zoom:['Zoom relativo',1,.7,3],fov:['FOV relativo',1,.65,1.3],
-  size:['Escala unidades',1.25,1,1.4],dpr:['DPR',1,.7,3,.1]
+  tilt:['Ángulo relativo',-3,-15,40],zoom:['Zoom relativo',1,.7,3],fov:['FOV relativo',1,.65,1.3],
+  size:['Escala unidades',1.28,1,1.4],dpr:['DPR',1,.7,3,.1]
 };
 export function defaults(profile) {
   const values=Object.fromEntries(Object.entries(parameters).map(([k,v])=>[k,v[1]]));
