@@ -13,13 +13,13 @@ import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem.js';
 import { BoundingBox } from '@babylonjs/core/Culling/boundingBox.js';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import '@babylonjs/loaders/glTF/glTFFileLoader.js';
-import { block, city, color, gates, groundStamps, hoop, material, metal, pod, propSet, roadFork, sinkhole, squad, streetSurface } from './runner-world.js';
+import { block, city, color, gates, groundStamps, hoop, material, metal, pod, reactorHousing, propSet, roadFork, sinkhole, squad, streetSurface } from './runner-world.js';
 import { defaultRunnerCamera, podOpening, UNIT_SCALE, followCamera, runnerCameraElevation } from './runner-formation.js';
 import { ROAD_HALF, LANE_WIDTH, laneX, roadBounds, flightHeight } from './runner-road.js';
 import { runnerAsset } from './runner-assets.js';
 
 const clamp = (x,lo,hi) => Math.min(hi,Math.max(lo,x));
-const sky='#52677c';
+const sky='#657b96';
 const cameraHeight=17.8;
 const cameraBack=18.6;
 const cameraLookAhead=-15.6;
@@ -94,8 +94,8 @@ export function runnerScene(canvas) {
   scene.skipPointerMovePicking=true;
   scene.clearColor=Color4.FromHexString(`${sky}ff`);
   scene.fogMode=Scene.FOGMODE_LINEAR;
-  scene.fogStart=27;
-  scene.fogEnd=126;
+  scene.fogStart=21;
+  scene.fogEnd=108;
   scene.fogColor=color(sky);
   scene.environmentTexture=CubeTexture.CreateFromPrefilteredData('/assets/runner/stark-studio.env',scene);
   scene.environmentTexture.onLoadObservable.addOnce(texture=>{canvas.dataset.reflections=String(texture.isReady());});
@@ -108,7 +108,7 @@ export function runnerScene(canvas) {
   skyLight.diffuse=color('#c3d6ed'); skyLight.groundColor=color('#4c576e');
   skyLight.specular=color('#9dbbd7');
   const sun=new DirectionalLight('Última luz del cielo',new Vector3(.47,-.75,-.53),scene);
-  sun.intensity=.90; sun.diffuse=color('#cbdcf9'); sun.specular=color('#e0ecff');
+  sun.intensity=1.08; sun.diffuse=color('#cbdcf9'); sun.specular=color('#e0ecff');
   const lamps=[-1,1].map(side=>{
     const lamp=new SpotLight('Foco de obra',Vector3.Zero(),new Vector3(-side*.32,-.94,.085),1.48,2,scene);
     lamp.range=6.9;
@@ -117,7 +117,7 @@ export function runnerScene(canvas) {
     return lamp;
   });
   const glow=new GlowLayer('Reactor, pods y portales',scene,{mainTextureRatio:.32,blurKernelSize:12});
-  glow.intensity=.52;
+  glow.intensity=.68;
   glow.customEmissiveColorSelector=(_mesh,_sub,mat,result)=>{
     const scale=mat.metadata?.halo ?? (mat.name==='Arc light' ? .74 : mat.name==='MI_Props_Batch2' ? .65 : 0);
     const emission=mat.emissiveColor;
@@ -125,9 +125,9 @@ export function runnerScene(canvas) {
     else result.set(0,0,0,0);
   };
   const surfaces={
-    asphalt:streetSurface(scene,'asphalt-010','#8597AF',{normal:.32,u:4,v:6,reflection:.24}),
+    asphalt:streetSurface(scene,'asphalt-010','#748ca9',{normal:.43,u:3,v:4,reflection:.36}),
     damaged:streetSurface(scene,'asphalt-012','#8795A8',{normal:.44,u:3,v:4,reflection:.19}),
-    concrete:streetSurface(scene,'concrete-034','#ADB8C7',{normal:.30,u:1,v:3,reflection:.22}),
+    concrete:streetSurface(scene,'concrete-034','#828fa4',{normal:.30,u:1,v:3,reflection:.22}),
     rusted:streetSurface(scene,'metal-plate-02','#ADA49A',{normal:.36,u:1,v:1,reflection:.4})
   };
   const palette={
@@ -135,16 +135,16 @@ export function runnerScene(canvas) {
     cyan:material(scene,'#1ad9f5',{glow:.95,halo:1,unlit:true}),
     energyCore:material(scene,'#c7fcff',{glow:1.02,unlit:true}),
     glass:material(scene,'#2294b1',{glow:.26,alpha:.14}),
-    red:material(scene,'#f12a51',{glow:.37}), amber:material(scene,'#ffaf45',{glow:.8}),
+    red:material(scene,'#ff3153',{glow:.82,halo:.9}), amber:material(scene,'#ffaf45',{glow:.8}),
     gold:material(scene,'#ffc844',{glow:.10}), steel:material(scene,'#354370'), gravel:material(scene,'#6b6990'),
     plate:metal(scene,'#32445b',.71,.39), edge:metal(scene,'#a5bac6',.81,.28),
-    contact:groundStamps(scene,'Sombras de contacto','5,9,20',.49),
-    energySpill:groundStamps(scene,'Reflejo de energía','24,179,224',.40),
+    contact:groundStamps(scene,'Sombras de contacto','5,9,20',.69),
+    energySpill:groundStamps(scene,'Reflejo de energía','24,190,235',.58),
     gain:material(scene,'#5bffab',{glow:.92,alpha:.59}), damage:material(scene,'#ffbd68',{glow:.8,alpha:.65})
   };
   const wrecks=runnerAsset(scene,'wrecks');
   const supplyAsset=runnerAsset(scene,'sci-pod');
-  const floor=city(scene,wrecks,lamps,surfaces);
+  const floor=city(scene,wrecks,lamps,surfaces,glow);
   const entrance=gates(scene,palette);
   const nextEntrance=gates(scene,palette);
   const forkSigns=roadFork(scene,palette);
@@ -159,10 +159,11 @@ export function runnerScene(canvas) {
   }).then(data=>{crowdGeometry=data;}).catch(()=>{});
   const allies=squad(scene,palette,false,glow,()=>crowdGeometry);
   const hostiles=squad(scene,palette,true,glow,()=>crowdGeometry);
-  const coreMesh=block(scene,null,palette.steel,0,1.8,0,4.2,3.8,2.4);
+  const coreMesh=reactorHousing(scene,palette);
   const iris=hoop(scene,coreMesh,palette.red,2.27);
-  iris.rotation.x=Math.PI/2; iris.position.z=1.23;
-  const coreLight=block(scene,coreMesh,palette.amber,0,0,1.32,.68,.78,.1);
+  iris.rotation.x=Math.PI/2; iris.position.z=1.28;
+  const coreLight=block(scene,coreMesh,palette.amber,0,0,1.32,1.02,1.02,.12);
+  coreLight.rotation.z=Math.PI/4;
   const shieldColor=material(scene,'#c26aff',{glow:.9,alpha:.58});
   const shieldRings=Array.from({length:3},(_,i) => {
     const ring=hoop(scene,coreMesh,shieldColor,4.7+i*.48);
@@ -218,7 +219,7 @@ export function runnerScene(canvas) {
     camera.upVector.set(0,horizontal,-vertical);
     const aimX=camera.position.x-teamX*.05*sideFollow*horizontal/cameraDefaultHorizontal;
     camera.setTarget(new Vector3(aimX,cameraAimHeight*scale,cameraLookAhead*scale));
-    skyLight.intensity=.57+.08*Math.exp(-distance/24);
+    skyLight.intensity=.49+.08*Math.exp(-distance/24);
     floor(distance,gaps);
     forkSigns.setEnabled(Boolean(fork));
     if (fork) forkSigns.position.z=fork.z;

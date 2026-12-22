@@ -1,6 +1,10 @@
 # Carrera de refuerzos
 
-[Captura vigente](../captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-390.jpg) · [Vista simplificada a 320 px](../captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-320.jpg)
+Avenida con WebGL 2 en [390 px](../captures/avenida-nocturna/390.png) y [320 px](../captures/avenida-nocturna/320.png). [Combate con 153 unidades](../captures/avenida-nocturna/combate.png). Capturas locales con datos aislados.
+
+La avenida comparte una textura de desgaste de 512 × 1024 con huellas, sombras de bordillo y rejillas. Se oculta junto con las líneas en las roturas de la calle. Las ventanas iluminadas y las zonas de sombra se generan una sola vez. De la geometría fija de cada manzana solo las luminarias participan en el pase de brillo.
+
+[Combate anterior](../captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-390.jpg) · [Vista simplificada a 320 px](../captures/deploy-d2b3c64/18-combate-cuerpo-a-cuerpo-320.jpg)
 
 **Ruta** [Matemáticas → Carrera de refuerzos](https://h2oestudiooai.vercel.app/#/matematicas/escudron)
 
@@ -52,10 +56,10 @@ Los halos usan `GlowLayer`, los impactos y refuerzos usan partículas de Babylon
 
 | Elemento | Valores aplicados |
 | --- | --- |
-| Cielo | Hemisférica `#C3D6ED`, de 0,65 a 0,57 durante la aproximación. Rebote `#4C576E`. Direccional `#CBDCF9` a 0,90. |
-| Fondo | Niebla lineal `#52677C` entre 27 y 126 unidades. |
+| Cielo | Hemisférica `#C3D6ED`, de 0,57 a 0,49 durante la aproximación. Rebote `#4C576E`. Direccional `#CBDCF9` a 1,08. |
+| Fondo | Niebla lineal `#657B96` entre 21 y 108 unidades. |
 | Focos | Dos focos reutilizados, `#FFC17A` con reflejo `#FFE0AE`, intensidad máxima 18 y alcance 6,9 unidades. Gradientes en acera y borde de calzada. |
-| Energía | Cian `#1AD9F5` y núcleo `#C7FCFF`. GlowLayer a 0,52 con resolución de 0,32 y filtro de 12. Reflejo en el suelo mediante una textura independiente. |
+| Energía | Cian `#1AD9F5` y núcleo `#C7FCFF`. GlowLayer a 0,68 con resolución de 0,32 y filtro de 12. Reflejo en el suelo mediante una textura independiente. |
 | Entorno de reflexión | `stark-studio.env` RGBD de Studio Small 03, 128 px por cara, ocho niveles prefiltrados e intensidad 0,67 en la avenida. |
 | Armadura roja | `#A81729`, metalicidad 0,58, rugosidad 0,29 y barniz 0,50 con rugosidad 0,15 solo en las placas carmín. |
 | Piezas doradas | `#FFD891` sRGB, metalicidad 0,96, rugosidad 0,30. |
@@ -84,7 +88,7 @@ Se reprodujo la esfera de Clear Coat del Playground de Babylon.js. La prueba ais
 | --- | --- |
 | `armor-rig.glb` | Color por vértice, textura de cuatro acabados en G/B y máscara de barniz en R. Reactor cian original. |
 | `sci-pod.glb` | Atlas Color y emisión; mapa de rugosidad en G y metalicidad en B sobre las UV originales. |
-| `surfaces/asphalt-010-*.webp` | Color, NormalGL a 0,32 y ORM, repetición 4×6, entorno a 0,24. Base continua. |
+| `surfaces/asphalt-010-*.webp` | Color, NormalGL a 0,43 y ORM, repetición 3×4, entorno a 0,36. Base continua. |
 | `surfaces/asphalt-012-*.webp` | Color, NormalGL a 0,44 y ORM, repetición 3×4, entorno a 0,19. Superficie y borde de las roturas. |
 | `surfaces/concrete-034-*.webp` | Color, NormalGL a 0,30 y ORM, repetición 1×3, entorno a 0,22. Aceras, restos y piezas de fachada. |
 | `surfaces/metal-plate-02-*.webp` | Color, NormalGL a 0,36 y ORM, repetición 1×1, entorno a 0,40. Bases de barrera y restos metálicos. |
@@ -99,7 +103,7 @@ En ese mismo bloque, «Velocidad (%)» ajusta el ritmo de desplazamiento entre 7
 
 ## Rendimiento con formaciones grandes
 
-La escena entra en modo de formación densa con 48 armaduras y drones combinados y sale al bajar de 34. Los primeros siete de cada bando conservan el detalle completo. Los demás comparten poses y usan mallas simplificadas cuando están disponibles. Cada figura conserva su posición y sus movimientos de combate, salto e incorporación. El búfer 3D se dibuja al 77 % de su resolución habitual durante la formación densa. Los rótulos mantienen su resolución y los reactores lejanos mantienen su emisión sin un halo adicional.
+La escena entra en modo de formación densa con 48 armaduras y drones combinados y sale al bajar de 34. Los primeros tres de cada bando conservan el detalle completo. Los demás comparten poses y usan mallas simplificadas cuando están disponibles. Cada figura conserva su posición y sus movimientos de combate, salto e incorporación. El búfer 3D se dibuja al 77 % de su resolución habitual durante la formación densa. Los rótulos mantienen su resolución y los reactores lejanos mantienen su emisión sin un halo adicional.
 
 En Chromium con SwiftShader a 390 px, se midieron 16 fotogramas de la misma batalla de 73 armaduras contra 55 drones forzando la finalización de WebGL en cada fotograma. La mediana bajó de 780 a 452 ms. Es una comparación con renderizado por software.
 

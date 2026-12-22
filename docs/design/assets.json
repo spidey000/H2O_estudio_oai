@@ -35,6 +35,30 @@
       "height": 844
     },
     {
+      "path": "captures/avenida-nocturna/320.png",
+      "role": "original-mobile-capture",
+      "bytes": 187787,
+      "sha256": "907a6c69462f0a4b25e618cc1127cc8f5d00b20486179f41dffa31139aa5a0c1",
+      "width": 320,
+      "height": 620
+    },
+    {
+      "path": "captures/avenida-nocturna/390.png",
+      "role": "original-mobile-capture",
+      "bytes": 327135,
+      "sha256": "59795a36698356712cccdb1cdda701e2732717632b2702ae7f0cf883dbe872e1",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "captures/avenida-nocturna/combate.png",
+      "role": "original-mobile-capture",
+      "bytes": 304978,
+      "sha256": "d5ff25cd0ea3ea6c6c0a14c945c691eb4c0d3e7967cf34b117f2571dafa31158",
+      "width": 390,
+      "height": 844
+    },
+    {
       "path": "captures/correccion-10s/carrera-390.png",
       "role": "original-mobile-capture",
       "bytes": 138913,

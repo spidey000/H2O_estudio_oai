@@ -89,7 +89,7 @@ function cylinder(scene,parent,mat,x,y,z,diameter,height,tessellation=10) {
 }
 
 export function hoop(scene,parent,mat,diameter=1.2) {
-  const mesh=CreateTorus('halo',{ diameter,thickness:.048,tessellation:30 },scene);
+  const mesh=CreateTorus('halo',{ diameter,thickness:.048,tessellation:18 },scene);
   mesh.material=mat; mesh.parent=parent; mesh.isPickable=false;
   return mesh;
 }
@@ -105,22 +105,49 @@ function facade(scene,seed) {
   const texture=new DynamicTexture('Fachada en ruinas',{width:256,height:512},scene,true);
   const paint=texture.getContext();
   const random=randomMaker(seed);
-  const wall=seed%2 ? '#414e61' : '#555264';
-  const stripe=seed%2 ? '#526074' : '#6a636d';
-  paint.fillStyle=wall; paint.fillRect(0,0,256,512);
-  for (let i=0;i<1900;i++) {
-    paint.fillStyle=random()>.5?'#b59d9a24':'#13141e2e'; paint.fillRect(random()*256,random()*512,1+random()*11,1+random()*3);
-  }
-  for (let row=0;row<13;row++) {
-    const y=row*39+6;
-    paint.fillStyle=stripe; paint.fillRect(0,y+26,256,4);
-    for (let col=0;col<7;col++) {
-      const x=col*36+8, bright=random()>.87;
-      paint.fillStyle='#1b2634'; paint.fillRect(x-2,y-2,24,24);
-      paint.fillStyle=bright?'#ffc17a':random()>.5?'#4e6679':'#2c3b4e'; paint.fillRect(x,y,20,20);
-      paint.fillStyle=bright?'#ca9671':'#708397'; paint.fillRect(x+10,y,1,20);
+  const glass=seed%2===0;
+  const wall=paint.createLinearGradient(0,0,0,512);
+  wall.addColorStop(0,glass?'#46617a':'#686878');
+  wall.addColorStop(.68,glass?'#24374e':'#414553');
+  wall.addColorStop(1,'#101d2a');
+  paint.fillStyle=wall;
+  paint.fillRect(0,0,256,512);
+  const columns=glass ? 10 : 7;
+  const bay=256/columns;
+  for (let row=0;row<14;row++) {
+    const y=row*36+4;
+    const occupied=random()>.65;
+    paint.fillStyle='#0a111c99';
+    paint.fillRect(0,y-3,256,4);
+    paint.fillStyle='#a5bdd354';
+    paint.fillRect(0,y+29,256,1);
+    for (let col=0;col<columns;col++) {
+      const x=col*bay+(glass ? 1 : 5);
+      const width=bay-(glass ? 2 : 10);
+      const lit=random()<(occupied ? .48 : .055);
+      const pane=paint.createLinearGradient(x,y,x+width,y+26);
+      pane.addColorStop(0,lit?'#ffe5ac':'#101d2e');
+      pane.addColorStop(.28,lit?'#ffbf76':random()>.5?'#344e68':'#192e42');
+      pane.addColorStop(1,lit?'#87462e':'#0e1a2a');
+      paint.fillStyle=pane;
+      paint.fillRect(x,y,width,26);
+      paint.fillStyle='#0b1626a8';
+      paint.fillRect(x,y+7,width,1);
+      paint.fillRect(x+width*.62,y,1,26);
+      if (random()>.54) paint.fillRect(x,y,width,random()*14);
+      paint.fillStyle='#9cb6cf99';
+      paint.fillRect(x-1,y+26,width+2,1);
     }
   }
+  for (let i=0;i<420;i++) {
+    paint.fillStyle='#08142516';
+    paint.fillRect(random()*256,random()*512,1+random()*4,random()*90);
+  }
+  // Darken the recessed ground floor under the awning.
+  paint.fillStyle='#07121fc9';
+  paint.fillRect(0,477,256,35);
+  paint.fillStyle='#b8cfdf';
+  paint.fillRect(0,477,256,1);
   texture.update(false);
   return texture;
 }
@@ -147,21 +174,66 @@ export function streetSurface(scene, name, tint, {normal,u,v,reflection}) {
   return surface;
 }
 
+// One shared, mipmapped layer for tyre wear, curb shade and storm drains.
+function roadPatina(scene) {
+  const texture=new DynamicTexture('Desgaste de la avenida',{width:512,height:1024},scene,true);
+  const ctx=texture.getContext();
+  const random=randomMaker(532);
+  const shade=ctx.createLinearGradient(0,0,512,0);
+  for (const [stop,opacity] of [[0,.8],[.08,.27],[.23,0],[.77,0],[.92,.27],[1,.8]]) {
+    shade.addColorStop(stop,`rgba(4,13,25,${opacity})`);
+  }
+  ctx.fillStyle=shade;
+  ctx.fillRect(0,0,512,1024);
+  for (let lane=0;lane<6;lane++) {
+    for (const side of podPositions) {
+      const x=(lane+.5)*512/6+side*22;
+      const wear=ctx.createLinearGradient(x-11,0,x+11,0);
+      wear.addColorStop(0,'#00071300');
+      wear.addColorStop(.5,'#00071329');
+      wear.addColorStop(1,'#00071300');
+      ctx.fillStyle=wear;
+      ctx.fillRect(x-11,0,22,1024);
+    }
+  }
+  for (let i=0;i<3600;i++) {
+    ctx.fillStyle=random()>.5?'#afc7db10':'#02091830';
+    ctx.fillRect(random()*512,random()*1024,random()*3,random()*9);
+  }
+  for (const x of [1,498]) {
+    for (const y of [145,680]) {
+      ctx.fillStyle='#647181';
+      ctx.fillRect(x,y,13,37);
+      ctx.fillStyle='#081420';
+      for (let j=2;j<36;j+=4) ctx.fillRect(x+1,y+j,11,3);
+    }
+  }
+  texture.hasAlpha=true;
+  texture.update(false);
+  const mat=material(scene,'#ffffff',{texture,unlit:true,glow:1});
+  mat.useAlphaFromDiffuseTexture=true;
+  mat.disableDepthWrite=true;
+  return mat;
+}
+
 function combine(scene, anchor, list) {
   if (!list.length) return;
+  // Babylon batches consecutive submeshes that share a material.
+  list.sort((a,b)=>a.material.uniqueId-b.material.uniqueId);
   const mesh=Mesh.MergeMeshes(list,true,true,undefined,false,true);
   if (mesh) { mesh.parent=anchor; mesh.isPickable=false; }
   return mesh;
 }
 
-export function city(scene, wrecks, lamps, surfaces) {
+export function city(scene, wrecks, lamps, surfaces, glow) {
   const random = randomMaker(11784);
   const {asphalt:base, concrete:pavement, damaged}=surfaces;
-  const steel=material(scene,'#414857');
+  const steel=material(scene,'#263649');
+  const patina=roadPatina(scene);
   const fracture=material(scene,'#141e2e');
-  const lane=material(scene,'#dee2de',{ glow:.12 });
+  const lane=material(scene,'#c7d1d6',{ glow:.08 });
   const gold=material(scene,'#d7ad60',{ glow:.16 });
-  const light=material(scene,'#ffc17a',{ glow:.92 });
+  const light=material(scene,'#ffd397',{ glow:1.15,halo:.9 });
   const sign=material(scene,'#8b7b92',{ glow:.20 });
   const facades=[773,488].map(seed=>material(scene,'#eef0f4',{glow:.17,texture:facade(scene,seed)}));
   facades.forEach(mat=>{mat.emissiveTexture=mat.diffuseTexture;});
@@ -182,14 +254,27 @@ export function city(scene, wrecks, lamps, surfaces) {
       for (let j=-7.5;j<9;j+=3.8) piece(i===3?gold:lane,x,.007,j,.083,.012,1.66);
     }
     const markings=combine(scene,anchor,meshes.splice(0));
+    const wear=CreateGround('Huellas',{width:ROAD_HALF*2,height:length},scene);
+    wear.material=patina;
+    wear.parent=markings;
+    wear.position.y=-.012;
+    wear.isPickable=false;
     for (const side of podPositions) {
       piece(pavement,side*(ROAD_HALF+.86),-.08,0,1.64,.28,length+.03);
+      piece(steel,side*(ROAD_HALF+.025),.018,0,.085,.075,length);
       piece(lane,side*(ROAD_HALF+.16),.07,0,.13,.21,length+.02);
       for (let j=0;j<2;j++) {
         const x=side*(11.7+random()*2),z=(j ? 4.65 : -4.85)+random()*1.3;
         const width=5.8+random()*2, depth=6.9+random()*1.3, h=8+random()*14;
         const tower=piece(facades[(j+index)%2],x,h/2,z,width,h,depth);
         tower.rotation.z=(random()-.5)*.045;
+        const front=x-side*width/2;
+        piece(steel,front,2.38,z,.74,.22,depth);
+        piece(steel,front,.18,z,.28,.36,depth);
+        for (const offset of [-.47,0,.47]) {
+          piece(steel,front,1.18,z+depth*offset,.34,2.36,.26);
+        }
+        if ((j+index)%2===0) piece(light,front-side*.29,2.23,z,.09,.055,depth*.76);
         piece(steel,x,h+.13,z,width*1.04,.36,depth*1.04).rotation.z=tower.rotation.z;
         if (j===0 && index%2===0) {
           piece(steel,x-side*2.7,h*.52,z+.11,.7,1.7,depth*.8).rotation.x=.1;
@@ -204,12 +289,19 @@ export function city(scene, wrecks, lamps, surfaces) {
       }
       const post=piece(steel,side*7.42,1.52,2.4,.11,3.8,.12);
       post.rotation.z=side*.13;
+      piece(steel,side*7.02,3.32,2.4,.74,.09,.10);
       piece(steel,side*7.05,3.38,2.4,.51,.28,.32).rotation.z=side*.37;
-      piece(light,side*7.01,3.24,2.4,.34,.06,.22).rotation.z=side*.37;
+      piece(light,side*7.01,3.19,2.4,.46,.085,.29).rotation.z=side*.37;
       spill(anchor,side*6.92,.074,2.4,2.7,6.6);
-      spill(anchor,side*5.96,.008,2.4,2.3,5.2);
+      spill(anchor,side*5.96,.008,2.4,3.3,6.6);
     }
-    combine(scene,anchor,meshes);
+    // Only the lamps need a second pass in the energy halo.
+    const fixtures=meshes.filter(mesh=>mesh.material===light);
+    combine(scene,anchor,meshes.filter(mesh=>mesh.material!==light));
+    for (const mesh of anchor.getChildMeshes()) {
+      if (mesh.material!==light) glow.addExcludedMesh(mesh);
+    }
+    combine(scene,anchor,fixtures);
     return {anchor,surface,markings};
   });
   let segment = null;
@@ -266,6 +358,28 @@ export function city(scene, wrecks, lamps, surfaces) {
     });
     segment=next;
   };
+}
+
+export function reactorHousing(scene,palette) {
+  const root=node(scene,'Núcleo blindado');
+  const plates=[];
+  const shell=metal(scene,'#39495d',.78,.37);
+  const rim=metal(scene,'#aab9ca',.86,.24);
+  for (const [radius,depth,z,finish] of [[1.86,2,0,shell],[1.68,.22,1.04,rim],[1.48,.24,1.12,shell]]) {
+    const drum=cylinder(scene,root,finish,0,0,z,radius*2,depth,12);
+    drum.rotation.x=Math.PI/2;
+    plates.push(drum);
+  }
+  for (const side of podPositions) {
+    plates.push(block(scene,root,shell,side*1.63,-.44,0,.85,2.7,2.28));
+    for (let i=0;i<5;i++) {
+      plates.push(block(scene,root,rim,side*1.77,.35-i*.26,1.15,.42,.09,.08));
+    }
+  }
+  combine(scene,root,plates);
+  root.position.y=1.8;
+  palette.contact(root,0,-1.79,0,5.6,3.8);
+  return root;
 }
 
 export function roadFork(scene,palette) {
@@ -354,13 +468,13 @@ export function pod(scene,palette,parent,asset) {
     block(scene,hinge,palette.cyan,-side*.31,.158,.17,.48,.034,.09);
     lids.push(hinge);
   }
-  const beacon=hoop(scene,root,palette.cyan,1.16);
+  const beacon=hoop(scene,root,palette.cyan,1.36);
   beacon.position.y=.036;
-  const core=hoop(scene,beacon,palette.energyCore,1.16);
+  const core=hoop(scene,beacon,palette.energyCore,1.36);
   core.scaling.y=.60;
   core.position.y=.019;
   palette.contact(root,0,.006,.02,1.88,1.47);
-  palette.energySpill(root,0,.015,0,1.82,1.55);
+  palette.energySpill(root,0,.015,0,2.44,2.22);
   let model;
   return {
     root,
@@ -666,7 +780,7 @@ export function squad(scene,palette,hostile,glow,crowdGeometry) {
     draw(total,x,z,day,moving,recruitment,clash=0,gaps,crowded=false) {
       for (const batch of batches.values()) batch.reset();
       jets?.reset();
-      const detailed=crowded && this.loaded ? 7 : total;
+      const detailed=crowded && this.loaded ? 3 : total;
       pool.forEach((actor,index)=>{
         if (index<Math.min(detailed,total)) return;
         actor.root.setEnabled(false);
