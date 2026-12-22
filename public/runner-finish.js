@@ -63,7 +63,7 @@ export class RainFilm extends MaterialPluginBase {
         float visibility=weatherMix.w>.5?1.:1.-smoothstep(15.,24.,hit.y);
         vec3 image=windows*visibility*(.43+fresnel*.68)*(.48+.65*glints);
         finalColor.rgb+=nearRoad*weatherMix.z*(.08+1.35*film)*
-          (image+vec3(1.,.51,.155)*band*(.08+2.3*glints)+vec3(.052,.098,.14)*film);
+          (image+vec3(1.,.51,.155)*band*(.08+2.62*glints)+vec3(.058,.096,.124)*film);
       `
     };
   }

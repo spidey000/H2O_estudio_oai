@@ -415,3 +415,6 @@
   body:has(.runner) .stark-identity {gap:4px;font-size:.95rem}
   .runner-route-hud,.runner-hud,.runner-stage,.runner-controls {min-width:0}
 }
+@media (max-width:360px) and (min-height:651px) {
+  .runner[data-renderer="3d"]:not([data-written-run]):not([data-phase="lobby"]):not([data-family-result]) .runner-stage {max-height:calc(100svh - 265px)}
+}

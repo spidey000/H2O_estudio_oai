@@ -8,12 +8,12 @@ export function lighting(scene,sun,lamps,settings){
   sun.shadowMaxZ=55;
   sun.shadowFrustumSize=32;
   const bulbs=scene.getMaterialByName('#ffd397');
-  const warm=Color3.FromHexString('#ff9e4b');
+  const warm=Color3.FromHexString('#ff8747');
   const white=Color3.FromHexString('#ffe1bd');
   return ()=>{
     const shade=Color3.Lerp(warm,white,(settings.warmth-2700)/2300);
     for(const light of lamps) light.diffuse.copyFrom(shade);
-    bulbs.emissiveColor.copyFrom(shade.toLinearSpace()).scaleInPlace(2.15*settings.lamps);
+    bulbs.emissiveColor.copyFrom(shade.toLinearSpace()).scaleInPlace(1.75*settings.lamps);
     bulbs.diffuseColor.set(0,0,0);
     const size=Math.min(2**settings.map,scene.getEngine().getCaps().maxTextureSize);
     if(shadows && (!settings.shadows || shadows.getShadowMap().getSize().width!==size)){

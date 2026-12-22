@@ -126,7 +126,7 @@ function facade(scene,seed) {
     for (let col=0;col<columns;col++) {
       const x=col*bay+(glass ? 1 : 5);
       const width=bay-(glass ? 2 : 10);
-      const lit=random()<(occupied ? .48 : .055);
+      const lit=random()<(occupied ? .57 : .145);
       const pane=paint.createLinearGradient(x,y,x+width,y+26);
       pane.addColorStop(0,lit?'#ffe5ac':'#101d2e');
       pane.addColorStop(.28,lit?'#ffbf76':random()>.5?'#344e68':'#192e42');
@@ -265,8 +265,8 @@ export function city(scene, wrecks, lamps, surfaces, glow) {
     const glass=metal(scene,'#9dacbc',.51,seed%2 ? .4 : .22);
     glass.albedoTexture=facade(scene,seed);
     glass.emissiveTexture=glass.albedoTexture;
-    glass.emissiveColor=color(seed%3 ? '#ffcb90' : '#c7e4ff').scale(1.95);
-    glass.environmentIntensity=.18;
+    glass.emissiveColor=color(seed%3 ? '#ffcb90' : '#c7e4ff').scale(2.55);
+    glass.environmentIntensity=.24;
     return glass;
   });
   const spill=groundStamps(scene,'Luz sobre la acera','255,157,63',.96);
@@ -313,7 +313,7 @@ export function city(scene, wrecks, lamps, surfaces, glow) {
         piece(steel,side*7.42,.28,lampZ,.28,.52,.28);
         piece(steel,side*7.02,3.32,lampZ,1.12,.09,.10);
         piece(steel,side*7.05,3.38,lampZ,.51,.28,.32).rotation.z=side*.37;
-        piece(light,side*6.69,3.17,lampZ,.7,.14,.44).rotation.z=side*.37;
+        piece(light,side*6.69,3.17,lampZ,.58,.09,.38).rotation.z=side*.37;
         spill(anchor,side*6.92,.084,lampZ,3.8,8.4);
         spill(anchor,side*5.96,.008,lampZ,3.6,7.8);
       }
@@ -828,10 +828,10 @@ export function squad(scene,palette,hostile,glow,crowdGeometry) {
         if (point) {
           // Spread out only in automatic melee. Steering and the road probe use the original slots.
           if (clash>0 && !recruitment?.slots.has(slot)) {
-            const columns=Math.min(total,hostile ? 10 : 9);
+            const columns=Math.min(total,Math.max(hostile ? 10 : 9,Math.min(15,Math.ceil(total/10))));
             const row=Math.floor(slot/columns);
             const spread=Math.min(1,clash*14);
-            const bound=ROAD_HALF-.44-(columns-1)*.355;
+            const bound=Math.min(2.5,ROAD_HALF-.44-(columns-1)*.355);
             const center=Math.min(bound,Math.max(-bound,x));
             point.x+=(center+(slot%columns-(columns-1)/2)*(hostile ? .71 : .63)-point.x)*spread;
             point.z+=(z+(hostile?-1:1)*row*.65-point.z)*spread;

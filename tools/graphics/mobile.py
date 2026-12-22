@@ -43,6 +43,6 @@ with sync_playwright() as pw:
         page.screenshot(path=dest/(spec+'.png'),timeout=120000)
         print(spec,meta,errors,flush=True)
         (dest/(spec+'.json')).write_text(json.dumps(meta))
-        assert not errors and meta['scroll']<=w
+        assert not errors and meta["scroll"]<=w and meta["bottom"]<=h
         page.close()
     browser.close()

@@ -23,7 +23,7 @@ import { ROAD_HALF, LANE_WIDTH, laneX, roadBounds, flightHeight } from './runner
 import { runnerAsset } from './runner-assets.js';
 
 const clamp = (x,lo,hi) => Math.min(hi,Math.max(lo,x));
-const sky='#4883a5';
+const sky='#486f8e';
 const cameraHeight=17.8;
 const cameraBack=18.6;
 const cameraLookAhead=-15.6;
@@ -99,7 +99,7 @@ export function runnerScene(canvas) {
   const scene=new Scene(engine);
   scene.useRightHandedSystem=true;
   scene.skipPointerMovePicking=true;
-  scene.clearColor=Color4.FromHexString('#2b7093ff');
+  scene.clearColor=Color4.FromHexString('#2c587eff');
   scene.fogMode=Scene.FOGMODE_LINEAR;
   scene.fogStart=26;
   scene.fogEnd=94;
@@ -240,13 +240,13 @@ export function runnerScene(canvas) {
     const ratio=Math.min(settings.dpr,profile.pixels,cap);
     limit=ratio<settings.dpr ? 'Límite de perfil, textura o 4 MP' : '';
     if (canvas.dataset.limit!==limit) canvas.dataset.limit=limit;
-    const scale=profile.fixed ? 1/ratio : 1/Math.max(profile.minimum,ratio*resolution*(crowded ? .81 : 1));
+    const scale=1/Math.min(cap,profile.fixed ? ratio : Math.max(profile.minimum,ratio*resolution*(crowded ? .88 : 1)));
     if (scaleFactor!==scale) {
       scaleFactor=scale;
       engine.setHardwareScalingLevel(scale);
     }
   }
-  const framePosition=new Vector3();
+  const framePosition=new Vector3(), aim=new Vector3();
   const viewPoint = (x,y,z) => {
     framePosition.set(x,y,z);
     const target=Vector3.Project(framePosition,Matrix.IdentityReadOnly,scene.getTransformMatrix(),camera.viewport.toGlobal(100,100));
@@ -261,8 +261,7 @@ export function runnerScene(canvas) {
     if (canvas.clientWidth!==width || canvas.clientHeight!==height) {
       width=canvas.clientWidth; height=canvas.clientHeight;
       engine.resize();
-      const aspect=width/height;
-      camera.fov=clamp(2*Math.atan(.335/aspect),.87,1.48);
+
     }
     camera.fov=clamp(2*Math.atan(.335*height/width),.87,1.48)*settings.fov;
     const viewAngle=runnerCameraElevation(cameraSettings.angle+settings.tilt*Math.max(0,1-Math.abs(cameraSettings.angle-27)/12))*Math.PI/180;
@@ -285,7 +284,7 @@ export function runnerScene(canvas) {
       back*scale);
     camera.upVector.set(0,horizontal,-vertical);
     const aimX=camera.position.x-teamX*.05*sideFollow*horizontal/cameraDefaultHorizontal;
-    camera.setTarget(new Vector3(aimX,cameraAimHeight*scale,cameraLookAhead*scale));
+    camera.setTarget(aim.set(aimX,cameraAimHeight*scale,cameraLookAhead*scale));
     if (debug && settings.study) {
       camera.position.set(.13,1.18,2.8);
       camera.setTarget(new Vector3(0,.61,0));
@@ -344,6 +343,7 @@ export function runnerScene(canvas) {
     gains(reduce.matches?[]:impacts.filter(impact=>impact.gain),!moving);
     losses(reduce.matches?[]:impacts.filter(impact=>!impact.gain),!moving);
     post.tick(distance,moving);
+    if(debug) engine._drawCalls?.fetchNewFrame();
     scene.render();
     debug?.tick(mode,limit);
     const previews=[];
@@ -355,8 +355,8 @@ export function runnerScene(canvas) {
     const podLabels=objects.filter(item=>item.kind==='pod' && !item.collected && item.z<=2 && item.z>=-32)
       .map(item=>({at:viewPoint(item.x,1.65,item.z),amount:item.amount,lane:item.lane+1}));
     return {portals:visible && phase==='gate' && portal.z < 5 ? portalLabels(portal.z) : [], previews,podLabels,
-      team:viewPoint(teamX,2.24*settings.size*UNIT_SCALE+lift,0),
-      enemy:drones ? viewPoint(enemyX,2.24*settings.size*UNIT_SCALE,enemyZ-.65*Math.floor((drones-1)/10)) : null,
+      team:viewPoint(combat ? clamp(teamX,-2.5,2.5) : teamX,2.24*settings.size*UNIT_SCALE+lift,0),
+      enemy:drones ? viewPoint(clamp(enemyX,-2.5,2.5),2.24*settings.size*UNIT_SCALE,enemyZ-.65*Math.floor((drones-1)/Math.max(10,Math.min(15,Math.ceil(drones/10))))) : null,
       threat:threat?.kind,
       models:allies.loaded && hostiles.loaded && Boolean(wrecks.container && supplyAsset.container)};
   }
