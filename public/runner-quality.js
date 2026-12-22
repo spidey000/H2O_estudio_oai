@@ -20,7 +20,7 @@ export function defaults(profile) {
   const values=Object.fromEntries(Object.entries(parameters).map(([k,v])=>[k,v[1]]));
   const full=Number(!!profile.fixed);
   return {...values,bloom:profile.bloom,dpr:profile.fixed ? 3 : Math.min(devicePixelRatio,profile.pixels),
-    planar:full,shadows:full,mist:full,ripples:full,dust:full,sharp:full*.23};
+    planar:full,shadows:full,mist:full,ripples:full,dust:full,sharp:full*.07};
 }
 export function update(values,input) {
   for (const [k,[,,min,max,step]] of Object.entries(parameters)) {

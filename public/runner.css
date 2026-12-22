@@ -359,3 +359,4 @@
 .runner-debug:not([open]){width:auto;opacity:.65}
 .runner-debug label,.runner-debug input{display:block;width:100%;min-height:44px}
 .runner-debug output{display:block;position:sticky;top:0;background:#08121c;color:#8efaff;overflow-wrap:anywhere}
+.runner-stage.no-vignette::before { display:none; }

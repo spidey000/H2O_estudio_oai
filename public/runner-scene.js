@@ -1,3 +1,4 @@
+import { finishing } from './runner-post.js';
 import { lighting } from './runner-lighting.js';
 import { reflections } from './runner-reflections.js';
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration.js';
@@ -193,6 +194,7 @@ export function runnerScene(canvas) {
   const settings={};
   scene.art=settings;
   let mode,limit='';
+  const post=finishing(scene,camera,texture,settings);
   const illuminate=lighting(scene,sun,lamps,settings);
   const reflect=reflections(scene,settings);
   const debug=diagnostics(canvas,scene,engine,settings,configure);
@@ -208,6 +210,7 @@ export function runnerScene(canvas) {
     sun.intensity=settings.moon;
     scene.fogEnabled=settings.fog>0;
     scene.fogEnd=26+68/Math.max(.01,settings.fog);
+    post.apply();
     illuminate();
     reflect();
     debug?.sync();
@@ -340,6 +343,7 @@ export function runnerScene(canvas) {
     hostiles.draw(drones,enemyX,enemyZ,distance,combat && !reduce.matches,null,battleTime,null,crowded ? profile.detail : Infinity);
     gains(reduce.matches?[]:impacts.filter(impact=>impact.gain),!moving);
     losses(reduce.matches?[]:impacts.filter(impact=>!impact.gain),!moving);
+    post.tick(distance,moving);
     scene.render();
     debug?.tick(mode,limit);
     const previews=[];
